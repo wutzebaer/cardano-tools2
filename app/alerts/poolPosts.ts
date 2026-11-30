@@ -292,6 +292,8 @@ export function resultCaption(ticker: string, facts: PoolEpochFacts, scheduled: 
 export interface PoolBlock {
   blockNo: number;
   epoch: number;
+  /** When it was made, in seconds since 1970 */
+  unixTime: number;
   hash: string;
   transactions: number;
   lovelaceMoved: number;
@@ -307,6 +309,14 @@ export interface PoolBlock {
  * pool and vanish again, which takes a block or two to settle.
  */
 export const BLOCK_CONFIRMATIONS = 6;
+
+/** When a block was made, for its picture: "Thu 16:14 UTC". */
+export function blockTimeNote(unixTime: number) {
+  const made = new Date(unixTime * 1000);
+  const day = made.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+  const time = made.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  return `${day} ${time} UTC`;
+}
 
 /** Text about a block the pool has just made. `scheduled` are the blocks the leaderlog planned for its epoch. */
 export function blockCaption(ticker: string, block: PoolBlock, scheduled: number | undefined, blockUrl: string) {

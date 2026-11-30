@@ -1,7 +1,8 @@
 import { getPoolCheck, getPoolEpoch, getPoolEpochFacts } from "@cardano/dbsync";
 import { POOL_ID, POOL_TICKER } from "@cardano/pool";
 import { ImageResponse } from "next/og";
-import { battleNote, battlesByEpoch, epochStartNote, formatExpected, formatStake, funFact, luck, planCaption, planFunFact, resultCaption } from "../../../alerts/poolPosts";
+import type { ReactNode } from "react";
+import { battleNote, battlesByEpoch, blockTimeNote, epochStartNote, formatExpected, formatStake, funFact, luck, planCaption, planFunFact, PoolBlock, resultCaption, shortAda } from "../../../alerts/poolPosts";
 import { epochStartUnix } from "@cardano/network";
 import { pushgatewayMetrics } from "../../../alerts/pushgateway";
 
@@ -92,16 +93,124 @@ function Tile({ label, value, accent = false, note = "", noteRow = false }: { la
   );
 }
 
+/** A chain of blocks with the newest one lit up, for the picture of a block the pool has made. */
+function BlockChain() {
+  const cube = (x: number, lit: boolean) => {
+    const top = lit ? "#a5f3fc" : "#3b4266";
+    const left = lit ? "#22d3ee" : "#262b47";
+    const right = lit ? "#6f95ff" : "#1c2038";
+    return (
+      <g key={x} transform={`translate(${x} 0)`}>
+        <path d="M60 14 L112 40 L60 66 L8 40 Z" fill={top} />
+        <path d="M8 40 L60 66 L60 124 L8 98 Z" fill={left} />
+        <path d="M112 40 L60 66 L60 124 L112 98 Z" fill={right} />
+      </g>
+    );
+  };
+  return (
+    <svg width="372" height="138" viewBox="0 0 372 138" fill="none">
+      <path d="M108 78 H140 M234 78 H266" stroke="#8b93a7" strokeWidth="6" strokeLinecap="round" strokeDasharray="2 12" />
+      {cube(0, false)}
+      {cube(126, false)}
+      {cube(252, true)}
+      <path d="M312 2 L316 12 L326 16 L316 20 L312 30 L308 20 L298 16 L308 12 Z" fill="#ffffff" />
+    </svg>
+  );
+}
+
+interface TileContent {
+  label: string;
+  value: string;
+  accent: boolean;
+  note?: string;
+}
+
+/** The picture all posts about the pool share: what it is about, the pool, a row of tiles and the stake below. */
+function postPicture({ badge, poolName, subtitle, art, tiles, stake, delegators }: { badge: string; poolName?: string | null; subtitle: string; art?: ReactNode; tiles: TileContent[]; stake: number; delegators: number }) {
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: 64,
+          color: "#e6e8ee",
+          background: "radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.22), transparent 50%), radial-gradient(circle at 12% 100%, rgba(139, 92, 246, 0.3), transparent 55%), #0b0d11",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 30, color: "#8b93a7", letterSpacing: 4 }}>
+          <span>{badge}</span>
+          <span>{poolName ? poolName.toUpperCase() : "STAKE POOL"}</span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 28 }}>
+            <div style={{ display: "flex", fontSize: 104, fontWeight: 700, backgroundImage: BRAND, backgroundClip: "text", color: "transparent" }}>[{POOL_TICKER}]</div>
+            <div style={{ display: "flex", fontSize: 64, fontWeight: 600, color: "#c9cdd8" }}>{subtitle}</div>
+          </div>
+          {art}
+        </div>
+        <div style={{ display: "flex", gap: 24 }}>
+          {tiles.map((tile) => (
+            <Tile key={tile.label} {...tile} noteRow={tiles.some((other) => other.note)} />
+          ))}
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 30, color: "#8b93a7" }}>
+          <span>cardano-tools.io/pool</span>
+          {stake > 0 ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span>{formatStake(stake).replace(" ₳", "")}</span>
+              <AdaSign />
+              <span>staked by {delegators.toLocaleString("en-US")} delegators</span>
+            </div>
+          ) : (
+            <span>Stake with [{POOL_TICKER}]</span>
+          )}
+        </div>
+      </div>
+    ),
+    SIZE
+  );
+}
+
+/** The picture of a block the pool has made. Only its newest block has one, the number in the address has to name it. */
+async function blockPicture(blockNo: number, scheduled: number | undefined) {
+  const answer = await fetch(`${process.env.CARDANO_DBSYNC_API_URL}/pool/${POOL_ID}/latestBlock`, { cache: "no-store", signal: AbortSignal.timeout(30_000) }).catch(() => null);
+  const text = answer?.ok ? await answer.text() : "";
+  const block = text ? (JSON.parse(text) as PoolBlock) : null;
+  if (!block || block.blockNo !== blockNo) return new Response("Not found", { status: 404 });
+  const [facts, pool] = await Promise.all([getPoolEpoch(POOL_ID, block.epoch), getPoolCheck(POOL_ID)]);
+  const planned = scheduled != null && scheduled >= block.epochBlocks;
+  return postPicture({
+    badge: "NEW BLOCK",
+    poolName: pool?.name,
+    subtitle: `Epoch ${block.epoch}`,
+    art: <BlockChain />,
+    tiles: [
+      { label: "BLOCK", value: `#${block.blockNo.toLocaleString("en-US")}`, accent: true, note: blockTimeNote(block.unixTime) },
+      { label: planned ? "FORGED / SCHEDULED" : "BLOCKS THIS EPOCH", value: planned ? `${block.epochBlocks} / ${scheduled}` : `${block.epochBlocks}`, accent: false, note: `in epoch ${block.epoch}` },
+      { label: "TRANSACTIONS", value: block.transactions.toLocaleString("en-US"), accent: false, note: block.transactions > 0 ? `moving ${shortAda(block.lovelaceMoved)} ADA` : "an empty block" },
+      { label: "LIFETIME BLOCKS", value: block.lifetimeBlocks.toLocaleString("en-US"), accent: false, note: "by this pool" },
+    ],
+    stake: facts?.stake ?? 0,
+    delegators: facts?.delegators ?? 0,
+  });
+}
+
 /**
  * The picture of a post about the site's pool: `plan` for the blocks an epoch holds, `result` for what the pool
- * made of it. The number of scheduled blocks comes with the request, the site itself does not know it.
+ * made of it, `block` for a block it has just made (then the number is that of the block). The number of scheduled
+ * blocks comes with the request, the site itself does not know it.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ kind: string; epoch: string }> }) {
   const { kind, epoch: epochText } = await params;
   const epoch = Number(epochText);
-  if ((kind !== "plan" && kind !== "result") || !Number.isInteger(epoch) || epoch < 0) return new Response("Not found", { status: 404 });
+  if ((kind !== "plan" && kind !== "result" && kind !== "block") || !Number.isInteger(epoch) || epoch < 0) return new Response("Not found", { status: 404 });
   const scheduledText = new URL(request.url).searchParams.get("scheduled");
   const scheduled = scheduledText != null && /^\d{1,4}$/.test(scheduledText) ? Number(scheduledText) : undefined;
+  if (kind === "block") return blockPicture(epoch, scheduled);
   // a preview asks for a fact of its own, without it the epoch picks one
   const factText = new URL(request.url).searchParams.get("fact");
   const factStart = factText != null && /^\d{1,2}$/.test(factText) ? Number(factText) : undefined;
@@ -119,7 +228,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
   const battles = kind === "result" ? battlesByEpoch(metrics).get(epoch) : undefined;
   const counted = kind === "plan" ? scheduled! : facts.blocks;
   const percent = luck(counted, facts.expectedBlocks);
-  const tiles: { label: string; value: string; accent: boolean; note?: string }[] =
+  const tiles: TileContent[] =
     kind === "plan"
       ? [{ label: "SCHEDULED BLOCKS", value: `${scheduled}`, accent: true, note: epochStartNote(epochStartUnix(epoch)) }]
       : [
@@ -145,47 +254,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
   else if (facts.expectedBlocks != null) tiles.push({ label: "EXPECTED BY STAKE", value: formatExpected(facts.expectedBlocks), accent: false });
   if (percent != null) tiles.push({ label: "OF THE AVERAGE", value: `${percent} %`, accent: false, note: fact && facts.expectedBlocks != null ? `expected ${formatExpected(facts.expectedBlocks)}` : undefined });
 
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          padding: 64,
-          color: "#e6e8ee",
-          background: "radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.22), transparent 50%), radial-gradient(circle at 12% 100%, rgba(139, 92, 246, 0.3), transparent 55%), #0b0d11",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 30, color: "#8b93a7", letterSpacing: 4 }}>
-          <span>{kind === "plan" ? "COMING EPOCH" : "EPOCH RESULT"}</span>
-          <span>{pool?.name ? pool.name.toUpperCase() : "STAKE POOL"}</span>
-        </div>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 28 }}>
-          <div style={{ display: "flex", fontSize: 104, fontWeight: 700, backgroundImage: BRAND, backgroundClip: "text", color: "transparent" }}>[{POOL_TICKER}]</div>
-          <div style={{ display: "flex", fontSize: 64, fontWeight: 600, color: "#c9cdd8" }}>Epoch {epoch}</div>
-        </div>
-        <div style={{ display: "flex", gap: 24 }}>
-          {tiles.map((tile) => (
-            <Tile key={tile.label} {...tile} noteRow={tiles.some((other) => other.note)} />
-          ))}
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 30, color: "#8b93a7" }}>
-          <span>cardano-tools.io/pool</span>
-          {facts.stake > 0 ? (
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span>{formatStake(facts.stake).replace(" ₳", "")}</span>
-              <AdaSign />
-              <span>staked by {facts.delegators.toLocaleString("en-US")} delegators</span>
-            </div>
-          ) : (
-            <span>Stake with [{POOL_TICKER}]</span>
-          )}
-        </div>
-      </div>
-    ),
-    SIZE
-  );
+  return postPicture({ badge: kind === "plan" ? "COMING EPOCH" : "EPOCH RESULT", poolName: pool?.name, subtitle: `Epoch ${epoch}`, tiles, stake: facts.stake, delegators: facts.delegators });
 }

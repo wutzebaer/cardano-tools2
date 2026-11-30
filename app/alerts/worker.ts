@@ -217,6 +217,14 @@ async function postPoolNews() {
   }
 }
 
+/** The post about a block: its picture with the text under it, or the text alone if the picture cannot be drawn. */
+async function sendBlock(chatId: number, block: PoolBlock, scheduled: number | undefined) {
+  const caption = blockCaption(POOL_TICKER, block, scheduled, explorerBlockUrl(block.hash));
+  const picture = await fetch(`${OWN_URL}/pool-post/block/${block.blockNo}${scheduled != null ? `?scheduled=${scheduled}` : ""}`, { cache: "no-store", signal: AbortSignal.timeout(60_000) }).catch(() => null);
+  if (picture?.ok) await sendPhoto(chatId, await picture.blob(), caption);
+  else await send(chatId, caption);
+}
+
 /**
  * Tells the group about a block the pool has made, once it is safe on the chain. A first start only notes the newest
  * block: nothing about the past is posted.
@@ -233,7 +241,7 @@ async function postPoolBlock() {
   }
   if (!isBlockDue(store.poolPosts, block)) return;
   const { scheduled } = await leaderlogNumbers();
-  await send(POOL_CHAT_ID, blockCaption(POOL_TICKER, block, scheduled.get(block.epoch), explorerBlockUrl(block.hash)));
+  await sendBlock(POOL_CHAT_ID, block, scheduled.get(block.epoch));
   log(`posted block ${block.blockNo}`);
   store.poolPosts.block = block.blockNo;
   await saveStore();
@@ -331,7 +339,7 @@ async function handleMessage(chatId: number, text: string) {
     for (const post of posts) await sendPhoto(chatId, post.image, post.caption);
     // and what the group reads when the pool makes a block, with the newest one as the example
     const block = await api<PoolBlock>(`/pool/${POOL_ID}/latestBlock`).catch(() => null);
-    if (block) await send(chatId, blockCaption(POOL_TICKER, block, scheduled.get(block.epoch), explorerBlockUrl(block.hash)));
+    if (block) await sendBlock(chatId, block, scheduled.get(block.epoch));
   } else {
     await send(chatId, "I did not understand that. Send me a stake address (it starts with stake1), or /list, /stop or /help.");
   }
