@@ -93,6 +93,45 @@ function Tile({ label, value, accent = false, note = "", noteRow = false }: { la
   );
 }
 
+/** A block seen from above its corner, its top at (x, y). The three drawings tell one story with it: planned, forged, done. */
+function cube(x: number, y: number, colors: { top: string; left: string; right: string }, outline?: string) {
+  const stroke = outline ? { stroke: outline, strokeWidth: 5, strokeDasharray: "11 9" } : {};
+  return (
+    <g key={`${x}-${y}`}>
+      <path d={`M${x} ${y} L${x + 40} ${y + 20} L${x} ${y + 40} L${x - 40} ${y + 20} Z`} fill={colors.top} {...stroke} />
+      <path d={`M${x - 40} ${y + 20} L${x} ${y + 40} L${x} ${y + 84} L${x - 40} ${y + 64} Z`} fill={colors.left} {...stroke} />
+      <path d={`M${x + 40} ${y + 20} L${x} ${y + 40} L${x} ${y + 84} L${x + 40} ${y + 64} Z`} fill={colors.right} {...stroke} />
+    </g>
+  );
+}
+
+/** For the plan of an epoch: a block that is only an outline yet, and the clock it waits for. */
+function PlanArt() {
+  const faint = "rgba(34, 211, 238, 0.07)";
+  return (
+    <svg width="270" height="162" viewBox="0 0 300 180" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {cube(112, 30, { top: faint, left: faint, right: faint }, "#22d3ee")}
+      <circle cx="214" cy="114" r="46" fill="#12162a" stroke="#a78bfa" strokeWidth="7" />
+      <path d="M214 78 V84 M214 144 V150 M178 114 H184 M244 114 H250" stroke="#8b93a7" strokeWidth="5" />
+      <path d="M214 114 V90 M214 114 L234 126" stroke="#e6e8ee" strokeWidth="7" />
+      <circle cx="214" cy="114" r="5" fill="#e6e8ee" />
+    </svg>
+  );
+}
+
+/** For the result of an epoch: the blocks, cooled and stacked, and a tick for the epoch that is over. */
+function ResultArt() {
+  return (
+    <svg width="270" height="162" viewBox="0 0 300 180" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {cube(92, 78, { top: "#a5f3fc", left: "#22d3ee", right: "#0ea5b7" })}
+      {cube(172, 78, { top: "#ddd6fe", left: "#a78bfa", right: "#7c5cf0" })}
+      {cube(132, 14, { top: "#c7d7ff", left: "#6f95ff", right: "#4d6fe0" })}
+      <circle cx="246" cy="44" r="30" fill="#22c55e" />
+      <path d="M232 44 L242 55 L261 33" stroke="#ffffff" strokeWidth="8" />
+    </svg>
+  );
+}
+
 /** The block forge, for the picture of a block the pool has made: a glowing block on the anvil, the hammer above it. */
 function BlockForge() {
   return (
@@ -257,5 +296,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
   else if (facts.expectedBlocks != null) tiles.push({ label: "EXPECTED BY STAKE", value: formatExpected(facts.expectedBlocks), accent: false });
   if (percent != null) tiles.push({ label: "OF THE AVERAGE", value: `${percent} %`, accent: false, note: fact && facts.expectedBlocks != null ? `expected ${formatExpected(facts.expectedBlocks)}` : undefined });
 
-  return postPicture({ badge: kind === "plan" ? "COMING EPOCH" : "EPOCH RESULT", poolName: pool?.name, subtitle: `Epoch ${epoch}`, tiles, stake: facts.stake, delegators: facts.delegators });
+  return postPicture({ badge: kind === "plan" ? "COMING EPOCH" : "EPOCH RESULT", poolName: pool?.name, subtitle: `Epoch ${epoch}`, art: kind === "plan" ? <PlanArt /> : <ResultArt />, tiles, stake: facts.stake, delegators: facts.delegators });
 }
