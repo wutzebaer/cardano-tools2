@@ -322,7 +322,7 @@ export function blockTimeNote(unixTime: number) {
 export function blockCaption(ticker: string, block: PoolBlock, scheduled: number | undefined, blockUrl: string) {
   const place = scheduled != null && scheduled >= block.epochBlocks ? `block ${block.epochBlocks} of ${scheduled} scheduled in epoch ${block.epoch}` : `block ${block.epochBlocks} of the pool in epoch ${block.epoch}`;
   const carries = block.transactions > 0 ? `carries ${plural(block.transactions, "transaction")} moving ${shortAda(block.lovelaceMoved)} ADA` : "is empty, nobody was waiting with a transaction";
-  return [`⛏ [${ticker}] forged block ${count(block.blockNo)}.`, `It is ${place} and ${carries}.`, `That makes ${plural(block.lifetimeBlocks, "block")} in the life of the pool.`, "", blockUrl].join("\n");
+  return [`🔨 [${ticker}] forged block ${count(block.blockNo)}.`, `It is ${place} and ${carries}.`, `That makes ${plural(block.lifetimeBlocks, "block")} in the life of the pool.`, "", blockUrl].join("\n");
 }
 
 /**

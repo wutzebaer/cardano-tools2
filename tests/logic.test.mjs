@@ -635,7 +635,7 @@ test("a block of the pool is told once it is safe on the chain, and never twice"
   const block = { blockNo: 14_259_322, epoch: 670, hash: "ab", transactions: 1, lovelaceMoved: 3_072_989_599, epochBlocks: 2, lifetimeBlocks: 579, confirmations: 6 };
   assert.equal(
     blockCaption("TOOLS", block, 2, "https://x/block/ab"),
-    "⛏ [TOOLS] forged block 14,259,322.\nIt is block 2 of 2 scheduled in epoch 670 and carries 1 transaction moving 3.1K ADA.\nThat makes 579 blocks in the life of the pool.\n\nhttps://x/block/ab"
+    "🔨 [TOOLS] forged block 14,259,322.\nIt is block 2 of 2 scheduled in epoch 670 and carries 1 transaction moving 3.1K ADA.\nThat makes 579 blocks in the life of the pool.\n\nhttps://x/block/ab"
   );
   // without a plan, or with one that names fewer blocks than were made, the plan is left out
   assert.match(blockCaption("TOOLS", { ...block, transactions: 0 }, undefined, "u"), /It is block 2 of the pool in epoch 670 and is empty, nobody was waiting with a transaction\./);

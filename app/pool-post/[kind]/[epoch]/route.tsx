@@ -93,27 +93,30 @@ function Tile({ label, value, accent = false, note = "", noteRow = false }: { la
   );
 }
 
-/** A chain of blocks with the newest one lit up, for the picture of a block the pool has made. */
-function BlockChain() {
-  const cube = (x: number, lit: boolean) => {
-    const top = lit ? "#a5f3fc" : "#3b4266";
-    const left = lit ? "#22d3ee" : "#262b47";
-    const right = lit ? "#6f95ff" : "#1c2038";
-    return (
-      <g key={x} transform={`translate(${x} 0)`}>
-        <path d="M60 14 L112 40 L60 66 L8 40 Z" fill={top} />
-        <path d="M8 40 L60 66 L60 124 L8 98 Z" fill={left} />
-        <path d="M112 40 L60 66 L60 124 L112 98 Z" fill={right} />
-      </g>
-    );
-  };
+/** The block forge, for the picture of a block the pool has made: a glowing block on the anvil, the hammer above it. */
+function BlockForge() {
   return (
-    <svg width="280" height="104" viewBox="0 0 372 138" fill="none">
-      <path d="M108 78 H140 M234 78 H266" stroke="#8b93a7" strokeWidth="6" strokeLinecap="round" strokeDasharray="2 12" />
-      {cube(0, false)}
-      {cube(126, false)}
-      {cube(252, true)}
-      <path d="M312 2 L316 12 L326 16 L316 20 L312 30 L308 20 L298 16 L308 12 Z" fill="#ffffff" />
+    <svg width="270" height="162" viewBox="0 0 300 180" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {/* the glow of the hot block */}
+      <circle cx="150" cy="80" r="74" fill="rgba(249, 115, 22, 0.12)" />
+      <circle cx="150" cy="80" r="50" fill="rgba(251, 146, 60, 0.2)" />
+      {/* the anvil: horn to the left, a waist, a broad foot */}
+      <path d="M26 112 L74 104 H234 V124 H196 C182 124 174 134 174 146 V152 H210 V170 H92 V152 H128 V146 C128 132 118 126 98 124 C68 122 44 120 26 112 Z" fill="#3b4266" />
+      <path d="M74 104 H234" stroke="#8b9eff" strokeWidth="4" />
+      {/* the block */}
+      <path d="M150 44 L184 61 L150 78 L116 61 Z" fill="#fef3c7" />
+      <path d="M116 61 L150 78 L150 112 L116 95 Z" fill="#fb923c" />
+      <path d="M184 61 L150 78 L150 112 L184 95 Z" fill="#f97316" />
+      {/* the hammer, raised */}
+      <path d="M212 44 L276 6" stroke="#b07a45" strokeWidth="10" />
+      <g transform="translate(208 46) rotate(-31)">
+        <rect x="-14" y="-27" width="28" height="54" rx="5" fill="#c9cdd8" />
+      </g>
+      {/* sparks */}
+      <path d="M108 46 L88 32 M98 70 L72 64 M124 32 L116 10 M190 86 L214 92 M150 30 L152 12" stroke="#fde047" strokeWidth="5" />
+      <circle cx="66" cy="40" r="4" fill="#fde047" />
+      <circle cx="100" cy="14" r="3.5" fill="#fb923c" />
+      <circle cx="232" cy="84" r="3.5" fill="#fde047" />
     </svg>
   );
 }
@@ -184,10 +187,10 @@ async function blockPicture(blockNo: number, scheduled: number | undefined) {
   const [facts, pool] = await Promise.all([getPoolEpoch(POOL_ID, block.epoch), getPoolCheck(POOL_ID)]);
   const planned = scheduled != null && scheduled >= block.epochBlocks;
   return postPicture({
-    badge: "NEW BLOCK",
+    badge: "FRESH FROM THE FORGE",
     poolName: pool?.name,
     subtitle: `Epoch ${block.epoch}`,
-    art: <BlockChain />,
+    art: <BlockForge />,
     tiles: [
       // three tiles: the number of a block needs the width
       { label: "BLOCK", value: block.blockNo.toLocaleString("en-US"), accent: true, note: blockTimeNote(block.unixTime) },
