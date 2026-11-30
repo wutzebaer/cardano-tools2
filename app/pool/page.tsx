@@ -153,8 +153,7 @@ export default function Page() {
             title="Cardano Tools pool dashboard"
             className="h-[1000px] w-full"
             loading="lazy"
-            // the dashboard as Grafana shares it with everybody: nothing else of the monitoring is open without a login
-            src="https://dashboard.cardano-tools.io/public-dashboards/fa4dfadeb03447d3a644f3a46a269196"
+            src="https://dashboard.cardano-tools.io/d/Tkk24NwMk/cardano-tools-pool?orgId=1&refresh=5s"
           />
         </div>
       </section>
