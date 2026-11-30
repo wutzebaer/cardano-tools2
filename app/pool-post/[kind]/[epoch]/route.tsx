@@ -108,7 +108,7 @@ function BlockChain() {
     );
   };
   return (
-    <svg width="372" height="138" viewBox="0 0 372 138" fill="none">
+    <svg width="280" height="104" viewBox="0 0 372 138" fill="none">
       <path d="M108 78 H140 M234 78 H266" stroke="#8b93a7" strokeWidth="6" strokeLinecap="round" strokeDasharray="2 12" />
       {cube(0, false)}
       {cube(126, false)}
@@ -189,10 +189,10 @@ async function blockPicture(blockNo: number, scheduled: number | undefined) {
     subtitle: `Epoch ${block.epoch}`,
     art: <BlockChain />,
     tiles: [
-      { label: "BLOCK", value: `#${block.blockNo.toLocaleString("en-US")}`, accent: true, note: blockTimeNote(block.unixTime) },
-      { label: planned ? "FORGED / SCHEDULED" : "BLOCKS THIS EPOCH", value: planned ? `${block.epochBlocks} / ${scheduled}` : `${block.epochBlocks}`, accent: false, note: `in epoch ${block.epoch}` },
+      // three tiles: the number of a block needs the width
+      { label: "BLOCK", value: block.blockNo.toLocaleString("en-US"), accent: true, note: blockTimeNote(block.unixTime) },
+      { label: planned ? "FORGED / SCHEDULED" : "BLOCKS THIS EPOCH", value: planned ? `${block.epochBlocks} / ${scheduled}` : `${block.epochBlocks}`, accent: false, note: `${block.lifetimeBlocks.toLocaleString("en-US")} blocks in all` },
       { label: "TRANSACTIONS", value: block.transactions.toLocaleString("en-US"), accent: false, note: block.transactions > 0 ? `moving ${shortAda(block.lovelaceMoved)} ADA` : "an empty block" },
-      { label: "LIFETIME BLOCKS", value: block.lifetimeBlocks.toLocaleString("en-US"), accent: false, note: "by this pool" },
     ],
     stake: facts?.stake ?? 0,
     delegators: facts?.delegators ?? 0,
