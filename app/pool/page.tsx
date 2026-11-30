@@ -10,7 +10,7 @@ import PoolStake from "./PoolStake";
 /** The parameters the pool is registered with on chain. */
 const FACTS = [
   { value: "0%", label: "Margin", detail: "The pool keeps no share of your rewards" },
-  { value: "170 ₳", label: "Fixed fee per epoch", detail: "The lowest fee the protocol allows" },
+  { value: "170 ₳", label: "Fixed fee per epoch", detail: "Not paid by you: taken once from the rewards of the whole pool before they are shared. The lowest the protocol allows" },
   { value: "50,000+ ₳", label: "Pledge", detail: "The operator's own stake in the pool" },
   { value: "2021", label: "Minting blocks since", detail: "More than 570 blocks so far" },
 ];
@@ -35,7 +35,7 @@ const REASONS: { icon: ReactNode; title: string; text: string }[] = [
 
 const STEPS = [
   { title: "Connect your wallet", text: "Any CIP-30 wallet works, for example Eternl, Lace or Typhon." },
-  { title: "Delegate", text: "Sign one transaction. The first delegation of a wallet takes a 2 ₳ deposit, which you get back when you stop staking." },
+  { title: "Delegate", text: "Sign one transaction. The first delegation of a wallet takes a 2 ₳ deposit, which you get back when you stop staking. Nothing else leaves your wallet, the pool's fee comes out of its rewards." },
   { title: "Collect rewards", text: "The first rewards arrive after 15 to 20 days, then every 5 days. They are added to your stake automatically." },
 ];
 
