@@ -288,10 +288,45 @@ export function resultCaption(ticker: string, facts: PoolEpochFacts, scheduled: 
   return lines.join("\n");
 }
 
+/** The block the pool made last, as the chain data API reports it. Amounts in lovelace. */
+export interface PoolBlock {
+  blockNo: number;
+  epoch: number;
+  hash: string;
+  transactions: number;
+  lovelaceMoved: number;
+  /** Blocks of the pool in the epoch of this block and in all, this one included */
+  epochBlocks: number;
+  lifetimeBlocks: number;
+  /** Blocks the chain has added on top since */
+  confirmations: number;
+}
+
+/**
+ * Blocks on top before the group is told about a block: a fresh one can still lose against the block of another
+ * pool and vanish again, which takes a block or two to settle.
+ */
+export const BLOCK_CONFIRMATIONS = 6;
+
+/** Text about a block the pool has just made. `scheduled` are the blocks the leaderlog planned for its epoch. */
+export function blockCaption(ticker: string, block: PoolBlock, scheduled: number | undefined, blockUrl: string) {
+  const place = scheduled != null && scheduled >= block.epochBlocks ? `block ${block.epochBlocks} of ${scheduled} scheduled in epoch ${block.epoch}` : `block ${block.epochBlocks} of the pool in epoch ${block.epoch}`;
+  const carries = block.transactions > 0 ? `carries ${plural(block.transactions, "transaction")} moving ${shortAda(block.lovelaceMoved)} ADA` : "is empty, nobody was waiting with a transaction";
+  return [`⛏ [${ticker}] forged block ${count(block.blockNo)}.`, `It is ${place} and ${carries}.`, `That makes ${plural(block.lifetimeBlocks, "block")} in the life of the pool.`, "", blockUrl].join("\n");
+}
+
+/**
+ * Whether a block is to be told about now: one that is newer than the last one told and has enough blocks on top.
+ * The bot only ever sees the newest block of the pool, which is enough for a pool that makes a few per epoch.
+ */
+export const isBlockDue = (state: PoolPostState, block: PoolBlock) => state.block != null && block.blockNo > state.block && block.confirmations >= BLOCK_CONFIRMATIONS;
+
 export interface PoolPostState {
   /** Last epoch whose plan and whose result have been dealt with */
   plan: number;
   result: number;
+  /** Number of the last block of the pool the group was told about, missing until the first look */
+  block?: number;
 }
 
 /** A first start posts nothing about the past: the next plan and the next result are the first. */

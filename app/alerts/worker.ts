@@ -6,9 +6,9 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { poolFindings, PoolFacts, PoolResults } from "../check/checkLogic";
-import { currentEpoch, currentSlot, epochStartUnix, NETWORK, slotToUnix, unixToEpoch } from "../cardano/network";
+import { currentEpoch, currentSlot, epochStartUnix, explorerBlockUrl, NETWORK, slotToUnix, unixToEpoch } from "../cardano/network";
 import { POOL_ID, POOL_TICKER } from "../cardano/pool";
-import { battlesByEpoch, duePoolPosts, EpochBattles, EpochNumbers, FUN_FACTS, funFact, initialPoolPostState, planFunFact, planCaption, PoolEpochFacts, PoolPostKind, PoolPostState, resultCaption, scheduledBlocks } from "./poolPosts";
+import { battlesByEpoch, blockCaption, duePoolPosts, EpochBattles, EpochNumbers, FUN_FACTS, funFact, initialPoolPostState, isBlockDue, planFunFact, planCaption, PoolBlock, PoolEpochFacts, PoolPostKind, PoolPostState, resultCaption, scheduledBlocks } from "./poolPosts";
 import { pushgatewayMetrics } from "./pushgateway";
 import { unlockSlotsFromMetadata } from "../cardano/timelockScript";
 import {
@@ -217,6 +217,28 @@ async function postPoolNews() {
   }
 }
 
+/**
+ * Tells the group about a block the pool has made, once it is safe on the chain. A first start only notes the newest
+ * block: nothing about the past is posted.
+ */
+async function postPoolBlock() {
+  if (!POOL_CHAT_ID) return;
+  const block = await api<PoolBlock>(`/pool/${POOL_ID}/latestBlock`);
+  if (!block) return;
+  store.poolPosts ??= initialPoolPostState(currentEpoch());
+  if (store.poolPosts.block == null) {
+    store.poolPosts.block = block.blockNo;
+    await saveStore();
+    return;
+  }
+  if (!isBlockDue(store.poolPosts, block)) return;
+  const { scheduled } = await leaderlogNumbers();
+  await send(POOL_CHAT_ID, blockCaption(POOL_TICKER, block, scheduled.get(block.epoch), explorerBlockUrl(block.hash)));
+  log(`posted block ${block.blockNo}`);
+  store.poolPosts.block = block.blockNo;
+  await saveStore();
+}
+
 async function apiText(route: string): Promise<string> {
   const response = await fetch(`${process.env.CARDANO_DBSYNC_API_URL}${route}`, { cache: "no-store", signal: AbortSignal.timeout(60_000) });
   if (!response.ok) throw new Error(`chain data: ${response.status}`);
@@ -307,6 +329,9 @@ async function handleMessage(chatId: number, text: string) {
     const posts = [await poolPost("plan", planned, scheduled, battles, factStart), await poolPost("result", now - 1, scheduled, battles, factStart)].filter((post) => post != null);
     if (posts.length === 0) await send(chatId, "There is nothing to show right now, the numbers of the pool could not be read.");
     for (const post of posts) await sendPhoto(chatId, post.image, post.caption);
+    // and what the group reads when the pool makes a block, with the newest one as the example
+    const block = await api<PoolBlock>(`/pool/${POOL_ID}/latestBlock`).catch(() => null);
+    if (block) await send(chatId, blockCaption(POOL_TICKER, block, scheduled.get(block.epoch), explorerBlockUrl(block.hash)));
   } else {
     await send(chatId, "I did not understand that. Send me a stake address (it starts with stake1), or /list, /stop or /help.");
   }
@@ -401,6 +426,8 @@ async function checkForever() {
       lastPoolNews = Date.now();
       await postPoolNews().catch((error) => log(`pool post failed: ${error instanceof Error ? error.message : error}`));
     }
+    // every minute: a block is news for a few minutes only
+    await postPoolBlock().catch((error) => log(`block post failed: ${error instanceof Error ? error.message : error}`));
     await sleep(LOCK_CHECK_EVERY_MS);
   }
 }

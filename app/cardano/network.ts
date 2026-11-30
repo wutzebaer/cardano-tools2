@@ -53,7 +53,9 @@ export const currentEpoch = () => unixToEpoch(Date.now() / 1000);
 
 export const explorerTxUrl = (txHash: string) => `${NETWORK.explorer}/tx/${txHash}`;
 
-export const explorerAddressUrl = (address: string) => `${NETWORK.explorer}/address/${address}`;
+export const explorerBlockUrl = (blockHash: string) => `${NETWORK.explorer}/block/${blockHash}`;
+
+export const explorerAddressUrl =(address: string) => `${NETWORK.explorer}/address/${address}`;
 
 export const explorerPoolUrl = (poolId: string) => `${NETWORK.explorer}/pool/${poolId}`;
 

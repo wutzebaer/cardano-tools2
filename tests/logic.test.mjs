@@ -4,7 +4,7 @@ process.env.TZ = "UTC";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { battleLines, battleNote, battlesByEpoch, chanceOfAtLeast, duePoolPosts, epochStartNote, FUN_FACTS, funFact, planFunFact, shortAda, formatStake, initialPoolPostState, luck, planCaption, resultCaption, scheduledBlocks } from "../app/alerts/poolPosts.ts";
+import { BLOCK_CONFIRMATIONS, blockCaption, isBlockDue, battleLines, battleNote, battlesByEpoch, chanceOfAtLeast, duePoolPosts, epochStartNote, FUN_FACTS, funFact, planFunFact, shortAda, formatStake, initialPoolPostState, luck, planCaption, resultCaption, scheduledBlocks } from "../app/alerts/poolPosts.ts";
 import { alertMessage, alertsOf, listMessage, lockAlerts, locksOf, newAlerts, parseCommand, pendingLocksLine, watchSummary, welcomeMessage } from "../app/alerts/alertLogic.ts";
 import { groupFeed } from "../app/browse/groupTokens.ts";
 import { distribute, NotEnoughFundsError, ONE_ADA, TIP_STAKE_ADDRESS } from "../app/cardano/distribution.ts";
@@ -629,6 +629,22 @@ test("the posts say what was scheduled and made, next to what the stake lets exp
     "[TOOLS] forged 2 of 2 scheduled blocks in epoch 670.\nIts stake let expect 0.74, that is 270 % of the average.\nThe rewards of the epoch reach the delegators in two epochs.\n\nhttps://x/pool"
   );
   assert.equal(resultCaption("TOOLS", { ...facts, blocks: 0, expectedBlocks: null }, undefined, "https://x"), "[TOOLS] forged 0 blocks in epoch 670.\n\nhttps://x/pool");
+});
+
+test("a block of the pool is told once it is safe on the chain, and never twice", () => {
+  const block = { blockNo: 14_259_322, epoch: 670, hash: "ab", transactions: 1, lovelaceMoved: 3_072_989_599, epochBlocks: 2, lifetimeBlocks: 579, confirmations: 6 };
+  assert.equal(
+    blockCaption("TOOLS", block, 2, "https://x/block/ab"),
+    "⛏ [TOOLS] forged block 14,259,322.\nIt is block 2 of 2 scheduled in epoch 670 and carries 1 transaction moving 3.1K ADA.\nThat makes 579 blocks in the life of the pool.\n\nhttps://x/block/ab"
+  );
+  // without a plan, or with one that names fewer blocks than were made, the plan is left out
+  assert.match(blockCaption("TOOLS", { ...block, transactions: 0 }, undefined, "u"), /It is block 2 of the pool in epoch 670 and is empty, nobody was waiting with a transaction\./);
+  assert.match(blockCaption("TOOLS", { ...block, epochBlocks: 3, transactions: 14 }, 2, "u"), /block 3 of the pool in epoch 670 and carries 14 transactions moving/);
+  const state = { plan: 671, result: 669 };
+  assert.equal(isBlockDue(state, block), false, "a first look tells nothing about the past");
+  assert.equal(isBlockDue({ ...state, block: 14_259_322 }, block), false, "told already");
+  assert.equal(isBlockDue({ ...state, block: 14_250_000 }, { ...block, confirmations: BLOCK_CONFIRMATIONS - 1 }), false, "too fresh");
+  assert.equal(isBlockDue({ ...state, block: 14_250_000 }, block), true);
 });
 
 test("the bot reads the battles of finished epochs and names who took a block", () => {
