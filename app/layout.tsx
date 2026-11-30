@@ -14,6 +14,7 @@ import NavLink from "./components/NavLink";
 import SidebarHeader from "./components/SidebarHeader";
 import StakeNow from "./components/StakeNow";
 import StateProvider from "./components/StateProvider";
+import VisitBeacon from "./components/VisitBeacon";
 import WalletDialog from "./components/WalletDialog";
 import WalletOverview from "./components/WalletOverview";
 import "./globals.css";
@@ -39,6 +40,7 @@ export default function RootLayout({
     <html lang="en" className={inter.variable}>
       <body className="antialiased">
         <NavigationTracker />
+        <VisitBeacon />
         <ErrorToast />
         <WalletDialog />
         <StateProvider>

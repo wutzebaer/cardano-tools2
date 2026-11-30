@@ -4,6 +4,7 @@ import { isStakeRegistered } from "@cardano/dbsync";
 import { currentSlot } from "@cardano/network";
 import { protocol } from "@cardano/protocol";
 import { refreshProtocol } from "@cardano/protocolLoad";
+import { reportTransaction } from "@cardano/txReport";
 import { SimpleScript, WalletConnection } from "@cardano/types";
 import { formatAda } from "@cardano/utils";
 import {
@@ -269,6 +270,7 @@ export const signAndSubmitTransaction = async (connection: WalletConnection, tx:
 
   const txHash = fixedTransaction.transaction_hash().to_hex();
   announceWalletChange(txHash);
+  reportTransaction(tx, txHash);
   return txHash;
 };
 

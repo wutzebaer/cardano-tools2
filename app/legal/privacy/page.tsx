@@ -8,7 +8,7 @@ export default function Page() {
     <>
       <PageHeader title="Privacy Policy" />
       <LegalText lang="en">
-        <p>Cardano Tools works without user accounts, without cookies and without tracking. This page explains which data is processed nevertheless.</p>
+        <p>Cardano Tools works without user accounts and without cookies, and it does not follow what a single visitor does. This page explains which data is processed nevertheless.</p>
 
         <LegalHeading>Controller</LegalHeading>
         <p>
@@ -22,6 +22,11 @@ export default function Page() {
         <LegalHeading>Visiting the site</LegalHeading>
         <p>
           The site runs on a server of Hetzner Online GmbH in Germany. For every request the server logs the IP address, the time, the requested address and the identification of the browser. The logs serve the secure operation of the site and the search for errors (Art. 6 (1) (f) GDPR). They are not analysed, not combined with other data and are overwritten automatically once they reach a fixed size.
+        </p>
+
+        <LegalHeading>Visitor count</LegalHeading>
+        <p>
+          The site counts how many visitors it has per day, which of its pages are opened and how many transactions of which kind are sent from it. For this your browser reports each page it opens to the server of the site. To count a visitor only once a day, the server forms a short hash from your IP address, the identification of your browser and a random key. The key is replaced every day and the hashes of the day before are deleted with it, so a visitor is not recognised the day after. The IP address itself is not stored for the count, no cookie is set and nothing goes to other providers. Of a transaction the server notes its kind and its hash, which is public on the blockchain, not who sent it. The count shows which tools are used (Art. 6 (1) (f) GDPR).
         </p>
 
         <LegalHeading>Wallet and blockchain data</LegalHeading>
@@ -62,7 +67,7 @@ export default function Page() {
           You have the right of access, rectification, erasure, restriction of processing and data portability as well as the right to object to processing (Art. 15 to 21 GDPR). An email to the address above is sufficient. Data on the blockchain and on the IPFS network is beyond my control and cannot be deleted by me. You may also lodge a complaint with a data protection supervisory authority, for example the Hessian Commissioner for Data Protection and Freedom of Information.
         </p>
 
-        <p>Last updated on November 24, 2026</p>
+        <p>Last updated on November 30, 2026</p>
       </LegalText>
     </>
   );
