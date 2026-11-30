@@ -2,12 +2,15 @@ import { countTransaction, countView, metricsText } from "../../stats/statsStore
 
 const BOTS = /bot|crawl|spider|headless|preview|monitor|lighthouse/i;
 
+/** Names the server goes by inside its own network, which no request from outside arrives under. */
+const INSIDE = /^(cardano-tools|localhost|127\.0\.0\.1)(:\d+)?$/;
+
 /**
- * The counts for Prometheus. Only for the operator: a request that came through the proxy from outside carries the
- * address it was forwarded for and is turned away, the scrape inside the server's network does not.
+ * The counts for Prometheus. Only for the operator: the proxy passes on requests for the public name of the site
+ * only, so a request under the name the server has inside its network comes from there.
  */
 export async function GET(request: Request) {
-  if (request.headers.get("x-forwarded-for") || request.headers.get("x-forwarded-host")) return new Response("Not found", { status: 404 });
+  if (!INSIDE.test(request.headers.get("host") ?? "")) return new Response("Not found", { status: 404 });
   return new Response(await metricsText(), { headers: { "content-type": "text/plain; version=0.0.4; charset=utf-8", "cache-control": "no-store" } });
 }
 
