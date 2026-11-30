@@ -93,41 +93,73 @@ function Tile({ label, value, accent = false, note = "", noteRow = false }: { la
   );
 }
 
-/** A block seen from above its corner, its top at (x, y). The three drawings tell one story with it: planned, forged, done. */
-function cube(x: number, y: number, colors: { top: string; left: string; right: string }, outline?: string) {
-  const stroke = outline ? { stroke: outline, strokeWidth: 5, strokeDasharray: "11 9" } : {};
+/** A block seen from above its corner: its top corner at (x, y), `half` its half width. */
+function cube(x: number, y: number, half: number, colors: { top: string; left: string; right: string }) {
+  const rise = half / 2;
+  const side = half * 1.1;
   return (
     <g key={`${x}-${y}`}>
-      <path d={`M${x} ${y} L${x + 40} ${y + 20} L${x} ${y + 40} L${x - 40} ${y + 20} Z`} fill={colors.top} {...stroke} />
-      <path d={`M${x - 40} ${y + 20} L${x} ${y + 40} L${x} ${y + 84} L${x - 40} ${y + 64} Z`} fill={colors.left} {...stroke} />
-      <path d={`M${x + 40} ${y + 20} L${x} ${y + 40} L${x} ${y + 84} L${x + 40} ${y + 64} Z`} fill={colors.right} {...stroke} />
+      <path d={`M${x} ${y} L${x + half} ${y + rise} L${x} ${y + half} L${x - half} ${y + rise} Z`} fill={colors.top} />
+      <path d={`M${x - half} ${y + rise} L${x} ${y + half} L${x} ${y + half + side} L${x - half} ${y + rise + side} Z`} fill={colors.left} />
+      <path d={`M${x + half} ${y + rise} L${x} ${y + half} L${x} ${y + half + side} L${x + half} ${y + rise + side} Z`} fill={colors.right} />
     </g>
   );
 }
 
-/** For the plan of an epoch: a block that is only an outline yet, and the clock it waits for. */
+/** A little star with four points, for what glitters. */
+const star = (x: number, y: number, size: number, color: string) => (
+  <path key={`${x}-${y}`} d={`M${x} ${y - size} L${x + size * 0.28} ${y - size * 0.28} L${x + size} ${y} L${x + size * 0.28} ${y + size * 0.28} L${x} ${y + size} L${x - size * 0.28} ${y + size * 0.28} L${x - size} ${y} L${x - size * 0.28} ${y - size * 0.28} Z`} fill={color} />
+);
+
+const CYAN = { top: "#a5f3fc", left: "#22d3ee", right: "#0ea5b7" };
+const BLUE = { top: "#c7d7ff", left: "#6f95ff", right: "#4d6fe0" };
+const VIOLET = { top: "#ddd6fe", left: "#a78bfa", right: "#7c5cf0" };
+
+/** For the plan of an epoch: the crystal ball that shows the blocks to come. The leaderlog is a look into the future. */
 function PlanArt() {
-  const faint = "rgba(34, 211, 238, 0.07)";
   return (
     <svg width="270" height="162" viewBox="0 0 300 180" fill="none" strokeLinecap="round" strokeLinejoin="round">
-      {cube(112, 30, { top: faint, left: faint, right: faint }, "#22d3ee")}
-      <circle cx="214" cy="114" r="46" fill="#12162a" stroke="#a78bfa" strokeWidth="7" />
-      <path d="M214 78 V84 M214 144 V150 M178 114 H184 M244 114 H250" stroke="#8b93a7" strokeWidth="5" />
-      <path d="M214 114 V90 M214 114 L234 126" stroke="#e6e8ee" strokeWidth="7" />
-      <circle cx="214" cy="114" r="5" fill="#e6e8ee" />
+      <circle cx="150" cy="80" r="78" fill="rgba(167, 139, 250, 0.1)" />
+      {/* the stand */}
+      <path d="M96 172 H204 L188 146 H112 Z" fill="#3b4266" />
+      <ellipse cx="150" cy="146" rx="40" ry="9" fill="#565f8f" />
+      {/* the ball, the block inside it and the light on the glass */}
+      <circle cx="150" cy="82" r="62" fill="rgba(111, 149, 255, 0.22)" stroke="#a78bfa" strokeWidth="5" />
+      <circle cx="150" cy="86" r="42" fill="rgba(34, 211, 238, 0.16)" />
+      {cube(150, 52, 28, CYAN)}
+      <path d="M103 62 C108 46 120 34 136 28" stroke="rgba(255, 255, 255, 0.75)" strokeWidth="6" />
+      {star(232, 36, 16, "#fde047")}
+      {star(58, 70, 12, "#ffffff")}
+      {star(248, 112, 10, "#a5f3fc")}
+      {star(72, 22, 8, "#fde047")}
     </svg>
   );
 }
 
-/** For the result of an epoch: the blocks, cooled and stacked, and a tick for the epoch that is over. */
+/** For the result of an epoch: the chest it filled, with the blocks and the rewards they bring. */
 function ResultArt() {
   return (
     <svg width="270" height="162" viewBox="0 0 300 180" fill="none" strokeLinecap="round" strokeLinejoin="round">
-      {cube(92, 78, { top: "#a5f3fc", left: "#22d3ee", right: "#0ea5b7" })}
-      {cube(172, 78, { top: "#ddd6fe", left: "#a78bfa", right: "#7c5cf0" })}
-      {cube(132, 14, { top: "#c7d7ff", left: "#6f95ff", right: "#4d6fe0" })}
-      <circle cx="246" cy="44" r="30" fill="#22c55e" />
-      <path d="M232 44 L242 55 L261 33" stroke="#ffffff" strokeWidth="8" />
+      <circle cx="150" cy="78" r="78" fill="rgba(253, 224, 71, 0.1)" />
+      {/* the lid, thrown open */}
+      <path d="M66 100 L82 42 Q150 20 218 42 L234 100 Z" fill="#5c3716" />
+      <path d="M82 42 Q150 20 218 42" stroke="#b07a45" strokeWidth="7" />
+      {/* what is inside */}
+      {cube(108, 52, 24, CYAN)}
+      {cube(190, 54, 24, VIOLET)}
+      {cube(150, 36, 26, BLUE)}
+      <circle cx="84" cy="96" r="11" fill="#fde047" stroke="#ca8a04" strokeWidth="3" />
+      <circle cx="216" cy="96" r="11" fill="#fde047" stroke="#ca8a04" strokeWidth="3" />
+      <circle cx="128" cy="98" r="10" fill="#facc15" stroke="#ca8a04" strokeWidth="3" />
+      <circle cx="172" cy="99" r="10" fill="#fde047" stroke="#ca8a04" strokeWidth="3" />
+      {/* the chest */}
+      <path d="M62 100 H238 V160 Q238 170 228 170 H72 Q62 170 62 160 Z" fill="#7c4a1e" />
+      <path d="M62 100 H238 V114 H62 Z M86 100 H100 V170 H86 Z M200 100 H214 V170 H200 Z" fill="#b07a45" />
+      <rect x="138" y="106" width="24" height="28" rx="5" fill="#fde047" />
+      <circle cx="150" cy="118" r="4" fill="#7c4a1e" />
+      {star(246, 40, 15, "#fde047")}
+      {star(50, 54, 11, "#ffffff")}
+      {star(262, 86, 8, "#fde047")}
     </svg>
   );
 }
