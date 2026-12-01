@@ -11,7 +11,7 @@ import { formatAda, formatNumber, shortenId } from "@cardano/utils";
 import ConnectWallet from "@components/ConnectWallet";
 import TokenSelect from "@components/TokenSelect";
 import TxResult from "@components/TxResult";
-import { ExternalLink, Field, inputClass, Notice, secondaryButtonClass } from "@components/ui";
+import { ExternalLink, Field, inputClass, Notice, secondaryButtonClass, StepNumber } from "@components/ui";
 import { ConnectedWallet } from "@components/useWallet";
 import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useHandles } from "@components/useHandles";
@@ -262,8 +262,12 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="surface grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Pool id or ticker" error={poolHash || !poolInput.trim() ? undefined : "Unknown pool"} className="sm:col-span-2">
+      <div className="surface grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_14rem]">
+        <h3 className="flex items-center gap-3 text-base font-semibold tracking-tight sm:col-span-2">
+          <StepNumber>1</StepNumber>
+          Pool
+        </h3>
+        <Field label="Pool id or ticker" error={poolHash || !poolInput.trim() ? undefined : "Unknown pool"}>
           <input className={`${inputClass} font-mono text-xs`} value={poolInput} onChange={(e) => setPoolInput(e.target.value)} list="pool-tickers" placeholder="Ticker or pool1…" />
           <datalist id="pool-tickers">
             {poolOptions.map((option) => (
@@ -276,11 +280,8 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
         <Field label="Epoch" hint="Stake snapshot the shares are based on">
           <input className={inputClass} type="number" min={FIRST_STAKE_EPOCH} max={currentEpoch()} value={epoch} onChange={(e) => setEpoch(e.target.value)} />
         </Field>
-        <Field label="Minimum ₳ delegated">
-          <input className={inputClass} type="number" min="0" value={minStake} onChange={(e) => setMinStake(e.target.value)} />
-        </Field>
         {wanted && !stakersCurrent ? (
-          <div className="flex items-center gap-3 text-sm text-base-content/55 sm:col-span-2 lg:col-span-4">
+          <div className="flex items-center gap-3 text-sm text-base-content/55 sm:col-span-2">
             {loadFailed ? (
               <>
                 <span className="text-error">The stakers could not be read.</span>
@@ -299,8 +300,11 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
       </div>
 
       <div className="surface flex flex-col gap-4 p-5">
-        <p className="section-label">Funds from your wallet</p>
-        <div className="grid gap-4 sm:grid-cols-[14rem_minmax(0,1fr)]">
+        <h3 className="flex items-center gap-3 text-base font-semibold tracking-tight">
+          <StepNumber>2</StepNumber>
+          What to distribute
+        </h3>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[14rem_12rem_minmax(0,1fr)]">
           <Field
             label="₳ to distribute"
             error={exceedsWallet ? "More than in wallet" : undefined}
@@ -308,7 +312,10 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
           >
             <input className={inputClass} type="number" min="0" step="1" value={ada} onChange={(e) => setAda(e.target.value)} placeholder="100" />
           </Field>
-          <Field label={`Message (optional, ${messageBytes}/${MESSAGE_MAX_BYTES} bytes)`} error={messageBytes > MESSAGE_MAX_BYTES ? "Too long" : undefined}>
+          <Field label="Minimum ₳ delegated" hint="Who stakes less gets no share">
+            <input className={inputClass} type="number" min="0" value={minStake} onChange={(e) => setMinStake(e.target.value)} />
+          </Field>
+          <Field label={`Message (optional, ${messageBytes}/${MESSAGE_MAX_BYTES} bytes)`} error={messageBytes > MESSAGE_MAX_BYTES ? "Too long" : undefined} className="sm:col-span-2 lg:col-span-1">
             <input className={inputClass} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Thank you for staking with us" />
           </Field>
         </div>
@@ -373,10 +380,17 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
       {stakersCurrent ? (
         <div className="surface flex flex-col gap-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-base-content/65">
-              {/* counted, not subtracted: an excluded address below the minimum stake is not in the list */}
-              {eligible.filter((staker) => !excluded.has(staker.stakeAddress)).length} of {stakersCurrent.stakers.length} stakers in epoch {epochNo}
-              {distribution.positions.length > 0 ? ` · ${batches.length} transaction${batches.length === 1 ? "" : "s"}` : ""}            </p>
+            <div className="flex flex-col gap-1">
+              <h3 className="flex items-center gap-3 text-base font-semibold tracking-tight">
+                <StepNumber>3</StepNumber>
+                Distribute
+              </h3>
+              <p className="text-sm text-base-content/65">
+                {/* counted, not subtracted: an excluded address below the minimum stake is not in the list */}
+                {eligible.filter((staker) => !excluded.has(staker.stakeAddress)).length} of {stakersCurrent.stakers.length} stakers in epoch {epochNo} get a share
+                {distribution.positions.length > 0 ? ` · ${batches.length} transaction${batches.length === 1 ? "" : "s"}` : ""}
+              </p>
+            </div>
             <button className="btn btn-primary" disabled={!canSend} onClick={send}>
               {sending ? <span className="loading loading-spinner loading-sm" /> : null}
               Distribute
