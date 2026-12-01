@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { BLOCK_CONFIRMATIONS, blockCaption, isBlockDue, battleLines, battleNote, battlesByEpoch, chanceOfAtLeast, duePoolPosts, epochStartNote, FUN_FACTS, funFact, planFunFact, shortAda, formatStake, initialPoolPostState, luck, planCaption, resultCaption, scheduledBlocks } from "../app/alerts/poolPosts.ts";
 import { alertMessage, alertsOf, listMessage, lockAlerts, locksOf, newAlerts, parseCommand, pendingLocksLine, watchSummary, welcomeMessage } from "../app/alerts/alertLogic.ts";
 import { groupFeed } from "../app/browse/groupTokens.ts";
-import { distribute, NotEnoughFundsError, ONE_ADA, TIP_STAKE_ADDRESS } from "../app/cardano/distribution.ts";
+import { distribute, NotEnoughFundsError, ONE_ADA } from "../app/cardano/distribution.ts";
 import { drepKind, marginCostPerYear, pickAlternatives, poolFindings, suggestsAlternatives } from "../app/check/checkLogic.ts";
 import { actionStatus, actionTitle, poolsVoteOn, sortActions, voteOfAddress, voteOfPool } from "../app/votes/governanceLogic.ts";
 import { assetNameFor, cip25Metadata, tokenMetadata, tokensFromMetadata, tokensMetadata } from "../app/cardano/metadata.ts";
@@ -57,7 +57,7 @@ const noMinimum = () => 0n;
 const sum = (values) => values.reduce((total, value) => total + value, 0n);
 
 test("distributes all ADA proportionally, minimum output first", () => {
-  const positions = distribute([staker("small", 1000), staker("big", 3000)], { lovelace: 10n * ONE_ADA, tokens: [] }, undefined, noMinimum);
+  const positions = distribute([staker("small", 1000), staker("big", 3000)], { lovelace: 10n * ONE_ADA, tokens: [] }, noMinimum);
 
   assert.deepEqual(
     positions.map((position) => position.stakeAddress),
@@ -74,31 +74,25 @@ test("rounding remainders are not lost", () => {
   const stakers = [staker("a", 1), staker("b", 1), staker("c", 1)];
   const funds = { lovelace: 3n * ONE_ADA + 100n, tokens: [{ policyId: "aa", name: "bb", amount: 10n }] };
 
-  const withoutTip = distribute(stakers, funds, undefined, noMinimum);
-  assert.equal(sum(withoutTip.map((position) => position.lovelace)), funds.lovelace);
-  assert.equal(sum(withoutTip.map((position) => position.tokens.get("aa.bb") ?? 0n)), 10n);
-  assert.equal(withoutTip[0].tokens.get("aa.bb"), 4n);
-
-  const withTip = distribute(stakers, { ...funds, lovelace: funds.lovelace + ONE_ADA }, "addr_tip", noMinimum);
-  const tip = withTip.at(-1);
-  assert.equal(tip.tip, true);
-  assert.equal(tip.stakeAddress, TIP_STAKE_ADDRESS);
-  assert.equal(tip.address, "addr_tip");
-  // 1 ADA tip plus the 1 lovelace that cannot be split three ways
-  assert.equal(tip.lovelace, ONE_ADA + 1n);
-  assert.equal(sum(withTip.map((position) => position.lovelace)), funds.lovelace + ONE_ADA);
+  const positions = distribute(stakers, funds, noMinimum);
+  assert.equal(sum(positions.map((position) => position.lovelace)), funds.lovelace);
+  assert.equal(sum(positions.map((position) => position.tokens.get("aa.bb") ?? 0n)), 10n);
+  assert.equal(positions[0].tokens.get("aa.bb"), 4n);
+  // everything goes to the stakers and to nobody else: the lovelace that cannot be split three ways stays with one of them
+  assert.equal(positions.length, stakers.length);
+  assert.equal(positions[0].lovelace, ONE_ADA + 34n);
 });
 
 test("token units left over by rounding go to the largest fractions", () => {
   // shares of 7 tokens: 3.5, 2.33, 1.17 -> 3, 2, 1 and the last unit to the .5
-  const positions = distribute([staker("a", 3), staker("b", 2), staker("c", 1)], { lovelace: 3n * ONE_ADA, tokens: [{ policyId: "aa", name: "bb", amount: 7n }] }, undefined, noMinimum);
+  const positions = distribute([staker("a", 3), staker("b", 2), staker("c", 1)], { lovelace: 3n * ONE_ADA, tokens: [{ policyId: "aa", name: "bb", amount: 7n }] }, noMinimum);
   assert.deepEqual(
     positions.map((position) => position.tokens.get("aa.bb")),
     [4n, 2n, 1n]
   );
 
   // 5 tokens for 3 equal stakers: 2, 2, 1 instead of everything extra to the first
-  const equal = distribute([staker("a", 1), staker("b", 1), staker("c", 1)], { lovelace: 3n * ONE_ADA, tokens: [{ policyId: "aa", name: "bb", amount: 5n }] }, undefined, noMinimum);
+  const equal = distribute([staker("a", 1), staker("b", 1), staker("c", 1)], { lovelace: 3n * ONE_ADA, tokens: [{ policyId: "aa", name: "bb", amount: 5n }] }, noMinimum);
   assert.deepEqual(
     equal.map((position) => position.tokens.get("aa.bb")),
     [2n, 2n, 1n]
@@ -106,7 +100,7 @@ test("token units left over by rounding go to the largest fractions", () => {
 });
 
 test("stakers with a tiny share get no dust tokens", () => {
-  const positions = distribute([staker("whale", 999), staker("shrimp", 1)], { lovelace: 5n * ONE_ADA, tokens: [{ policyId: "aa", name: "", amount: 10n }] }, undefined, noMinimum);
+  const positions = distribute([staker("whale", 999), staker("shrimp", 1)], { lovelace: 5n * ONE_ADA, tokens: [{ policyId: "aa", name: "", amount: 10n }] }, noMinimum);
   assert.equal(positions[0].tokens.get("aa."), 10n);
   assert.equal(positions[1].tokens.size, 0);
 });
@@ -116,13 +110,13 @@ test("reports how much ADA is needed when the minimum outputs are not covered", 
   const stakers = [staker("a", 1), staker("b", 1)];
   const funds = { lovelace: 3n * ONE_ADA, tokens: [{ policyId: "aa", name: "bb", amount: 2n }] };
   assert.throws(
-    () => distribute(stakers, funds, undefined, minimum),
+    () => distribute(stakers, funds, minimum),
     (error) => error instanceof NotEnoughFundsError && error.required === 4n * ONE_ADA
   );
 });
 
 test("nothing to distribute without stakers", () => {
-  assert.deepEqual(distribute([], { lovelace: ONE_ADA, tokens: [] }, undefined, noMinimum), []);
+  assert.deepEqual(distribute([], { lovelace: ONE_ADA, tokens: [] }, noMinimum), []);
 });
 
 // ---------------------------------------------------------------------------

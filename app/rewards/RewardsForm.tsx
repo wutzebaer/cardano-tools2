@@ -4,7 +4,7 @@ import { assetKey, assetsInUtxos, lovelaceInUtxos, WalletAsset } from "@cardano/
 import { getOwnedPools } from "@cardano/dbsync";
 import { distribute, NotEnoughFundsError, RewardPosition, RewardToken } from "@cardano/distribution";
 import { explorerTxUrl, IS_MAINNET } from "@cardano/network";
-import { POOL_TICKER } from "@cardano/pool";
+import Link from "next/link";
 import { batchPositions, DistributionProgress, minLovelaceForOutput, sendRewards } from "@cardano/rewards";
 import { currentEpoch, walletUtxos } from "@cardano/transaction";
 import { formatAda, formatNumber, shortenId } from "@cardano/utils";
@@ -38,7 +38,7 @@ interface Run {
   wallet: ConnectedWallet;
   batches: RewardPosition[][];
   message: string;
-  /** Stakers that get a share, the tip not counted */
+  /** Stakers that get a share */
   recipients: number;
   /** Hashes of the transactions that are sent, one per batch from the first on */
   sent: string[];
@@ -68,7 +68,6 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
   const [ada, setAda] = useState("");
   const [tokenRows, setTokenRows] = useState<TokenRow[]>([]);
   const [message, setMessage] = useState("");
-  const [tip, setTip] = useState(true);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [loaded, setLoaded] = useState<{ pool: string; epoch: number; data: LoadedStakers } | null>(null);
   /** The read that failed last, and how often the user asked to try again */
@@ -141,7 +140,8 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
         (data) => {
           if (cancelled) return;
           setLoaded({ pool, epoch: Number(epochText), data });
-          setExcluded(new Set());
+          // the pledge is the operator's own stake: left out to begin with, a tick brings it back
+          setExcluded(new Set(data.owners.filter((owner) => data.stakers.some((staker) => staker.stakeAddress === owner))));
         },
         () => {
           if (!cancelled) setFailed({ wanted, attempt });
@@ -186,18 +186,17 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
       return { positions: [] };
     }
     try {
-      return { positions: distribute(stakers, { lovelace, tokens }, tip ? stakersCurrent?.tipAddress : undefined, minLovelaceForOutput) };
+      return { positions: distribute(stakers, { lovelace, tokens }, minLovelaceForOutput) };
     } catch (error) {
       if (error instanceof NotEnoughFundsError) {
         return { positions: [], error: `Every staker needs a minimum output, distribute at least ${formatAda(Number(error.required))}.` };
       }
       throw error;
     }
-  }, [eligible, excluded, lovelace, tokens, tip, stakersCurrent]);
+  }, [eligible, excluded, lovelace, tokens]);
 
   const positionByStake = useMemo(() => new Map(distribution.positions.map((position) => [position.stakeAddress, position])), [distribution]);
   const batches = useMemo(() => batchPositions(distribution.positions), [distribution]);
-  const tipPosition = distribution.positions.find((position) => position.tip);
 
   const exceedsWallet = walletFunds != null && lovelace > walletFunds.lovelace;
   // the distribution of this wallet that is under way or stopped; one of a wallet connected before is not this wallet's to finish
@@ -232,7 +231,7 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
   };
 
   const send = () => {
-    const recipients = distribution.positions.filter((position) => !position.tip).length;
+    const recipients = distribution.positions.length;
     if (!confirm(`Send ${formatAda(Number(lovelace))} to ${recipients} stakers in ${batches.length} transaction${batches.length === 1 ? "" : "s"}?`)) return;
     return sendRest({ wallet, batches, message, recipients, sent: [] });
   };
@@ -249,7 +248,7 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
         resetLabel="Distribute again"
       >
         <p className="text-sm text-base-content/65">
-          {ownRun?.recipients ?? distribution.positions.filter((position) => !position.tip).length} stakers of epoch {epochNo} received their share.
+          {ownRun?.recipients ?? distribution.positions.length} stakers of epoch {epochNo} received their share.
         </p>
       </TxResult>
     );
@@ -337,13 +336,6 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
           <PlusIcon className="size-4" />
           Add token
         </button>
-
-        {IS_MAINNET ? (
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="checkbox checkbox-sm" checked={tip} onChange={(e) => setTip(e.target.checked)} />
-            Tip 1 ₳ plus the rounding remainder to the [{POOL_TICKER}] pool, which runs Cardano Tools
-          </label>
-        ) : null}
       </div>
 
       {distribution.error ? <Notice tone="warning">{distribution.error}</Notice> : null}
@@ -383,9 +375,7 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-base-content/65">
               {eligible.length - excluded.size} of {stakersCurrent.stakers.length} stakers in epoch {epochNo}
-              {distribution.positions.length > 0 ? ` · ${batches.length} transaction${batches.length === 1 ? "" : "s"}` : ""}
-              {tipPosition ? ` · tip ${formatAda(Number(tipPosition.lovelace))}` : ""}
-            </p>
+              {distribution.positions.length > 0 ? ` · ${batches.length} transaction${batches.length === 1 ? "" : "s"}` : ""}            </p>
             <button className="btn btn-primary" disabled={!canSend} onClick={send}>
               {sending ? <span className="loading loading-spinner loading-sm" /> : null}
               Distribute
@@ -418,7 +408,11 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
                     return (
                       <tr key={staker.stakeAddress} className={excluded.has(staker.stakeAddress) ? "opacity-40" : ""}>
                         <td className={handles[staker.stakeAddress] ? "text-sm" : "font-mono text-xs"} title={staker.stakeAddress}>
-                          {handles[staker.stakeAddress] ? `$${handles[staker.stakeAddress]}` : shortenId(staker.stakeAddress, 10)}
+                          {/* in a new tab: the form with what is typed into it stays open */}
+                          <Link href={`/my?address=${staker.stakeAddress}`} target="_blank" className="hover:text-primary hover:underline">
+                            {handles[staker.stakeAddress] ? `$${handles[staker.stakeAddress]}` : shortenId(staker.stakeAddress, 10)}
+                          </Link>
+                          {stakersCurrent.owners.includes(staker.stakeAddress) ? <span className="ml-2 rounded-full border border-line px-2 py-0.5 font-sans text-[10px] tracking-wide text-base-content/65 uppercase">pledge</span> : null}
                         </td>
                         <td className="text-right tabular-nums">{formatAda(staker.amount)}</td>
                         <td className="text-right tabular-nums">{position ? `${formatNumber(position.share * 100)} %` : ""}</td>

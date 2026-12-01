@@ -50,6 +50,15 @@ export async function getOwnedPools(stakeAddress: string): Promise<string[]> {
   return Array.isArray(pools) ? pools.filter((pool): pool is string => typeof pool === "string") : [];
 }
 
+/** Stake addresses of the owners of a pool, whose ADA are its pledge. Empty when the API cannot tell. */
+export async function getPoolOwners(poolHash: string): Promise<string[]> {
+  if (!/^pool1[a-z0-9]{51}$/.test(poolHash)) return [];
+  const response = await fetch(`${baseUrl}/pool/${poolHash}/owners`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  if (!response?.ok) return [];
+  const owners = (await response.json().catch(() => null)) as unknown;
+  return Array.isArray(owners) ? owners.filter((owner): owner is string => typeof owner === "string") : [];
+}
+
 export async function getTokenFeed(beforeMintid?: number, afterMintid?: number) {
   return handleRequest(
     client.GET("/tokenFeed", {

@@ -1,8 +1,6 @@
 "use server";
 
-import { getEpochStake, getReturnAddresses } from "@cardano/dbsync";
-import { TIP_STAKE_ADDRESS } from "@cardano/distribution";
-import { IS_MAINNET } from "@cardano/network";
+import { getEpochStake, getPoolOwners, getReturnAddresses } from "@cardano/dbsync";
 
 /** The API resolves at most this many stake addresses per request. */
 const RETURN_ADDRESS_CHUNK = 5000;
@@ -16,15 +14,14 @@ export interface LoadedStaker {
 
 export interface LoadedStakers {
   stakers: LoadedStaker[];
-  /** Payment address of the Cardano Tools pool pledge for the optional tip */
-  tipAddress?: string;
+  /** Stake addresses of the owners of the pool: the operator's own pledge, which a reward usually leaves out */
+  owners: string[];
 }
 
 /** Delegators of a pool in an epoch together with the payment address their reward goes to. */
 export async function loadStakers(poolHash: string, epoch: number): Promise<LoadedStakers> {
-  const stakes = await getEpochStake(poolHash, epoch);
-  // the pool that receives the tip only exists on mainnet
-  const stakeAddresses = [...new Set([...stakes.map((stake) => stake.stakeAddress), ...(IS_MAINNET ? [TIP_STAKE_ADDRESS] : [])])];
+  const [stakes, owners] = await Promise.all([getEpochStake(poolHash, epoch), getPoolOwners(poolHash)]);
+  const stakeAddresses = [...new Set(stakes.map((stake) => stake.stakeAddress))];
 
   const returnAddresses = new Map<string, string>();
   for (let i = 0; i < stakeAddresses.length; i += RETURN_ADDRESS_CHUNK) {
@@ -37,5 +34,5 @@ export async function loadStakers(poolHash: string, epoch: number): Promise<Load
     const address = returnAddresses.get(stake.stakeAddress);
     return address ? [{ stakeAddress: stake.stakeAddress, address, amount: stake.amount }] : [];
   });
-  return { stakers, tipAddress: returnAddresses.get(TIP_STAKE_ADDRESS) };
+  return { stakers, owners };
 }
