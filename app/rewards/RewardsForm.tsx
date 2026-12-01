@@ -374,7 +374,8 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
         <div className="surface flex flex-col gap-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-base-content/65">
-              {eligible.length - excluded.size} of {stakersCurrent.stakers.length} stakers in epoch {epochNo}
+              {/* counted, not subtracted: an excluded address below the minimum stake is not in the list */}
+              {eligible.filter((staker) => !excluded.has(staker.stakeAddress)).length} of {stakersCurrent.stakers.length} stakers in epoch {epochNo}
               {distribution.positions.length > 0 ? ` · ${batches.length} transaction${batches.length === 1 ? "" : "s"}` : ""}            </p>
             <button className="btn btn-primary" disabled={!canSend} onClick={send}>
               {sending ? <span className="loading loading-spinner loading-sm" /> : null}
