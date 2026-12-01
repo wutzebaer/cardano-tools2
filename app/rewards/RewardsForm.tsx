@@ -1,6 +1,7 @@
 "use client";
 
 import { assetKey, assetsInUtxos, lovelaceInUtxos, WalletAsset } from "@cardano/assets";
+import { getOwnedPools } from "@cardano/dbsync";
 import { distribute, NotEnoughFundsError, RewardPosition, RewardToken } from "@cardano/distribution";
 import { explorerTxUrl, IS_MAINNET } from "@cardano/network";
 import { POOL_TICKER } from "@cardano/pool";
@@ -59,7 +60,9 @@ function adaToLovelace(ada: string) {
 }
 
 function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) {
-  const [poolInput, setPoolInput] = useState("");
+  // null until the user types: until then the field shows the pool whose pledge this wallet is, if it is one
+  const [typedPool, setPoolInput] = useState<string | null>(null);
+  const [owned, setOwned] = useState<{ wallet: ConnectedWallet; pools: string[] } | null>(null);
   const [epoch, setEpoch] = useState(() => `${currentEpoch()}`);
   const [minStake, setMinStake] = useState("1000");
   const [ada, setAda] = useState("");
@@ -105,6 +108,22 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
     });
   }, [pools]);
 
+  useEffect(() => {
+    let cancelled = false;
+    getOwnedPools(wallet.stakeAddress).then(
+      (owner) => {
+        if (!cancelled) setOwned({ wallet, pools: owner });
+      },
+      () => undefined
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [wallet]);
+
+  // an operator distributes to the stakers of the own pool: the field names it as the list of pools would
+  const ownPool = owned?.wallet === wallet ? poolOptions.find((option) => owned.pools.includes(option.poolHash)) : undefined;
+  const poolInput = typedPool ?? ownPool?.value ?? "";
   const poolHash = resolvePool(poolInput, pools);
   const epochNo = Number(epoch);
   const stakersCurrent = loaded && loaded.pool === poolHash && loaded.epoch === epochNo ? loaded.data : null;

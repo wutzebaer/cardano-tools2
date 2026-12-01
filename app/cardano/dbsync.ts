@@ -38,6 +38,18 @@ export async function isStakeRegistered(stakeAddress: string): Promise<Answer<bo
   });
 }
 
+/**
+ * Ids of the pools a stake address is an owner of, whose pledge its ADA are. Only a hint for filling in a form:
+ * without an answer it is nobody's pool.
+ */
+export async function getOwnedPools(stakeAddress: string): Promise<string[]> {
+  if (!/^stake(_test)?1[0-9a-z]{50,60}$/.test(stakeAddress)) return [];
+  const response = await fetch(`${baseUrl}/${stakeAddress}/ownedPools`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  if (!response?.ok) return [];
+  const pools = (await response.json().catch(() => null)) as unknown;
+  return Array.isArray(pools) ? pools.filter((pool): pool is string => typeof pool === "string") : [];
+}
+
 export async function getTokenFeed(beforeMintid?: number, afterMintid?: number) {
   return handleRequest(
     client.GET("/tokenFeed", {
