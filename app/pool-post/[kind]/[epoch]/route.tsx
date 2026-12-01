@@ -2,8 +2,8 @@ import { getPoolCheck, getPoolEpoch, getPoolEpochFacts } from "@cardano/dbsync";
 import { POOL_ID, POOL_TICKER } from "@cardano/pool";
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
-import { battleNote, battlesByEpoch, blockTimeNote, epochStartNote, formatExpected, formatStake, funFact, luck, planCaption, planFunFact, PoolBlock, resultCaption, shortAda } from "../../../alerts/poolPosts";
-import { epochStartUnix } from "@cardano/network";
+import { battleNote, battlesByEpoch, blockCaption, blockTimeNote, epochStartNote, formatExpected, formatStake, funFact, luck, planCaption, planFunFact, PoolBlock, resultCaption, shortAda } from "../../../alerts/poolPosts";
+import { epochStartUnix, explorerBlockUrl } from "@cardano/network";
 import { pushgatewayMetrics } from "../../../alerts/pushgateway";
 
 const SIZE = { width: 1200, height: 630 };
@@ -250,11 +250,13 @@ function postPicture({ badge, poolName, subtitle, art, tiles, stake, delegators 
 }
 
 /** The picture of a block the pool has made. Only its newest block has one, the number in the address has to name it. */
-async function blockPicture(blockNo: number, scheduled: number | undefined) {
+async function blockPicture(blockNo: number, scheduled: number | undefined, asText: boolean) {
   const answer = await fetch(`${process.env.CARDANO_DBSYNC_API_URL}/pool/${POOL_ID}/latestBlock`, { cache: "no-store", signal: AbortSignal.timeout(30_000) }).catch(() => null);
   const text = answer?.ok ? await answer.text() : "";
   const block = text ? (JSON.parse(text) as PoolBlock) : null;
   if (!block || block.blockNo !== blockNo) return new Response("Not found", { status: 404 });
+  // the words the bot writes under the picture, for posting it somewhere else by hand
+  if (asText) return new Response(blockCaption(POOL_TICKER, block, scheduled, explorerBlockUrl(block.hash)), { headers: { "content-type": "text/plain; charset=utf-8" } });
   const [facts, pool] = await Promise.all([getPoolEpoch(POOL_ID, block.epoch), getPoolCheck(POOL_ID)]);
   const planned = scheduled != null && scheduled >= block.epochBlocks;
   return postPicture({
@@ -284,7 +286,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
   if ((kind !== "plan" && kind !== "result" && kind !== "block") || !Number.isInteger(epoch) || epoch < 0) return new Response("Not found", { status: 404 });
   const scheduledText = new URL(request.url).searchParams.get("scheduled");
   const scheduled = scheduledText != null && /^\d{1,4}$/.test(scheduledText) ? Number(scheduledText) : undefined;
-  if (kind === "block") return blockPicture(epoch, scheduled);
+  if (kind === "block") return blockPicture(epoch, scheduled, new URL(request.url).searchParams.get("format") === "text");
   // a preview asks for a fact of its own, without it the epoch picks one
   const factText = new URL(request.url).searchParams.get("fact");
   const factStart = factText != null && /^\d{1,2}$/.test(factText) ? Number(factText) : undefined;
