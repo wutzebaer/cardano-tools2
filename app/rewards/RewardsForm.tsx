@@ -71,7 +71,9 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
   const [tip, setTip] = useState(true);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [loaded, setLoaded] = useState<{ pool: string; epoch: number; data: LoadedStakers } | null>(null);
-  const [loading, setLoading] = useState(false);
+  /** The read that failed last, and how often the user asked to try again */
+  const [failed, setFailed] = useState<{ wanted: string; attempt: number } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [funds, setFunds] = useState<{ wallet: ConnectedWallet; lovelace: bigint; assets: WalletAsset[] } | null>(null);
   const [progress, setProgress] = useState<DistributionProgress | null>(null);
   const [sending, setSending] = useState(false);
@@ -128,16 +130,30 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
   const epochNo = Number(epoch);
   const stakersCurrent = loaded && loaded.pool === poolHash && loaded.epoch === epochNo ? loaded.data : null;
 
-  const load = async () => {
-    if (!poolHash) return;
-    setLoading(true);
-    try {
-      setLoaded({ pool: poolHash, epoch: epochNo, data: await loadStakers(poolHash, epochNo) });
-      setExcluded(new Set());
-    } finally {
-      setLoading(false);
-    }
-  };
+  // The stakers are read as soon as pool and epoch are named, a moment after the last keystroke.
+  const wanted = poolHash && epochNo >= FIRST_STAKE_EPOCH && epochNo <= currentEpoch() ? `${poolHash}|${epochNo}` : null;
+  useEffect(() => {
+    if (!wanted) return;
+    const [pool, epochText] = wanted.split("|");
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      loadStakers(pool, Number(epochText)).then(
+        (data) => {
+          if (cancelled) return;
+          setLoaded({ pool, epoch: Number(epochText), data });
+          setExcluded(new Set());
+        },
+        () => {
+          if (!cancelled) setFailed({ wanted, attempt });
+        }
+      );
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [wanted, attempt]);
+  const loadFailed = failed != null && failed.wanted === wanted && failed.attempt === attempt;
 
   const tokens = useMemo(
     (): RewardToken[] =>
@@ -264,12 +280,23 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
         <Field label="Minimum ₳ delegated">
           <input className={inputClass} type="number" min="0" value={minStake} onChange={(e) => setMinStake(e.target.value)} />
         </Field>
-        <div className="sm:col-span-2 lg:col-span-4">
-          <button className="btn btn-primary btn-sm" onClick={load} disabled={!poolHash || !(epochNo >= FIRST_STAKE_EPOCH) || loading}>
-            {loading ? <span className="loading loading-spinner loading-xs" /> : null}
-            {stakersCurrent ? "Reload stakers" : "Load stakers"}
-          </button>
-        </div>
+        {wanted && !stakersCurrent ? (
+          <div className="flex items-center gap-3 text-sm text-base-content/55 sm:col-span-2 lg:col-span-4">
+            {loadFailed ? (
+              <>
+                <span className="text-error">The stakers could not be read.</span>
+                <button className="btn btn-sm border-line bg-base-300" onClick={() => setAttempt(attempt + 1)}>
+                  Try again
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="loading loading-spinner loading-xs" />
+                Reading the stakers…
+              </>
+            )}
+          </div>
+        ) : null}
       </div>
 
       <div className="surface flex flex-col gap-4 p-5">
