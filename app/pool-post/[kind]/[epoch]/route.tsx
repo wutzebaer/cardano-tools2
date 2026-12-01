@@ -275,6 +275,13 @@ async function blockPicture(blockNo: number, scheduled: number | undefined, asTe
   });
 }
 
+/** The line under the blocks of a result when no slot battle was lost: whether all scheduled blocks made it. */
+function blocksNote(blocks: number, scheduled: number | undefined) {
+  if (scheduled == null) return "this epoch";
+  if (blocks >= scheduled) return scheduled === 1 ? "made it" : "all made it";
+  return `${scheduled - blocks} not made`;
+}
+
 /**
  * The picture of a post about the site's pool: `plan` for the blocks an epoch holds, `result` for what the pool
  * made of it, `block` for a block it has just made (then the number is that of the block). The number of scheduled
@@ -312,7 +319,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
             label: scheduled != null ? "BLOCKS FORGED" : "BLOCKS",
             value: scheduled != null ? `${facts.blocks} / ${scheduled}` : `${facts.blocks}`,
             accent: true,
-            note: battleNote(battles),
+            // every tile has a line under its number, or the row looks crooked
+            note: battleNote(battles) || blocksNote(facts.blocks, scheduled),
           },
         ];
   // the result tells a different little fact each epoch; the expectation moves under the percentage
@@ -327,8 +335,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
     return new Response(caption, { headers: { "content-type": "text/plain; charset=utf-8" } });
   }
   if (fact) tiles.push({ label: fact.label, value: fact.value, accent: false, note: fact.note });
-  else if (facts.expectedBlocks != null) tiles.push({ label: "EXPECTED BY STAKE", value: formatExpected(facts.expectedBlocks), accent: false });
-  if (percent != null) tiles.push({ label: "OF THE AVERAGE", value: `${percent} %`, accent: false, note: fact && facts.expectedBlocks != null ? `expected ${formatExpected(facts.expectedBlocks)}` : undefined });
+  else if (facts.expectedBlocks != null) tiles.push({ label: "EXPECTED BY STAKE", value: formatExpected(facts.expectedBlocks), accent: false, note: "blocks on average" });
+  if (percent != null) tiles.push({ label: "OF THE AVERAGE", value: `${percent} %`, accent: false, note: fact && facts.expectedBlocks != null ? `expected ${formatExpected(facts.expectedBlocks)}` : kind === "plan" ? "luck of the draw" : "luck of the epoch" });
 
   return postPicture({ badge: kind === "plan" ? "COMING EPOCH" : "EPOCH RESULT", poolName: pool?.name, subtitle: `Epoch ${epoch}`, art: kind === "plan" ? <PlanArt /> : <ResultArt />, tiles, stake: facts.stake, delegators: facts.delegators });
 }
