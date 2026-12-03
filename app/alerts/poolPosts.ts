@@ -107,7 +107,7 @@ const GRUMBLES = [
   (name: string) => `Pitchforks are being sharpened in the direction of ${name}.`,
 ];
 
-export const grumble = (epoch: number, winners: string[]) => `🔥🔱 ${GRUMBLES[epoch % GRUMBLES.length](joined(winners))}`;
+const grumble = (epoch: number, winners: string[]) => `🔥🔱 ${GRUMBLES[epoch % GRUMBLES.length](joined(winners))}`;
 
 const countWord = (count: number) => (count === 1 ? "One block" : `${count} blocks`);
 

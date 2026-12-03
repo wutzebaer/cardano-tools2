@@ -38,7 +38,7 @@ export interface YearTotal {
 }
 
 /** Rewards earned in an epoch are calculated in the next and paid at the boundary after it. */
-export const PAYOUT_DELAY_EPOCHS = 2;
+const PAYOUT_DELAY_EPOCHS = 2;
 
 /** Rewards for staking. Deposit refunds and payouts from treasury or reserves are not staking income. */
 const STAKING_REWARDS = ["REWARD_member", "REWARD_leader"];

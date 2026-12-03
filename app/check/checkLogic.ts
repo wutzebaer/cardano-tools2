@@ -43,13 +43,13 @@ export interface Finding {
 }
 
 /** Above this margin a pool keeps a noticeable part of the rewards. */
-export const HIGH_MARGIN = 0.05;
+const HIGH_MARGIN = 0.05;
 
 /** A pool this far below the network's return is worth a second look, whatever the reason. */
-export const LOW_RETURN_RATIO = 0.7;
+const LOW_RETURN_RATIO = 0.7;
 
 /** From about this stake on a pool is expected to make a block in most epochs. */
-export const REGULAR_BLOCKS_STAKE = 1_000_000_000_000;
+const REGULAR_BLOCKS_STAKE = 1_000_000_000_000;
 
 const percent = (share: number) => `${Number((share * 100).toFixed(2))} %`;
 
@@ -57,7 +57,7 @@ const ada = (lovelace: number) => `${Math.round(lovelace / 1_000_000).toLocaleSt
 
 export const saturation = (pool: Pick<PoolFacts, "activeStake" | "saturationStake">) => (pool.saturationStake > 0 ? pool.activeStake / pool.saturationStake : 0);
 
-export const isRetired = (pool: Pick<PoolFacts, "retiringEpoch">, currentEpoch: number) => pool.retiringEpoch != null && pool.retiringEpoch <= currentEpoch;
+const isRetired = (pool: Pick<PoolFacts, "retiringEpoch">, currentEpoch: number) => pool.retiringEpoch != null && pool.retiringEpoch <= currentEpoch;
 
 /** What stands out about a pool, the most serious first. A healthy pool gets exactly one "ok". */
 export function poolFindings(pool: PoolFacts, results: PoolResults | null | undefined, currentEpoch: number): Finding[] {

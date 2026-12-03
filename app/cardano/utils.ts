@@ -1,9 +1,4 @@
-const IPFS_PROVIDERS = [
-  //"https://ipfs.io/ipfs/",
-  //"https://ipfs.blockfrost.dev/ipfs/",
-  "https://cardano-tools.io/ipfs/",
-  //'https://infura-ipfs.io/ipfs/',
-];
+const IPFS_PROVIDERS = ["https://cardano-tools.io/ipfs/"];
 
 export function formatAda(value?: number) {
   const numberFormat = Intl.NumberFormat("en-US", {
@@ -32,7 +27,7 @@ export function shortenId(id: string, chars = 6) {
   return id.length > chars * 2 + 1 ? `${id.slice(0, chars)}…${id.slice(-chars)}` : id;
 }
 
-export function hexToUtf8(hex: string) {
+function hexToUtf8(hex: string) {
   return Buffer.from(hex, "hex").toString("utf8");
 }
 

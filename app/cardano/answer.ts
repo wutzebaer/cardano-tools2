@@ -7,7 +7,7 @@ export type Answer<T> = { ok: true; value: T } | { ok: false; error: string };
 /** A failure with a message written for the visitor. Any other error could name internals and is not passed on. */
 export class UserError extends Error {}
 
-export const SERVER_FAILED = "The server could not answer this request. Please try again in a moment.";
+const SERVER_FAILED = "The server could not answer this request. Please try again in a moment.";
 
 /** On the server: runs an action and turns a failure into an answer. */
 export async function answer<T>(run: () => Promise<T>): Promise<Answer<T>> {

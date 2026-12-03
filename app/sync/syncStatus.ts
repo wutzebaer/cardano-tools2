@@ -5,7 +5,7 @@ import { NETWORK } from "../cardano/network.ts";
 export const SLOT_ZERO_UNIX = NETWORK.slotZeroUnix;
 
 /** Behind the chain by less than this, the data counts as current. */
-export const LAG_TOLERATED_SECONDS = 600;
+const LAG_TOLERATED_SECONDS = 600;
 
 /** What the site tells its visitors about the state of its chain data. */
 export type SyncStatus =
@@ -39,7 +39,7 @@ export function syncStatus(rebuild: { untilUnix?: number } | null, dbSlot: numbe
 }
 
 /** Faster than this db-sync does not sync: such a rate comes from a gap or a restart of the series it is measured on. */
-export const FASTEST_SLOTS_PER_SECOND = 2000;
+const FASTEST_SLOTS_PER_SECOND = 2000;
 
 /**
  * How long catching up takes at the measured speed, undefined when that speed says nothing. Doubled, because

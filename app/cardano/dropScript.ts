@@ -27,7 +27,7 @@ export type PlutusValue = bigint | string | PlutusValue[] | Map<PlutusValue, Plu
 const toHex = (bytes: Uint8Array | number[]) => Buffer.from(bytes).toString("hex");
 const fromHex = (hex: string) => Uint8Array.from(Buffer.from(hex, "hex"));
 export const utf8Hex = (text: string) => Buffer.from(text, "utf8").toString("hex");
-export const hexUtf8 = (hex: string) => Buffer.from(hex, "hex").toString("utf8");
+const hexUtf8 = (hex: string) => Buffer.from(hex, "hex").toString("utf8");
 
 function cborHead(major: number, value: bigint | number) {
   const n = BigInt(value);
@@ -310,7 +310,7 @@ const credentialData = (credential: { keyHash: string } | { scriptHash: string }
   "keyHash" in credential ? new Constr(0, [credential.keyHash]) : new Constr(1, [credential.scriptHash]);
 const credentialOf = (data: Constr) => (data.index === 0 ? { keyHash: data.fields[0] as string } : { scriptHash: data.fields[0] as string });
 
-export function configData(config: DropConfig): Constr {
+function configData(config: DropConfig): Constr {
   const stake = config.seller.stake ? new Constr(0, [new Constr(0, [credentialData(config.seller.stake)])]) : new Constr(1, []);
   return new Constr(0, [
     config.root,

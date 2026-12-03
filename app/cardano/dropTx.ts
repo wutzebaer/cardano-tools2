@@ -190,12 +190,12 @@ function credentialOf(parts: { keyHash: string } | { scriptHash: string }) {
   return "keyHash" in parts ? Credential.from_keyhash(Ed25519KeyHash.from_hex(parts.keyHash)) : Credential.from_scripthash(ScriptHash.from_hex(parts.scriptHash));
 }
 
-export function addressOf(parts: AddressParts, networkId: number) {
+function addressOf(parts: AddressParts, networkId: number) {
   const payment = credentialOf(parts.payment);
   return parts.stake ? BaseAddress.new(networkId, payment, credentialOf(parts.stake)).to_address() : EnterpriseAddress.new(networkId, payment).to_address();
 }
 
-export function addressParts(address: Address): AddressParts {
+function addressParts(address: Address): AddressParts {
   const partsOf = (credential: Credential) => {
     const keyHash = credential.to_keyhash()?.to_hex();
     return keyHash ? { keyHash } : { scriptHash: credential.to_scripthash()!.to_hex() };

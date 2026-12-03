@@ -9,7 +9,7 @@ export const MAX_SUBSCRIPTIONS_PER_CHAT = 10;
 /** A mainnet stake address in bech32. It also fits into the start parameter of a Telegram link, which takes 64 characters. */
 const STAKE_ADDRESS = /^stake1[02-9ac-hj-np-z]{53}$/;
 
-export const isStakeAddress = (text: string) => STAKE_ADDRESS.test(text);
+const isStakeAddress = (text: string) => STAKE_ADDRESS.test(text);
 
 export type Command =
   | { kind: "subscribe"; stakeAddress: string }
@@ -212,7 +212,7 @@ export function watchSummary(state: AlertState, alerts: Alert[], locks: LockOutp
   return parts.join(", ");
 }
 
-export const WATCHED_FOR =
+const WATCHED_FOR =
   "For each I write when its pool retires, stops making blocks, raises its fees or gets oversaturated, when the choice about the voting rights is missing, and when a timelock opens.";
 
 /** What the chat has the bot watch. A summary is missing for an address the chain data could not be read for. */
