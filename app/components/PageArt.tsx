@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 
-export type PageArtName = "mint" | "burn" | "timelock" | "rewards" | "statement" | "royalties" | "tokens" | "check" | "governance";
+export type PageArtName = "mint" | "burn" | "timelock" | "rewards" | "statement" | "tokens" | "check" | "governance";
 
 /** Four-pointed sparkle around a point. */
 const sparkle = (x: number, y: number, size: number) =>
@@ -98,21 +98,6 @@ const ART: Record<PageArtName, { from: string; to: string; drawing: (stroke: str
         <circle cx="253" cy="76" r="4" fill={fill} />
         <circle cx="281" cy="46" r="4" fill={fill} />
         <circle cx="309" cy="28" r="4" fill={fill} />
-      </>
-    ),
-  },
-  royalties: {
-    from: "#fbbf24",
-    to: "#f97316",
-    drawing: (stroke, fill) => (
-      <>
-        <circle cx="252" cy="82" r="64" stroke={stroke} strokeWidth="2" strokeDasharray="3 9" strokeLinecap="round" opacity="0.5" />
-        <circle cx="252" cy="82" r="50" fill={fill} opacity="0.1" />
-        <circle cx="226" cy="58" r="15" stroke={stroke} strokeWidth="3" />
-        <circle cx="278" cy="106" r="15" stroke={stroke} strokeWidth="3" />
-        <path d="M288 44l-72 76" stroke={stroke} strokeWidth="4" strokeLinecap="round" />
-        <path d={sparkle(326, 36, 10)} fill={fill} opacity="0.8" />
-        <path d={sparkle(176, 128, 7)} fill={fill} opacity="0.6" />
       </>
     ),
   },
