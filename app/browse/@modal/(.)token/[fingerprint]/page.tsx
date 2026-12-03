@@ -1,7 +1,7 @@
 import TokenOverlay from "@/app/browse/TokenOverlay";
 import TokenDetail from "@components/TokenDetail";
-
-export const revalidate = 10;
+import { Loading } from "@components/ui";
+import { Suspense } from "react";
 
 export default async function InterceptedTokenPage({
   params,
@@ -11,7 +11,9 @@ export default async function InterceptedTokenPage({
   const { fingerprint } = await params;
   return (
     <TokenOverlay>
-      <TokenDetail fingerprint={fingerprint} closeOverlay />
+      <Suspense key={fingerprint} fallback={<Loading>Loading token</Loading>}>
+        <TokenDetail fingerprint={fingerprint} closeOverlay />
+      </Suspense>
     </TokenOverlay>
   );
 }

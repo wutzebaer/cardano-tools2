@@ -10,6 +10,7 @@ import TokenImagePlaceholder from "@components/TokenImagePlaceholder";
 import { Verified } from "@components/JpgStoreIcons";
 import BackToBrowse from "@components/BackToBrowse";
 import CopyButton from "@components/CopyButton";
+import { Notice } from "@components/ui";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import Link from "next/link";
@@ -97,7 +98,15 @@ function PropertyCards({ items }: { items: [string, string][] }) {
 }
 
 async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string; closeOverlay?: boolean }) {
-  const tokenDetails = await getTokenDetailsByFingerprint(fingerprint);
+  const tokenDetails = await getTokenDetailsByFingerprint(fingerprint).catch(() => null);
+  if (!tokenDetails) {
+    return (
+      <div className="flex flex-col gap-8">
+        <BackToBrowse closeOverlay={closeOverlay} />
+        <Notice tone="warning">This token could not be loaded: it does not exist, or chain data is not available at the moment.</Notice>
+      </div>
+    );
+  }
   const metadata = parseMetadata(tokenDetails.metadata, tokenDetails.maPolicyId, tokenDetails.maName);
   const displayMetadata = toDisplayMetadata(metadata);
   const [collectionInfo, royalties, holders] = await Promise.all([

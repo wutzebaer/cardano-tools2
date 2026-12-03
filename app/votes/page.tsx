@@ -1,5 +1,6 @@
-import { Notice, PageHeader } from "@components/ui";
+import { Loading, Notice, PageHeader } from "@components/ui";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import CheckForm from "../check/CheckForm";
 import GovernanceView from "./GovernanceView";
 import { loadGovernance } from "./loadGovernance";
@@ -14,8 +15,12 @@ export const dynamic = "force-dynamic";
 
 const INTRO ="ADA holders decide how Cardano develops: proposals are put to a vote, and representatives (DReps), stake pools and a constitutional committee decide on them.";
 
-export default async function Page() {
+async function Governance() {
   const data = await loadGovernance();
+  return "error" in data ? <Notice tone="warning">{data.error}</Notice> : <GovernanceView data={data} />;
+}
+
+export default function Page() {
   return (
     <>
       <PageHeader title="Governance" art="governance">
@@ -26,7 +31,9 @@ export default async function Page() {
           <p className="text-sm text-base-content/65">{INTRO} Enter an address to see how its representative and its pool voted.</p>
           <CheckForm base="/votes" submitLabel="Show votes" />
         </div>
-        {"error" in data ? <Notice tone="warning">{data.error}</Notice> : <GovernanceView data={data} />}
+        <Suspense fallback={<Loading>Loading proposals</Loading>}>
+          <Governance />
+        </Suspense>
       </div>
     </>
   );

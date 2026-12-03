@@ -1,6 +1,7 @@
 import { shortenId } from "@cardano/utils";
-import { Notice, PageHeader } from "@components/ui";
+import { Loading, Notice, PageHeader } from "@components/ui";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import CheckForm from "../../check/CheckForm";
 import GovernanceView from "../GovernanceView";
 import { loadGovernance } from "../loadGovernance";
@@ -20,9 +21,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+async function Governance({ input }: { input: string }) {
+  const data = await loadGovernance(input);
+  return "error" in data ? <Notice tone="warning">{data.error}</Notice> : <GovernanceView data={data} />;
+}
+
 export default async function Page({ params }: Props) {
   const input = await inputOf(params);
-  const data = await loadGovernance(input);
   return (
     <>
       <PageHeader title="Governance" art="governance" compact>
@@ -30,7 +35,9 @@ export default async function Page({ params }: Props) {
       </PageHeader>
       <div className="flex flex-col gap-4 sm:gap-8">
         <CheckForm initial={input} base="/votes" submitLabel="Show votes" />
-        {"error" in data ? <Notice tone="warning">{data.error}</Notice> : <GovernanceView data={data} />}
+        <Suspense key={input} fallback={<Loading>Loading votes</Loading>}>
+          <Governance input={input} />
+        </Suspense>
       </div>
     </>
   );

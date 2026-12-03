@@ -63,6 +63,16 @@ export function ExternalLink({ href, children, className = secondaryButtonClass 
   );
 }
 
+/** Stands in for a part of the page while its chain data is on the way: the rest of the page is sent without waiting for it. */
+export function Loading({ children = "Loading chain data" }: { children?: ReactNode }) {
+  return (
+    <div role="status" className="flex items-center justify-center gap-3 py-16 text-sm text-base-content/55">
+      <span className="loading loading-spinner loading-md text-primary" />
+      {children}
+    </div>
+  );
+}
+
 export function Notice({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "warning" | "error" }) {
   const color = tone === "error" ? "border-error/40 text-error" : tone === "warning" ? "border-warning/40 text-warning" : "border-line text-base-content/65";
   return <div className={`rounded-field border bg-base-200 px-4 py-3 text-sm ${color}`}>{children}</div>;
