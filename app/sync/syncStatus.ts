@@ -1,5 +1,8 @@
-/** Slot 0 of Shelley on mainnet in Unix time, one slot is one second. */
-export const SLOT_ZERO_UNIX = 1591566291;
+// with its extension, so that the tests can load this module with plain Node
+import { NETWORK } from "../cardano/network.ts";
+
+/** Slot 0 of the network in Unix time, one slot is one second. */
+export const SLOT_ZERO_UNIX = NETWORK.slotZeroUnix;
 
 /** Behind the chain by less than this, the data counts as current. */
 export const LAG_TOLERATED_SECONDS = 600;
