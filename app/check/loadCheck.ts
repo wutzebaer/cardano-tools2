@@ -52,7 +52,7 @@ export async function loadCheck(input: string): Promise<CheckData | { error: str
 
   const found = await getStakeCheck(stakeAddress);
   // a fresh wallet is as good as one that never delegated: it gets the same pools to pick from
-  const check: StakeCheck = found ?? { stakeAddress, currentEpoch: 0, registered: false, balance: 0, rewardsAvailable: 0 };
+  const check: StakeCheck = found ?? { stakeAddress, currentEpoch: 0, registered: false, balance: 0, rewardsAvailable: 0, poolRewards: 0 };
   const pool = check.pool ?? null;
   const performance = pool ? await getPoolPerformance(pool.poolHash) : null;
   const findings = pool ? poolFindings(pool, performance, check.currentEpoch) : [];

@@ -45,7 +45,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get infos where address is staked to */
+        /**
+         * Deprecated, use stakeCheck: pool and stake of a stake address
+         * @deprecated
+         */
         get: operations["getStakeInfo"];
         put?: never;
         post?: never;
@@ -81,6 +84,23 @@ export interface paths {
         };
         /** Find the first known address with the same stake address, which should not be mangled */
         get: operations["getReturnAddress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/{stakeAddress}/ownedPools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ids of the pools a stake address is an owner of, so that its ADA count as their pledge. Empty list for anybody else */
+        get: operations["getOwnedPools"];
         put?: never;
         post?: never;
         delete?: never;
@@ -147,7 +167,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** getAddressTokenList */
+        /** Tokens an address or stake address holds, with their metadata */
         get: operations["getAddressTokenList"];
         put?: never;
         post?: never;
@@ -198,7 +218,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get ada outputs if tx */
+        /** Get the outputs of a transaction with their ADA */
         get: operations["getTransactionOutputs"];
         put?: never;
         post?: never;
@@ -232,7 +252,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Checks is a txid has been included in the chain */
+        /** Whether a transaction is on the chain */
         get: operations["isTransactionConfirmed"];
         put?: never;
         post?: never;
@@ -249,7 +269,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** getTokenSearch */
+        /** Tokens of a policy (policy id), one token (policyId.assetNameHex or its fingerprint) or a handle ($name), ordered by policy and name, 100 per page. after continues behind the token given as policyId.assetNameHex */
         get: operations["getTokenSearch"];
         put?: never;
         post?: never;
@@ -266,7 +286,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** getTokenFeed */
+        /** Tokens with metadata in the order they were minted, the latest first, 100 at most. With afterMintid only newer mints, with beforeMintid only older ones */
         get: operations["getTokenFeed"];
         put?: never;
         post?: never;
@@ -283,7 +303,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** getTokenDetails */
+        /** Mint, metadata, policy script and supply of a token by policy id and asset name (hex). Empty for an unknown token */
         get: operations["getTokenDetails"];
         put?: never;
         post?: never;
@@ -300,7 +320,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get who holds a token right now, the largest holders first, 21 at most. Outputs of one stake address count as one holder */
+        /** Get who holds a token, the largest holders first, 21 at most, values get updated every hour. Outputs of one stake address count as one holder. The quantity is 0 where the policy has more than one token: it is not known per token then */
         get: operations["getTokenHolders"];
         put?: never;
         post?: never;
@@ -317,7 +337,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get who holds a token right now, the largest holders first, 21 at most. Outputs of one stake address count as one holder */
+        /** Get who holds a token, the largest holders first, 21 at most, values get updated every hour. Outputs of one stake address count as one holder. The quantity is 0 where the policy has more than one token: it is not known per token then */
         get: operations["getTokenHolders_1"];
         put?: never;
         post?: never;
@@ -334,7 +354,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** getTokenDetailsByFingerprint */
+        /** Mint, metadata, policy script and supply of a token by fingerprint. Empty for an unknown token */
         get: operations["getTokenDetails_1"];
         put?: never;
         post?: never;
@@ -412,6 +432,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/script/{scriptHash}/mintedNames": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Names (hex) of all tokens ever minted under the policy of a script that start with the prefix, burned ones included */
+        get: operations["getScriptMintedNames"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/script/{scriptHash}/firstOutputs": {
         parameters: {
             query?: never;
@@ -429,6 +466,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/protocolParams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The protocol parameters of the current epoch that a transaction is built with */
+        get: operations["getProtocolParams"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/poolList": {
         parameters: {
             query?: never;
@@ -436,7 +490,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** getPoolList */
+        /** Every pool with the ticker of its latest metadata, ordered by ticker */
         get: operations["getPoolList"];
         put?: never;
         post?: never;
@@ -472,6 +526,40 @@ export interface paths {
         };
         /** Blocks and delegator returns of a pool over the last epochs, next to the network average */
         get: operations["getPoolPerformance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pool/{poolHash}/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stake addresses of the owners of a pool, whose ADA are its pledge. Empty list for an unknown pool */
+        get: operations["getPoolOwners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pool/{poolHash}/latestBlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The block a pool made last and what it carried. Empty for a pool that is unknown or has never made a block */
+        get: operations["getPoolLatestBlock"];
         put?: never;
         post?: never;
         delete?: never;
@@ -555,7 +643,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get all token owners of a policyId, values get updated twice a day */
+        /** Get all token owners of a policyId, values get updated every hour */
         get: operations["getOwners"];
         put?: never;
         post?: never;
@@ -640,7 +728,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** getEpochStake */
+        /** Stake addresses delegated to a pool in an epoch with their stake */
         get: operations["getEpochStake"];
         put?: never;
         post?: never;
@@ -760,6 +848,8 @@ export interface components {
             rewardsAvailable: number;
             drepId?: string;
             pool?: components["schemas"]["PoolCheck"];
+            /** Format: int64 */
+            poolRewards: number;
         };
         ReturnAddress: {
             address?: string;
@@ -792,7 +882,7 @@ export interface components {
             /** Format: int64 */
             value: number;
             owningAddress: string;
-            sourceAddress: string;
+            sourceAddress?: string;
         };
         TokenListItem: {
             /** Format: int64 */
@@ -804,8 +894,8 @@ export interface components {
             maFingerprint: string;
             /** Format: int64 */
             quantity: number;
-            name: string;
-            image: string;
+            name?: string;
+            image?: string;
             /** Format: int32 */
             cip?: number;
         };
@@ -853,6 +943,38 @@ export interface components {
             datum?: string;
             spent: boolean;
         };
+        ProtocolParams: {
+            /** Format: int32 */
+            epoch: number;
+            /** Format: int64 */
+            minFeeA: number;
+            /** Format: int64 */
+            minFeeB: number;
+            /** Format: int64 */
+            keyDeposit: number;
+            /** Format: int64 */
+            poolDeposit: number;
+            /** Format: int64 */
+            coinsPerUtxoByte: number;
+            /** Format: int64 */
+            maxTxSize: number;
+            /** Format: int64 */
+            maxValueSize: number;
+            /** Format: double */
+            priceMem: number;
+            /** Format: double */
+            priceStep: number;
+            /** Format: int64 */
+            maxTxExMem: number;
+            /** Format: int64 */
+            maxTxExSteps: number;
+            /** Format: double */
+            minFeeRefScriptCostPerByte: number;
+            /** Format: int32 */
+            collateralPercent: number;
+            /** Format: int32 */
+            maxCollateralInputs: number;
+        };
         PoolInfo: {
             tickerName: string;
             poolHash: string;
@@ -876,6 +998,34 @@ export interface components {
             blocks: components["schemas"]["EpochBlocks"][];
             /** Format: int64 */
             lifetimeBlocks: number;
+        };
+        PoolBlock: {
+            poolHash: string;
+            /** Format: int64 */
+            blockNo: number;
+            /** Format: int64 */
+            slot: number;
+            /** Format: int32 */
+            epoch: number;
+            /** Format: int64 */
+            unixTime: number;
+            hash: string;
+            /** Format: int64 */
+            transactions: number;
+            /** Format: int64 */
+            size: number;
+            /** Format: double */
+            fill?: number;
+            /** Format: int64 */
+            fees: number;
+            /** Format: int64 */
+            lovelaceMoved: number;
+            /** Format: int32 */
+            epochBlocks: number;
+            /** Format: int64 */
+            lifetimeBlocks: number;
+            /** Format: int64 */
+            confirmations: number;
         };
         PoolEpoch: {
             poolHash: string;
@@ -1163,6 +1313,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReturnAddress"];
+                };
+            };
+        };
+    };
+    getOwnedPools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example stake1u9k8maputfwef7kjl6nvguupxcvllplpa967amss06fxwngzsj30w */
+                stakeAddress: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
         };
@@ -1613,6 +1786,35 @@ export interface operations {
             };
         };
     };
+    getScriptMintedNames: {
+        parameters: {
+            query: {
+                /**
+                 * @description Start of the token name as hex
+                 * @example 000de140
+                 */
+                namePrefix: string;
+            };
+            header?: never;
+            path: {
+                /** @example 89267e9a35153a419e1b8ffa23e511ac39ea4e3b00452e9d500f2982 */
+                scriptHash: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
     getScriptFirstOutputs: {
         parameters: {
             query?: never;
@@ -1632,6 +1834,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScriptOutput"][];
+                };
+            };
+        };
+    };
+    getProtocolParams: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProtocolParams"];
                 };
             };
         };
@@ -1695,6 +1917,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PoolPerformance"];
+                };
+            };
+        };
+    };
+    getPoolOwners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example pool180fejev4xgwe2y53ky0pxvgxr3wcvkweu6feq5mdljfzcsmtg6u */
+                poolHash: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
+    getPoolLatestBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example pool180fejev4xgwe2y53ky0pxvgxr3wcvkweu6feq5mdljfzcsmtg6u */
+                poolHash: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoolBlock"];
                 };
             };
         };

@@ -1,13 +1,12 @@
 "use client";
 
 import { watchConfirmation } from "@cardano/confirmation";
-import { getStakeInfo } from "@cardano/dbsync";
+import { getStakeCheck } from "@cardano/dbsync";
 import { POOL_ID } from "@cardano/pool";
-import { StakeInfo } from "@cardano/types";
 import { useWallet } from "@components/useWallet";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-/** The API keeps stake info for a minute, so the answer right after the confirmation may still be the old one. */
+/** The chain data follows a confirmation with a delay, so the answer right after it may still be the old one. */
 const RELOAD_AFTER_MS = [0, 20_000, 40_000, 65_000];
 
 /** A delegation to the pool submitted from this page. The wallet it belongs to is filled in by the first reader. */
@@ -50,8 +49,19 @@ export function watchDelegation(txHash: string) {
   );
 }
 
+/** What the pages show about the staking of a wallet. */
+export interface StakeInfo {
+  /** Lovelace the stake address controls */
+  stake: number;
+  /** Missing while the wallet stakes with no pool */
+  poolHash?: string;
+  tickerName?: string;
+  /** Lovelace earned with the current pool */
+  poolRewards: number;
+}
+
 /**
- * Where the connected wallet is delegated, null while unknown or without a wallet.
+ * Where the connected wallet is delegated, null while unknown, without a wallet or for an address the chain has never seen.
  * `pending` is set while a delegation submitted from this page waits for its confirmation.
  */
 export function useStakeInfo() {
@@ -69,11 +79,12 @@ export function useStakeInfo() {
     // a delegation belongs to the wallet that was connected when it was submitted
     if (delegation && !delegation.stakeAddress) delegation.stakeAddress = stakeAddress;
     let cancelled = false;
-    getStakeInfo(stakeAddress)
-      // an address that never delegated has no stake info
+    getStakeCheck(stakeAddress)
       .catch(() => null)
-      .then((info) => {
-        if (!cancelled) setLoaded({ stakeAddress, info: info ?? null });
+      .then((check) => {
+        if (cancelled) return;
+        const info = check && { stake: check.balance, poolHash: check.pool?.poolHash, tickerName: check.pool?.ticker, poolRewards: check.poolRewards };
+        setLoaded({ stakeAddress, info });
       });
     return () => {
       cancelled = true;

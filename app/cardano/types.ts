@@ -87,4 +87,3 @@ export interface MintToken {
 
 export type TokenListItem = components["schemas"]["TokenListItem"];
 export type TokenDetails = components["schemas"]["TokenDetails"];
-export type StakeInfo = components["schemas"]["StakeInfo"];

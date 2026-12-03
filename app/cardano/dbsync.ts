@@ -16,14 +16,6 @@ async function handleRequest<T>(request: Promise<{ data?: T; error?: unknown }>)
   return response.data!;
 }
 
-export async function getStakeInfo(stakeAddress: string) {
-  return handleRequest(
-    client.GET("/{stakeAddress}/stakeInfo", {
-      params: { path: { stakeAddress } },
-    })
-  );
-}
-
 /**
  * Whether a stake key is registered, which decides the certificate a delegation needs. A failure of the API is
  * answered as one: taking it for "not registered" would build a transaction the chain refuses.
