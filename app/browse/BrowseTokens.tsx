@@ -1,6 +1,6 @@
-import SearchInput from "@/app/browse/SearchInput";
-import TokenGrid from "@/app/browse/TokenGrid";
-import { loadFeedPage, loadSearchPage } from "@/app/browse/loadTokens";
+import SearchInput from "./SearchInput";
+import TokenGrid from "./TokenGrid";
+import { loadFeedPage, loadSearchPage } from "./loadTokens";
 import { Loading, Notice } from "@components/ui";
 import { Suspense } from "react";
 

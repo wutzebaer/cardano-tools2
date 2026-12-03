@@ -3,21 +3,22 @@ import ErrorBoundary from "@components/ErrorBoundary";
 import ErrorToast from "@components/ErrorToast";
 import { IS_MAINNET, NETWORK } from "@cardano/network";
 import { POOL_TICKER, TELEGRAM_URL } from "@cardano/pool";
+import { SITE_URL } from "@cardano/site";
 import { ArrowRightStartOnRectangleIcon, CalculatorIcon, CodeBracketIcon, DocumentTextIcon, FireIcon, GiftIcon, LockClosedIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import packageJson from "../package.json";
-import Navbar from "./components/Navbar";
-import NavLink from "./components/NavLink";
-import SidebarHeader from "./components/SidebarHeader";
-import StakeNow from "./components/StakeNow";
-import StateProvider from "./components/StateProvider";
-import SyncBanner from "./components/SyncBanner";
-import VisitBeacon from "./components/VisitBeacon";
-import WalletDialog from "./components/WalletDialog";
-import WalletOverview from "./components/WalletOverview";
+import Navbar from "@components/Navbar";
+import NavLink from "@components/NavLink";
+import SidebarHeader from "@components/SidebarHeader";
+import StakeNow from "@components/StakeNow";
+import StateProvider from "@components/StateProvider";
+import SyncBanner from "@components/SyncBanner";
+import VisitBeacon from "@components/VisitBeacon";
+import WalletDialog from "@components/WalletDialog";
+import WalletOverview from "@components/WalletOverview";
 import "./globals.css";
 
 const inter = Inter({
@@ -27,7 +28,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   // absolute addresses for preview images, which other sites fetch
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://cardano-tools.io"),
+  metadataBase: new URL(SITE_URL),
   title: "Cardano Tools",
   description: "Browse, mint and burn tokens, reward your stakers and create wallet statements on Cardano, straight from your wallet",
 };

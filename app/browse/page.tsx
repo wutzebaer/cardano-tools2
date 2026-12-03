@@ -1,4 +1,4 @@
-import BrowseTokens from "@/app/browse/BrowseTokens";
+import BrowseTokens from "./BrowseTokens";
 import { connection } from "next/server";
 
 export default async function Page() {

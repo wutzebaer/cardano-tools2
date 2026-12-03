@@ -14,7 +14,7 @@ import IpfsImage from "@components/IpfsImage";
 import { ExternalLink, Field, inputClass, secondaryButtonClass } from "@components/ui";
 import { ConnectedWallet } from "@components/useWallet";
 import { ArrowUpTrayIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
-import { uploadToIpfs } from "@/app/mint/uploadToIpfs";
+import { uploadToIpfs } from "./uploadToIpfs";
 import { useEffect, useState } from "react";
 
 type Royalties = Awaited<ReturnType<typeof getPolicyRoyalties>>;

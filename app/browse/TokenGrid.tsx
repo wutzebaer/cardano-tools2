@@ -1,8 +1,8 @@
 "use client";
 
-import { loadFeedPage, loadSearchPage, TokenPage } from "@/app/browse/loadTokens";
-import CollectionCard from "@/app/browse/CollectionCard";
-import { FeedEntry, groupFeed } from "@/app/browse/groupTokens";
+import { loadFeedPage, loadSearchPage, TokenPage } from "./loadTokens";
+import CollectionCard from "./CollectionCard";
+import { FeedEntry, groupFeed } from "./groupTokens";
 import { formatCompact } from "@cardano/format";
 import TokenCard from "@components/TokenCard";
 import { useEffect, useMemo, useRef, useState } from "react";

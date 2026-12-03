@@ -1,6 +1,6 @@
-import { fetchPushgatewayMetrics } from "../../alerts/pushgateway";
-import { internalFetch } from "../../sync/internalFetch";
-import { bannerText, rebuildOf, syncStatus } from "../../sync/syncStatus";
+import { fetchPushgatewayMetrics } from "@/app/alerts/pushgateway";
+import { internalFetch } from "@/app/sync/internalFetch";
+import { bannerText, rebuildOf, syncStatus } from "@/app/sync/syncStatus";
 
 /** Prometheus of the pool, which scrapes db-sync. Only reachable inside the server. */
 const PROMETHEUS_URL = (process.env.PROMETHEUS_URL || "http://prometheus:9090").replace(/\/$/, "");
