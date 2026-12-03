@@ -6,6 +6,8 @@
  * exactly the bytes the contract computes: the leaves, the datum of the metadata and the script with its parameters.
  */
 import { blake2b } from "@noble/hashes/blake2.js";
+// with its extension, so that the tests can load this module with plain Node
+import { bytesToHex, hexToBytes, hexToUtf8, utf8Hex, utf8Length } from "./hex.ts";
 import type { MetaValue } from "./metadata";
 
 // ---------------------------------------------------------------------------
@@ -24,17 +26,12 @@ export class Constr {
 /** Integers as bigint, byte strings as hex. */
 export type PlutusValue = bigint | string | PlutusValue[] | Map<PlutusValue, PlutusValue> | Constr;
 
-const toHex = (bytes: Uint8Array | number[]) => Buffer.from(bytes).toString("hex");
-const fromHex = (hex: string) => Uint8Array.from(Buffer.from(hex, "hex"));
-export const utf8Hex = (text: string) => Buffer.from(text, "utf8").toString("hex");
-const hexUtf8 = (hex: string) => Buffer.from(hex, "hex").toString("utf8");
-
 function cborHead(major: number, value: bigint | number) {
   const n = BigInt(value);
   const type = major << 5;
-  if (n < 24n) return toHex([type | Number(n)]);
+  if (n < 24n) return bytesToHex([type | Number(n)]);
   for (const [bytes, code] of [[1, 24], [2, 25], [4, 26], [8, 27]] as const) {
-    if (n < 1n << BigInt(bytes * 8)) return toHex([type | code]) + n.toString(16).padStart(bytes * 2, "0");
+    if (n < 1n << BigInt(bytes * 8)) return bytesToHex([type | code]) + n.toString(16).padStart(bytes * 2, "0");
   }
   throw new Error("Number too large");
 }
@@ -57,14 +54,14 @@ export function plutusCbor(data: PlutusValue): string {
   }
   if (Array.isArray(data)) return list(data);
   if (data instanceof Map) return cborHead(5, data.size) + [...data].map(([key, value]) => plutusCbor(key) + plutusCbor(value)).join("");
-  if (data.index < 7) return toHex([0xd8, 0x79 + data.index]) + list(data.fields);
-  if (data.index < 128) return toHex([0xd9, 0x05, 0x00 + data.index - 7]) + list(data.fields);
+  if (data.index < 7) return bytesToHex([0xd8, 0x79 + data.index]) + list(data.fields);
+  if (data.index < 128) return bytesToHex([0xd9, 0x05, 0x00 + data.index - 7]) + list(data.fields);
   throw new Error("Unsupported constructor");
 }
 
 /** Reads Plutus data from CBOR in any of the forms tools write it. */
 export function plutusFromCbor(hex: string): PlutusValue {
-  const bytes = fromHex(hex);
+  const bytes = hexToBytes(hex);
   let at = 0;
   const argument = (info: number): bigint => {
     if (info < 24) return BigInt(info);
@@ -92,7 +89,7 @@ export function plutusFromCbor(hex: string): PlutusValue {
       if (info !== 31) {
         const length = Number(argument(info));
         at += length;
-        return toHex(bytes.subarray(at - length, at));
+        return bytesToHex(bytes.subarray(at - length, at));
       }
       let joined = "";
       items(info, () => (joined += read() as string));
@@ -122,7 +119,7 @@ export function plutusFromCbor(hex: string): PlutusValue {
   return read();
 }
 
-const blake2b256 = (hex: string) => toHex(blake2b(fromHex(hex), { dkLen: 32 }));
+const blake2b256 = (hex: string) => bytesToHex(blake2b(hexToBytes(hex), { dkLen: 32 }));
 
 // ---------------------------------------------------------------------------
 // The list of tokens and its Merkle tree, the rules of contracts/drop/lib/drop/merkle.ak
@@ -204,7 +201,7 @@ export function listErrors(tokens: DropToken[]): string[] {
   const seen = new Set<string>();
   for (const [index, token] of tokens.entries()) {
     const where = `Token ${index + 1}`;
-    const bytes = Buffer.from(token.assetName ?? "", "utf8").length;
+    const bytes = utf8Length(token.assetName ?? "");
     if (bytes === 0 || bytes > DROP_NAME_MAX_BYTES) errors.push(`${where}: the asset name must be 1 to ${DROP_NAME_MAX_BYTES} bytes`);
     else if (seen.has(token.assetName)) errors.push(`${where}: the asset name ${token.assetName} is used twice`);
     seen.add(token.assetName);
@@ -261,9 +258,9 @@ export function isSold(sold: string, position: number) {
 }
 
 export function tickSold(sold: string, position: number) {
-  const bytes = fromHex(sold);
+  const bytes = hexToBytes(sold);
   bytes[position >> 3] |= 0x80 >> (position & 7);
-  return toHex(bytes);
+  return bytesToHex(bytes);
 }
 
 /**
@@ -339,7 +336,7 @@ function configOf(data: PlutusValue): DropConfig {
     owner: fields[5] as string,
     seed: { txHash: seed[0] as string, index: Number(seed[1]) },
     burnable: (fields[7] as Constr).index === 1,
-    list: hexUtf8(fields[8] as string),
+    list: hexToUtf8(fields[8] as string),
   };
 }
 
@@ -404,7 +401,7 @@ class Bits {
  */
 export function applyDropParams(codeHex: string, termBits: number, seed: OutputReference, burnable: boolean): string {
   const params = [seedData(seed), boolData(burnable)];
-  const code = fromHex(codeHex);
+  const code = hexToBytes(codeHex);
   const bits = new Bits();
   for (const byte of code.subarray(0, 3)) bits.push(byte, 8); // version
   for (let i = 0; i < params.length; i++) bits.push(0b0011, 4); // apply
@@ -413,7 +410,7 @@ export function applyDropParams(codeHex: string, termBits: number, seed: OutputR
     bits.push(0b0100, 4); // constant
     bits.push(0b110000, 6); // of type data
     bits.pad();
-    const data = fromHex(plutusCbor(param));
+    const data = hexToBytes(plutusCbor(param));
     for (let at = 0; at < data.length; at += 255) {
       const chunk = data.subarray(at, at + 255);
       bits.push(chunk.length, 8);
@@ -422,8 +419,8 @@ export function applyDropParams(codeHex: string, termBits: number, seed: OutputR
     bits.push(0, 8);
   }
   bits.pad();
-  return cborHead(2, bits.bytes.length) + toHex(bits.bytes);
+  return cborHead(2, bits.bytes.length) + bytesToHex(bits.bytes);
 }
 
 /** Hash of a Plutus V3 script, which is the policy id and the payment credential of its address. */
-export const scriptHash = (scriptCborHex: string) => toHex(blake2b(fromHex("03" + scriptCborHex), { dkLen: 28 }));
+export const scriptHash = (scriptCborHex: string) => bytesToHex(blake2b(hexToBytes("03" + scriptCborHex), { dkLen: 28 }));

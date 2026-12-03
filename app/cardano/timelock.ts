@@ -2,7 +2,8 @@ import { getTransactionMetadata, getUtxos } from "@cardano/dbsync";
 import { scriptAddress } from "@cardano/mint";
 import { currentSlot, slotToUnix, unixToSlot } from "@cardano/network";
 import { candidateUnlockTimes, TIMELOCK_LABEL, timelockMetadata, timeScriptHash, unlockSlotsFromMetadata } from "@cardano/timelockScript";
-import { dataCost, hexToBytes, sendAda, sendTransaction, utxoOfKey, walletChangeAddress, walletUtxos } from "@cardano/transaction";
+import { hexToBytes } from "@cardano/hex";
+import { dataCost, sendAda, sendTransaction, utxoOfKey, walletChangeAddress, walletUtxos } from "@cardano/transaction";
 import { WalletConnection } from "@cardano/types";
 import {
   Address,

@@ -2,6 +2,7 @@
 
 import { answered } from "@cardano/answer";
 import { DROP_NAME_MAX_BYTES, DropToken, listErrors, MAX_DROP_TOKENS, parseDropList } from "@cardano/dropScript";
+import { utf8Length } from "@cardano/hex";
 import { assetNameFor, MetaValue } from "@cardano/metadata";
 import { toIpfsUrl } from "@cardano/ipfs";
 import IpfsImage from "@components/IpfsImage";
@@ -51,7 +52,6 @@ const EXAMPLE = `[
   { "assetName": "Robot002", "metadata": { "name": "Robot #2", "image": "ipfs://Qm…", "mediaType": "image/png", "eyes": "red" } }
 ]`;
 
-const byteLength = (text: string) => new TextEncoder().encode(text).length;
 const naturalOrder = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
 /** An asset name from the display name that no other token uses yet. */
@@ -177,7 +177,7 @@ function TokenRow({ draft, traits, onChange, onRemove }: { draft: DraftToken; tr
     onChange({ ...draft, attributes: [...draft.attributes.filter((attribute) => attribute.key.trim() !== trait), ...(value ? [{ key: trait, value }] : [])] });
   const keptKeys = Object.keys(draft.kept);
   const nameError = !draft.name.trim() ? "Needs a name" : undefined;
-  const bytes = byteLength(draft.assetName);
+  const bytes = utf8Length(draft.assetName);
   const assetError = bytes === 0 || bytes > DROP_NAME_MAX_BYTES ? `1 to ${DROP_NAME_MAX_BYTES} bytes` : undefined;
 
   return (

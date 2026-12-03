@@ -1,12 +1,12 @@
 /** Metadata of CIP-68 tokens as plain JSON, no wallet or serialization library involved. */
+// with its extension, so that the tests can load this module with plain Node
+import { utf8Length } from "./hex.ts";
 import type { MintToken, TokenFile } from "./types";
 
 export type MetaValue = string | number | MetaValue[] | { [key: string]: MetaValue };
 
 /** Asset names are limited to 32 bytes, the CIP-67 label of CIP-68 tokens takes 4 of them. */
 export const ASSET_NAME_MAX_BYTES = 28;
-
-const utf8Length = (text: string) => new TextEncoder().encode(text).length;
 
 /** On-chain asset name from the display name: alphanumeric only, cut to the allowed length. */
 export function assetNameFor(name: string) {

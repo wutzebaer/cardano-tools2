@@ -1,6 +1,7 @@
 import { watchConfirmation } from "@cardano/confirmation";
 import { answered } from "@cardano/answer";
 import { isStakeRegistered } from "@cardano/dbsync";
+import { hexToBytes } from "@cardano/hex";
 import { currentSlot } from "@cardano/network";
 import { protocol } from "@cardano/protocol";
 import { refreshProtocol } from "@cardano/protocolLoad";
@@ -82,8 +83,6 @@ const paymentKeyHashOf = (utxo: TransactionUnspentOutput) => utxo.output().addre
 export function utxoOfKey(utxos: TransactionUnspentOutput[], keyHash: string) {
   return utxos.filter((utxo) => paymentKeyHashOf(utxo) === keyHash).sort((a, b) => b.output().amount().coin().compare(a.output().amount().coin()))[0];
 }
-
-export const hexToBytes = (hex: string) => Uint8Array.from(Buffer.from(hex, "hex"));
 
 export async function walletUtxos(connection: WalletConnection) {
   const rawUtxos = (await connection.getUtxos()) ?? [];

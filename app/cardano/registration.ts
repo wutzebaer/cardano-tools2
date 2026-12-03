@@ -6,6 +6,9 @@
  * used: the registration travels in a transaction that mints the token with the empty name under the policy, the
  * "beacon", which nobody but the owner can do. That is the royalty token of CIP-27, so both are set in one transaction.
  */
+// with its extension, so that the tests can load this module with plain Node
+import { utf8Length } from "./hex.ts";
+
 export const REGISTRATION_LABEL = 867;
 
 /** Transaction metadata holds at most 64 bytes per string or byte string. */
@@ -43,7 +46,7 @@ export const DESCRIPTION_MAX_LENGTH = 500;
 
 /** Why a collection name cannot be registered, undefined if it can. */
 export function collectionNameError(name: string): string | undefined {
-  const length = new TextEncoder().encode(name.trim()).length;
+  const length = utf8Length(name.trim());
   if (length === 0) return "Needs a name";
   return length > METADATA_BYTES ? `At most ${METADATA_BYTES} bytes` : undefined;
 }

@@ -3,30 +3,9 @@
  * to the chain, each function takes what it needs and returns the unsigned transaction.
  */
 import { DROP_CODE, DROP_TERM_BITS } from "@cardano/dropBlueprint";
-import {
-  type AddressParts,
-  applyDropParams,
-  type DropConfig,
-  type DropToken,
-  freshSold,
-  groupDatum,
-  groupOfToken,
-  type GroupState,
-  isSold,
-  markerName,
-  merkleProof,
-  merkleRoot,
-  merkleTree,
-  metadataDatum,
-  type OutputReference,
-  positionOfToken,
-  REDEEMER,
-  REFERENCE_LABEL,
-  scriptHash,
-  tickSold,
-  USER_LABEL,
-  utf8Hex,
-} from "@cardano/dropScript";
+import { type AddressParts, applyDropParams, type DropConfig, type DropToken, freshSold, groupDatum, groupOfToken, type GroupState, isSold, markerName, merkleProof, merkleRoot, merkleTree, metadataDatum, type OutputReference, positionOfToken, REDEEMER, REFERENCE_LABEL, scriptHash, tickSold, USER_LABEL } from "@cardano/dropScript";
+import { utf8Hex } from "@cardano/hex";
+import { hexToBytes } from "@cardano/hex";
 import { DEFAULT_PROTOCOL_PARAMS, fraction, largestSizeFee, type ProtocolParams, scriptFee } from "@cardano/protocol";
 import { policyRegistration, REGISTRATION_LABEL } from "@cardano/registration";
 import {
@@ -70,7 +49,6 @@ import {
 } from "@emurgo/cardano-serialization-lib-browser";
 
 const big = (value: bigint | number) => BigNum.from_str(`${value}`);
-const hexBytes = (hex: string) => Uint8Array.from(Buffer.from(hex, "hex"));
 
 const dataCost = (params: ProtocolParams) => DataCost.new_coins_per_byte(big(params.coinsPerUtxoByte));
 const unitInterval = (value: number) => UnitInterval.new(...(fraction(value).map(big) as [BigNum, BigNum]));
@@ -211,7 +189,7 @@ function valueOf(lovelace: bigint, tokens: ChainToken[]) {
   if (tokens.length > 0) {
     const multiAsset = MultiAsset.new();
     for (const token of tokens) {
-      multiAsset.set_asset(ScriptHash.from_hex(token.policyId), AssetName.new(hexBytes(token.name)), big(token.quantity));
+      multiAsset.set_asset(ScriptHash.from_hex(token.policyId), AssetName.new(hexToBytes(token.name)), big(token.quantity));
     }
     value.set_multiasset(multiAsset);
   }
@@ -252,7 +230,7 @@ function costModels(costModel: number[]) {
 }
 
 function plutusScript(drop: Drop) {
-  const script = PlutusScript.new_v3(hexBytes(drop.script));
+  const script = PlutusScript.new_v3(hexToBytes(drop.script));
   if (script.hash().to_hex() !== drop.policyId) throw new Error("The script of this drop does not match its policy id");
   return script;
 }
@@ -393,13 +371,13 @@ export function createDropTx(context: DropTxContext, networkId: number, drop: Ne
       const witness = MintWitness.new_plutus_script(PlutusScriptSource.new(script), redeemer(RedeemerTag.new_mint(), REDEEMER.create(config), createBudget(drop.groups, inputCount)));
       const mint = MintBuilder.new();
       for (let group = 0; group < drop.groups; group++) {
-        mint.add_asset(witness, AssetName.new(hexBytes(markerName(group))), Int.new_i32(1));
+        mint.add_asset(witness, AssetName.new(hexToBytes(markerName(group))), Int.new_i32(1));
         const state: GroupState = { config, group, sold: freshSold(config.total, config.groups, group) };
         txBuilder.add_output(datumOutput(paramsOf(context), address, [{ policyId: created.policyId, name: markerName(group), quantity: 1n }], groupDatum(state)));
       }
       const collection = drop.collection?.name.trim() ? drop.collection : undefined;
       if (drop.royalty || collection) {
-        mint.add_asset(witness, AssetName.new(hexBytes(ROYALTY_TOKEN)), Int.new_i32(1));
+        mint.add_asset(witness, AssetName.new(hexToBytes(ROYALTY_TOKEN)), Int.new_i32(1));
         // after the groups, which the contract expects first
         const royaltyToken = [{ policyId: created.policyId, name: ROYALTY_TOKEN, quantity: 1n }];
         const needed = min_ada_for_output(TransactionOutput.new(context.changeAddress, valueOf(2_000_000n, royaltyToken)), dataCost(paramsOf(context)));
@@ -447,8 +425,8 @@ export function buyTokenTx(context: DropTxContext, networkId: number, drop: Drop
       );
       const witness = MintWitness.new_plutus_script(PlutusScriptSource.new(script), redeemer(RedeemerTag.new_mint(), REDEEMER.withOutput, budgets.mint));
       const mint = MintBuilder.new();
-      mint.add_asset(witness, AssetName.new(hexBytes(REFERENCE_LABEL + name)), Int.new_i32(1));
-      mint.add_asset(witness, AssetName.new(hexBytes(USER_LABEL + name)), Int.new_i32(1));
+      mint.add_asset(witness, AssetName.new(hexToBytes(REFERENCE_LABEL + name)), Int.new_i32(1));
+      mint.add_asset(witness, AssetName.new(hexToBytes(USER_LABEL + name)), Int.new_i32(1));
       txBuilder.set_mint_builder(mint);
       // the contract reads the first three outputs in this order
       txBuilder.add_output(datumOutput(paramsOf(context), address, group.output.tokens, groupDatum({ ...group, sold: tickSold(group.sold, position) }), group.output.lovelace));
@@ -461,7 +439,7 @@ export function buyTokenTx(context: DropTxContext, networkId: number, drop: Drop
 /** The wallet's output that holds a token of the drop. */
 function holderOf(context: DropTxContext, policyId: string, nameHex: string) {
   const holder = context.utxos.find((utxo) => {
-    const quantity = utxo.output().amount().multiasset()?.get_asset(ScriptHash.from_hex(policyId), AssetName.new(hexBytes(nameHex)));
+    const quantity = utxo.output().amount().multiasset()?.get_asset(ScriptHash.from_hex(policyId), AssetName.new(hexToBytes(nameHex)));
     return quantity !== undefined && !quantity.is_zero();
   });
   if (!holder) throw new Error("This token is not in your wallet");
@@ -499,10 +477,10 @@ export function burnTokensTx(context: DropTxContext, drop: Drop, items: { metada
           inputOf(metadata),
           valueOf(metadata.lovelace, metadata.tokens)
         );
-        mint.add_asset(witness, AssetName.new(hexBytes(REFERENCE_LABEL + names[index])), Int.new_i32(-1));
-        mint.add_asset(witness, AssetName.new(hexBytes(USER_LABEL + names[index])), Int.new_i32(-1));
+        mint.add_asset(witness, AssetName.new(hexToBytes(REFERENCE_LABEL + names[index])), Int.new_i32(-1));
+        mint.add_asset(witness, AssetName.new(hexToBytes(USER_LABEL + names[index])), Int.new_i32(-1));
       });
-      if (royaltyToken) mint.add_asset(witness, AssetName.new(hexBytes(ROYALTY_TOKEN)), Int.new_i32(-1));
+      if (royaltyToken) mint.add_asset(witness, AssetName.new(hexToBytes(ROYALTY_TOKEN)), Int.new_i32(-1));
       txBuilder.set_mint_builder(mint);
     },
   });
@@ -524,7 +502,7 @@ export function closeGroupsTx(context: DropTxContext, drop: Drop, groups: DropGr
           inputOf(group.output),
           valueOf(group.output.lovelace, group.output.tokens)
         );
-        mint.add_asset(witness, AssetName.new(hexBytes(markerName(group.group))), Int.new_i32(-1));
+        mint.add_asset(witness, AssetName.new(hexToBytes(markerName(group.group))), Int.new_i32(-1));
       }
       txBuilder.set_mint_builder(mint);
       txBuilder.add_required_signer(Ed25519KeyHash.from_hex(groups[0].config.owner));

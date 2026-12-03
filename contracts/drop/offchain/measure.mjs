@@ -8,7 +8,8 @@
 // The cost model is read from Koios (mainnet), nothing else touches the network.
 import * as CSL from "@emurgo/cardano-serialization-lib-nodejs";
 import { eval_phase_two_raw } from "@lucid-evolution/uplc";
-import { groupOfDatum, MAX_METADATA_BYTES, metadataDatum, suggestedGroups, USER_LABEL, utf8Hex } from "@cardano/dropScript";
+import { groupOfDatum, MAX_METADATA_BYTES, metadataDatum, suggestedGroups, USER_LABEL } from "@cardano/dropScript";
+import { utf8Hex } from "@cardano/hex";
 import { burnBudgets, buyBudgets, burnTokensTx, buyTokenTx, closeBudgets, closeGroupsTx, createBudget, createDropTx, dropAddress, GROUPS_PER_CLOSE, MAX_BURNS, MAX_WALLET_INPUTS } from "@cardano/dropTx";
 import { DEFAULT_PROTOCOL_PARAMS } from "@cardano/protocol";
 

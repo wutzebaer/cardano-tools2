@@ -1,7 +1,8 @@
 "use client";
 
 import { NETWORK } from "@cardano/network";
-import { hexToBytes, rewardAddressHashToBech32, utxoOfKey, walletUtxos } from "@cardano/transaction";
+import { hexToBytes } from "@cardano/hex";
+import { rewardAddressHashToBech32, utxoOfKey, walletUtxos } from "@cardano/transaction";
 import { WalletConnection, WalletInfo } from "@cardano/types";
 import { enableWallet, getSelectedWallet, SelectionMode } from "@cardano/wallet";
 import { ApplicationContext, ApplicationState } from "@components/StateProvider";

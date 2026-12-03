@@ -1,8 +1,17 @@
 /** Asset names and other hex strings, and the CIP-67 label an asset name may start with. Imported by the tests: no path aliases in here. */
 
+export const hexToBytes = (hex: string) => Uint8Array.from(Buffer.from(hex, "hex"));
+
+export const bytesToHex = (bytes: Uint8Array | number[]) => Buffer.from(bytes).toString("hex");
+
+export const utf8Hex = (text: string) => Buffer.from(text, "utf8").toString("hex");
+
 export function hexToUtf8(hex: string) {
   return Buffer.from(hex, "hex").toString("utf8");
 }
+
+/** Bytes a text takes on chain, where names and metadata are limited by bytes and not by characters. */
+export const utf8Length = (text: string) => new TextEncoder().encode(text).length;
 
 /** CIP-67: `0` + 4-hex label + CRC-8 + `0`, then the asset name. */
 export function cip67Payload(hex: string) {

@@ -10,7 +10,8 @@
 // The budgets in dropTx.ts are checked without a chain by measure.mjs.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import * as CSL from "@emurgo/cardano-serialization-lib-nodejs";
-import { groupOfDatum, groupOfMarker, isSold, positionOfToken, REFERENCE_LABEL, utf8Hex } from "@cardano/dropScript";
+import { groupOfDatum, groupOfMarker, isSold, positionOfToken, REFERENCE_LABEL } from "@cardano/dropScript";
+import { utf8Hex } from "@cardano/hex";
 import { policyRegistration, REGISTRATION_LABEL } from "@cardano/registration";
 import { burnTokensTx, buyTokenTx, closeGroupsTx, createDropTx, dropAddress, dropOf, GROUPS_PER_CLOSE } from "@cardano/dropTx";
 
