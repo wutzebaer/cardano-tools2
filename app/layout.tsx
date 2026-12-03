@@ -14,6 +14,7 @@ import NavLink from "./components/NavLink";
 import SidebarHeader from "./components/SidebarHeader";
 import StakeNow from "./components/StakeNow";
 import StateProvider from "./components/StateProvider";
+import SyncBanner from "./components/SyncBanner";
 import VisitBeacon from "./components/VisitBeacon";
 import WalletDialog from "./components/WalletDialog";
 import WalletOverview from "./components/WalletOverview";
@@ -48,6 +49,7 @@ export default function RootLayout({
             <input id="my-drawer-2" type="checkbox" className="drawer-toggle" />
             <div className="drawer-content flex min-h-dvh flex-col">
               <Navbar />
+              <SyncBanner />
               <main className="mx-auto w-full max-w-6xl grow px-4 py-5 sm:px-8 sm:py-8 lg:px-12 lg:py-12">
                 <ErrorBoundary>{children}</ErrorBoundary>
               </main>
