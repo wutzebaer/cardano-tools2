@@ -1,0 +1,20 @@
+/* Swagger UI inside the page of the site: no second page margin, no second background */
+html.dark-mode .koios-docs .swagger-ui {
+  background: transparent;
+}
+
+.koios-docs .swagger-ui .wrapper {
+  max-width: none;
+  padding: 0;
+}
+
+.koios-docs .swagger-ui .information-container .info {
+  margin: 0 0 1.5rem;
+}
+
+.koios-docs .swagger-ui .scheme-container {
+  margin: 0 0 1.5rem;
+  padding: 1rem;
+  border-radius: var(--radius-box);
+  box-shadow: none;
+}

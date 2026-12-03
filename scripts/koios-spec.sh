@@ -1,0 +1,31 @@
+#!/bin/sh
+# Fetches the API description of Koios and points it at the instance of cardano-tools.io: server, examples and a
+# note up front. The result is committed as public/specs/koios.yaml, the page /koios shows it.
+# Run it again with a new version and checksum when the Koios instance is updated.
+set -eu
+VERSION=${1:-v1.4.2}
+SHA256=${2:-406b6592edccd18fb8ab07306fbdaae13d21eb44045049f7eca40195b71b036c}
+cd "$(dirname "$0")/.."
+out=public/specs/koios.yaml
+mkdir -p public/specs
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+curl -fsSL "https://raw.githubusercontent.com/cardano-community/koios-artifacts/$VERSION/specs/results/koiosapi-mainnet.yaml" -o "$tmp"
+echo "$SHA256  $tmp" | sha256sum -c - >/dev/null
+awk '
+  /^servers:/ { print; print "  - url: /koios/api/v1"; print "    description: cardano-tools.io (Mainnet)"; skip=1; next }
+  skip && /^[^ ]/ { skip=0 }
+  skip { next }
+  /^  description: \|$/ && !noted {
+    print
+    print "    **Koios instance of [cardano-tools.io](https://cardano-tools.io)** (stake pool [TOOLS]), served from our own cardano-db-sync."
+    print "    No token needed; limit: 500 requests per 10 seconds per IP. Data can lag behind the chain while db-sync catches up, see `/tip`."
+    print ""
+    noted=1; next
+  }
+  { print }
+' "$tmp" | sed 's#https://api\.koios\.rest/api/v1#https://cardano-tools.io/koios/api/v1#g' > "$out"
+grep -q '^  - url: /koios/api/v1$' "$out"
+grep -q 'Koios instance of' "$out"
+! grep -q 'api\.koios\.rest/api/v1' "$out"
+echo "$out written from koios-artifacts $VERSION, $(wc -l < "$out") lines"
