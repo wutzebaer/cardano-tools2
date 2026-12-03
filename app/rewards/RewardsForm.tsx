@@ -19,16 +19,12 @@ import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useHandles } from "@components/useHandles";
 import { useEffect, useMemo, useState } from "react";
 import { LoadedStakers, loadStakers } from "./loadStakers";
+import { Pool, resolvePool } from "./rewardsFormLogic";
 
 /** Mainnet has stake snapshots since Shelley started in epoch 208. */
 const FIRST_STAKE_EPOCH = IS_MAINNET ? 208 : 0;
 const MESSAGE_MAX_BYTES = 64;
 const VISIBLE_ROWS = 200;
-
-interface Pool {
-  tickerName: string;
-  poolHash: string;
-}
 
 interface TokenRow {
   key: string;
@@ -44,14 +40,6 @@ interface Run {
   recipients: number;
   /** Hashes of the transactions that are sent, one per batch from the first on */
   sent: string[];
-}
-
-/** Accepts a pool id or the ticker of a pool. */
-function resolvePool(input: string, pools: Pool[]) {
-  const value = input.trim();
-  if (isPoolId(value)) return value;
-  const matches = pools.filter((pool) => pool.tickerName?.trim().toLowerCase() === value.toLowerCase());
-  return matches.length === 1 ? matches[0].poolHash : undefined;
 }
 
 function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) {
