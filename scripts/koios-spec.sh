@@ -1,6 +1,6 @@
 #!/bin/sh
 # Fetches the API description of Koios and points it at the instance of cardano-tools.io: server, examples and a
-# note up front. The result is committed as public/specs/koios.yaml, the page /koios shows it.
+# note up front, without the endpoints this instance does not have. The result is committed as public/specs/koios.yaml, the page /koios shows it.
 # Run it again with a new version and checksum when the Koios instance is updated.
 set -eu
 VERSION=${1:-v1.4.2}
@@ -16,6 +16,10 @@ awk '
   /^servers:/ { print; print "  - url: /koios/api/v1"; print "    description: cardano-tools.io (Mainnet)"; skip=1; next }
   skip && /^[^ ]/ { skip=0 }
   skip { next }
+  # this instance runs neither Ogmios nor a submit API: their endpoints would only answer with an error
+  /^  \/(submittx|ogmios):/ || /^  - name: Ogmios$/ { drop=1; next }
+  drop && (/^  \// || /^  - name:/ || /^[^ ]/) { drop=0 }
+  drop { next }
   /^  description: \|$/ && !noted {
     print
     print "    **Koios instance of [cardano-tools.io](https://cardano-tools.io)** (stake pool [TOOLS]), served from our own cardano-db-sync."
@@ -28,4 +32,5 @@ awk '
 grep -q '^  - url: /koios/api/v1$' "$out"
 grep -q 'Koios instance of' "$out"
 ! grep -q 'api\.koios\.rest/api/v1' "$out"
+! grep -q -e '^  /ogmios:' -e '^  /submittx:' -e '^  - name: Ogmios$' "$out"
 echo "$out written from koios-artifacts $VERSION, $(wc -l < "$out") lines"
