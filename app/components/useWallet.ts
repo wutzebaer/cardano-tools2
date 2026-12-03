@@ -30,7 +30,6 @@ function paymentKeyHash(addressHex: string) {
 
 async function loadWallet(info: WalletInfo): Promise<ConnectedWallet> {
   const connection = await enableWallet(info);
-  const started = performance.now();
   if ((await connection.getNetworkId()) !== NETWORK.id) {
     throw new Error(`Please switch your wallet to ${NETWORK.name}`);
   }
@@ -54,7 +53,6 @@ async function loadWallet(info: WalletInfo): Promise<ConnectedWallet> {
         .map((utxo) => utxo.output().address().payment_cred()?.to_keyhash()?.to_hex())
         .find((hash) => hash != null);
   const keyHash = fundedKeyHash ?? changeKeyHash;
-  console.log(`[wallet] addresses and funds read: ${info.name} after ${Math.round(performance.now() - started)} ms`);
   const keyHashes = new Set([keyHash, changeKeyHash]);
   for (const address of [...(usedAddresses ?? []), ...(unusedAddresses ?? [])]) {
     const hash = paymentKeyHash(address);
