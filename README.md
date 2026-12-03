@@ -70,7 +70,7 @@ npm run update-schema
 
 ```bash
 npm run lint
-npm test        # reward distribution, statement, mint metadata, timelock script, staking check, rewards report, alerts, governance
+npm test        # the logic that needs neither a wallet nor the chain, one file per area in tests/
 npm run build
 ```
 
