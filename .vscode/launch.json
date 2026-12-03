@@ -9,7 +9,7 @@
       "request": "launch",
       "name": "Launch Program",
       "runtimeExecutable": "fnm",
-      "runtimeArgs": ["exec", "--using", "22", "--", "node"],
+      "runtimeArgs": ["exec", "--using", "26", "--", "node"],
       "program": "${workspaceFolder}/node_modules/next/dist/bin/next",
       "args": ["-p", "3333"]
     }
