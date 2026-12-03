@@ -24,7 +24,7 @@ export function rebuildOf(metrics: string): { untilUnix?: number } | null {
 }
 
 /**
- * The status from the slot db-sync has reached and how fast it moves (slots per second over the last hour), or the
+ * The status from the slot db-sync has reached and how fast it moves (slots per second over the last minutes), or the
  * announced rebuild when db-sync reports nothing. Its own numbers win: once it syncs again, a rebuild notice left on
  * the Pushgateway no longer matters.
  */
@@ -32,9 +32,24 @@ export function syncStatus(rebuild: { untilUnix?: number } | null, dbSlot: numbe
   if (dbSlot == null) return rebuild ? { kind: "rebuild", untilUnix: rebuild.untilUnix } : { kind: "ok" };
   const lag = nowUnix - SLOT_ZERO_UNIX - dbSlot;
   if (lag < LAG_TOLERATED_SECONDS) return { kind: "ok" };
+  return { kind: "syncing", asOfUnix: dbSlot + SLOT_ZERO_UNIX, secondsLeft: secondsLeft(lag, slotsPerSecond) };
+}
+
+/** Faster than this db-sync does not sync: such a rate comes from a gap or a restart of the series it is measured on. */
+export const FASTEST_SLOTS_PER_SECOND = 2000;
+
+/**
+ * How long catching up takes at the measured speed, undefined when that speed says nothing. Doubled, because
+ * db-sync gets slower towards the tip: later epochs hold more per slot. An estimate below an hour for more than a
+ * day of lag is not believed either.
+ */
+function secondsLeft(lag: number, slotsPerSecond: number | null) {
+  if (slotsPerSecond == null || slotsPerSecond > FASTEST_SLOTS_PER_SECOND) return undefined;
   // the tip moves on by one slot a second while db-sync catches up
-  const gain = (slotsPerSecond ?? 0) - 1;
-  return { kind: "syncing", asOfUnix: dbSlot + SLOT_ZERO_UNIX, secondsLeft: gain > 0.05 ? Math.round(lag / gain) : undefined };
+  const gain = slotsPerSecond - 1;
+  if (gain <= 0.05) return undefined;
+  const estimate = Math.round((lag / gain) * 2);
+  return estimate < 3600 && lag > 86400 ? undefined : estimate;
 }
 
 /** "less than an hour", "about 5 hours", "about 3 days" */

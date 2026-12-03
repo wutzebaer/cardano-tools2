@@ -37,7 +37,8 @@ let failing = false;
 async function refresh() {
   const [dbSlot, slotsPerSecond, metrics] = await Promise.all([
     query("max(cardano_db_sync_db_slot_height)"),
-    query("max(deriv(cardano_db_sync_db_slot_height[1h]))"),
+    // a short window: a longer one spans the restart of the series after a rebuild and yields absurd speeds
+    query("max(deriv(cardano_db_sync_db_slot_height[15m]))"),
     fetchPushgatewayMetrics(TIMEOUT_MS),
   ]);
   if (dbSlot === undefined || metrics == null) {
