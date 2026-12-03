@@ -1,6 +1,6 @@
 # Drop
 
-A contract for an NFT drop that mints a token only when it is bought. Prototype, not audited, not used by the site yet.
+A contract for an NFT drop that mints a token only when it is bought. Not audited. The site uses it on its `/drop` pages.
 
 ## How it works
 
@@ -20,20 +20,21 @@ Every group repeats the settings of the drop in its datum, including the two par
 
 ## Building the list
 
-The leaf of a token is `blake2b_256(00 ‖ hash of the metadata datum ‖ name)`. The contract hashes the metadata datum the way the chain writes Plutus data: lists open-ended, maps with a length, map entries in the order of the datum. A library that writes the datum differently (sorted keys, open-ended maps) produces another hash and every purchase is refused. `offchain/run.mjs` has an encoder that matches.
-
-## Run against the preview testnet
-
-`offchain/run.mjs` creates a drop of five tokens in two groups with a throwaway key, buys, burns, tries to cheat and closes. It reads the key from `/keys/preview-key.json` and talks to the public Koios API. It was written before the datum of a group got the script parameters and the list, so it no longer creates a valid drop; `offchain/site.mjs` is the current one.
+The leaf of a token is `blake2b_256(00 ‖ hash of the metadata datum ‖ name)`. The contract hashes the metadata datum the way the chain writes Plutus data: lists open-ended, maps with a length, map entries in the order of the datum. A library that writes the datum differently (sorted keys, open-ended maps) produces another hash and every purchase is refused. `app/cardano/dropScript.ts` has an encoder that matches (`plutusCbor`).
 
 ## The site's code
 
-The site builds its transactions in `app/cardano/dropTx.ts` with its own library. `offchain/site.mjs` runs exactly that code against the preview testnet, and with `--dry` prints what the scripts used. `offchain/measure.mjs` needs no chain: it builds the transactions from made-up outputs, runs the contract on them and fails if a budget in `dropTx.ts` is too small. Run it after every change to the contract or to the budgets:
+The site builds its transactions in `app/cardano/dropTx.ts` with its own library. `offchain/site.mjs` runs exactly that code against the preview testnet with a throwaway key: it creates a drop, buys, burns and closes, and with `--dry` prints what the scripts used. It reads the key from `/keys/preview-key.json` and talks to the public Koios API. `offchain/measure.mjs` needs no chain: it builds the transactions from made-up outputs, runs the contract on them and fails if a budget in `dropTx.ts` is too small. Run it after every change to the contract or to the budgets:
 
 ```sh
 cd offchain && npm ci && node --import ./site-hooks.mjs measure.mjs
 ```
- `offchain/blueprint.mjs` writes the compiled contract into `app/cardano/dropBlueprint.ts`, run it after every `aiken build`.
+`offchain/blueprint.mjs` writes the compiled contract into `app/cardano/dropBlueprint.ts`, run it after every `aiken build`.
+
+Two helpers for looking at the pages on the preview testnet:
+
+- `offchain/preview-api.mjs` stands in for the chain data API and the IPFS node, answering what the drop pages ask from the public Koios API of preview.
+- `offchain/send.mjs` sends test ADA from the throwaway key to an address.
 
 ## Build and test
 
