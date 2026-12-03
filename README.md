@@ -1,6 +1,12 @@
-Cardano Tools is a [Next.js](https://nextjs.org) dApp: every transaction is built in the browser and signed by the user's CIP-30 wallet. There is no backend of its own, chain data comes from [cardano-db-sync-api](https://github.com/wutzebaer/cardano-db-sync-api).
+Cardano Tools is a [Next.js](https://nextjs.org) dApp: every transaction is built in the browser and signed by the user's CIP-30 wallet. Chain data comes from [cardano-db-sync-api](https://github.com/wutzebaer/cardano-db-sync-api).
 
-The one thing that runs on the server besides the pages is the Telegram alert bot (`app/alerts`): with `TELEGRAM_BOT_TOKEN` set, the server process polls the bot for subscriptions and checks the subscribed stake addresses once an hour, by the rules of the staking check. Subscriptions (chat id, stake address, alerts already sent) are kept in `alerts.json` in `ALERTS_DIR`, `/data` by default, which should be a volume. Run only one instance with the token.
+Besides the pages the server does a few things of its own:
+
+- `/api/tx/<hash>/confirmed` tells a page whether its transaction is on-chain.
+- `/api/stats` counts page views and transactions sent from the site, without cookies. The counts are kept in `stats.json` in `ALERTS_DIR` and are served to Prometheus inside the server's network only.
+- `/api/sync-status` feeds the banner that says when the chain data is catching up or being rebuilt. It asks Prometheus and the Pushgateway of the pool.
+- `/pool-post/<kind>/<epoch>` draws the pictures for the posts about the pool.
+- The Telegram alert bot (`app/alerts`): with `TELEGRAM_BOT_TOKEN` set, the server process polls the bot for subscriptions and checks the subscribed stake addresses once an hour, by the rules of the staking check, and their timelocks every minute. Subscriptions (chat id, stake address, alerts already sent) are kept in `alerts.json` in `ALERTS_DIR`, `/data` by default, which should be a volume. With `TELEGRAM_POOL_CHAT_ID` set it also posts the plan and the result of every epoch and each block of the pool to that chat. Run only one instance with the token.
 
 ## Pages
 
@@ -11,6 +17,7 @@ The one thing that runs on the server besides the pages is the Telegram alert bo
 | `/browse` | Latest tokens, search by policy id, fingerprint or `$handle`, token details with policy lock status |
 | `/my` | Tokens of the connected wallet or any address |
 | `/mint` | Mint CIP-68 NFTs and fungible tokens, one or many per transaction, with additional files and a JSON editor for the metadata |
+| `/drop` | NFT drops: tokens that are minted by a contract when they are bought (`contracts/drop`). A drop is created on the mint page, `/drop` lists the own ones and `/drop/<policy id>` sells one |
 | `/burn` | Burn tokens of own policies, including their CIP-68 reference NFT |
 | `/timelock` | Lock ADA and tokens at a native script until a date and take them back afterwards |
 | `/close` | Empty a wallet into a new address, tokens included, in as many transactions as it takes, optionally deregistering the stake key |
@@ -18,12 +25,15 @@ The one thing that runs on the server besides the pages is the Telegram alert bo
 | `/statement` | Wallet statement with fiat values and CSV export |
 | `/tax` | Staking rewards per epoch with their value on the payout day, totals per year, CSV and print view |
 | `/pool` | The Cardano Tools pool [TOOLS] and delegation |
+| `/koios` | Documentation of the public Koios API the pool serves, with every endpoint to try (`public/specs/koios.yaml`, written by `scripts/koios-spec.sh`) |
+| `/legal` | Imprint, privacy and terms |
 
 ## Policies
 
 A new policy is `all [sig <wallet payment key>, before <slot>]`, so the wallet signs for it and nothing secret has to be stored. Policies are found again through the wallet's mints on-chain; until the first mint they are kept in the browser's local storage.
 
 Policies of the previous Cardano Tools had their key generated on the server. They can be imported on the mint page with script and signing key, which then stay in local storage and sign next to the wallet.
+
 ## Getting Started
 
 ```bash
@@ -43,6 +53,12 @@ Configuration in `.env`:
 | `IPFS_UPLOAD_FILES_PER_DAY` | Optional. Files one visitor may store on IPFS within a day, 25000 if not set |
 | `IPFS_UPLOAD_GB_PER_DAY` | Optional. GB one visitor may store on IPFS within a day, 20 if not set |
 | `IPFS_UPLOAD_TOTAL_GB_PER_DAY` | Optional. GB all visitors together may store on IPFS within a day, 100 if not set |
+| `NEXT_PUBLIC_SITE_URL` | Optional. Public address of the site for links in previews and bot messages, `https://cardano-tools.io` if not set |
+| `ALERTS_DIR` | Optional. Folder for `alerts.json` and `stats.json`, `/data` if not set |
+| `TELEGRAM_BOT_TOKEN` | Optional. Token of the Telegram bot; without it the bot does not run |
+| `TELEGRAM_POOL_CHAT_ID` | Optional. Id of the chat the posts about the pool go to; without it nothing is posted |
+| `PROMETHEUS_URL` | Optional. Prometheus that scrapes db-sync, for the sync banner, `http://prometheus:9090` if not set |
+| `PUSHGATEWAY_URL` | Optional. Pushgateway with the numbers of the leaderlog job and the rebuild notice, `http://prometheus-pushgateway:9091` if not set |
 
 Refresh the OpenAPI types after API changes:
 
@@ -73,4 +89,4 @@ Images are tagged with the version from `package.json`, which the sidebar also s
 
 ## External services
 
-Besides cardano-db-sync-api the app talks to the wallet, the IPFS node, Kraken's public market data (prices for the wallet statement), and the Anvil API (collection names). Signed transactions are submitted by the wallet alone.
+Besides cardano-db-sync-api the app talks to the wallet, the IPFS node, Kraken's public market data (prices for the wallet statement), the Anvil API (collection names), and with the bot running to Telegram. Signed transactions are submitted by the wallet alone.
