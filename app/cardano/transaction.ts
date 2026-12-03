@@ -44,8 +44,6 @@ import {
   min_ada_for_output,
 } from "@emurgo/cardano-serialization-lib-browser";
 
-export { currentEpoch, currentSlot, unixToSlot } from "@cardano/network";
-
 const keyDeposit = () => BigNum.from_str(`${protocol().keyDeposit}`);
 
 /** What an output has to hold per byte, for working out the minimum of ADA of an output. */

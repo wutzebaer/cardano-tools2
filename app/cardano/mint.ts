@@ -1,7 +1,8 @@
 import { protocol } from "@cardano/protocol";
 import { refreshProtocol } from "@cardano/protocolLoad";
 import { waitUntilSpent } from "@cardano/rewards";
-import { buildTransaction, currentSlot, dataCost, hexToBytes, signAndSubmitTransaction, toNativeScript, transactionNeeds, TTL_SECONDS, TxOptions, walletChangeAddress, walletUtxos } from "@cardano/transaction";
+import { currentSlot } from "@cardano/network";
+import { buildTransaction, dataCost, hexToBytes, signAndSubmitTransaction, toNativeScript, transactionNeeds, TTL_SECONDS, TxOptions, walletChangeAddress, walletUtxos } from "@cardano/transaction";
 import { MintPolicy, MintToken, SimpleScript, TokenDetails, WalletConnection } from "@cardano/types";
 import { cip25Metadata, MetaValue, tokenMetadata } from "@cardano/metadata";
 import { crc8, scriptLockSlot } from "@cardano/utils";
@@ -35,7 +36,7 @@ import {
 
 const REFERENCE_LABEL = 100;
 
-export const utf8Bytes = (text: string) => new TextEncoder().encode(text);
+const utf8Bytes = (text: string) => new TextEncoder().encode(text);
 
 // ---------------------------------------------------------------------------
 // Policy: derived from the wallet's payment key, nothing secret to store
@@ -59,7 +60,7 @@ export function createPolicy(keyHash: string, days: number | null): MintPolicy {
   return { policyId: toNativeScript(script).hash().to_hex(), script };
 }
 
-export function scriptKeyHashes(script: SimpleScript): string[] {
+function scriptKeyHashes(script: SimpleScript): string[] {
   if (script.type === "sig" && script.keyHash) {
     return [script.keyHash];
   }
@@ -67,7 +68,7 @@ export function scriptKeyHashes(script: SimpleScript): string[] {
 }
 
 /** The key of the policy script this wallet signs with, if it is one of the wallet's keys. */
-export function policyWalletKeyHash(policy: MintPolicy, keyHashes: string[]) {
+function policyWalletKeyHash(policy: MintPolicy, keyHashes: string[]) {
   return scriptKeyHashes(policy.script).find((keyHash) => keyHashes.includes(keyHash));
 }
 
@@ -103,7 +104,7 @@ export function policyTxOptions(policy: MintPolicy, keyHashes: string[]): TxOpti
   return policy.skey ? { signingKeys: [PrivateKey.from_hex(policy.skey)] } : { signerKeyHash: policyWalletKeyHash(policy, keyHashes) };
 }
 
-export function policyDueSlot(policy: MintPolicy) {
+function policyDueSlot(policy: MintPolicy) {
   return scriptLockSlot(policy.script);
 }
 
@@ -147,7 +148,7 @@ function labeledAssetNameBytes(label: number, assetName: string) {
   return Uint8Array.from(Buffer.concat([cip67LabelBytes(label), utf8Bytes(assetName)]));
 }
 
-export function labeledAssetNameHex(label: number, assetName: string) {
+function labeledAssetNameHex(label: number, assetName: string) {
   return Buffer.from(labeledAssetNameBytes(label, assetName)).toString("hex");
 }
 
@@ -183,7 +184,7 @@ function toPlutusData(value: MetaValue): PlutusData {
 }
 
 /** `Constr 0 [metadata, version = 1, extra = Constr 0 []]` */
-export function tokenDatum(token: MintToken): PlutusData {
+function tokenDatum(token: MintToken): PlutusData {
   const fields = PlutusList.new();
   fields.add(toPlutusData(tokenMetadata(token)));
   fields.add(PlutusData.new_integer(CslBigInt.one()));

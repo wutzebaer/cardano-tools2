@@ -20,11 +20,11 @@ import {
   utf8Hex,
 } from "@cardano/dropScript";
 import { burnTokensTx, buyTokenTx, closeGroupsTx, createDropTx, Drop, dropAddress, DropGroup, dropOf, DropOutput, DropTxContext, GROUPS_PER_CLOSE, NewDrop } from "@cardano/dropTx";
-import { NETWORK } from "@cardano/network";
+import { currentSlot, NETWORK } from "@cardano/network";
 import { protocol } from "@cardano/protocol";
 import { refreshProtocol } from "@cardano/protocolLoad";
 import { royaltyMetadata } from "@cardano/royalties";
-import { currentSlot, signAndSubmitTransaction, TTL_SECONDS, walletChangeAddress, walletUtxos } from "@cardano/transaction";
+import { signAndSubmitTransaction, TTL_SECONDS, walletChangeAddress, walletUtxos } from "@cardano/transaction";
 import { WalletConnection } from "@cardano/types";
 import { uploadToIpfs } from "@/app/mint/uploadToIpfs";
 
@@ -85,7 +85,7 @@ export async function loadDrop(policyId: string): Promise<DropState | null> {
 }
 
 /** The list of a drop as it is published: these bytes decide its address on IPFS, so they are the ones to keep. */
-export const dropListJson = (tokens: DropToken[]) => JSON.stringify({ version: 1, tokens } satisfies DropList);
+const dropListJson = (tokens: DropToken[]) => JSON.stringify({ version: 1, tokens } satisfies DropList);
 
 /** Reads a list and makes sure it is the one the drop sells, wherever it comes from. */
 function verifiedTokens(config: DropConfig, json: string): DropToken[] {

@@ -1,7 +1,7 @@
-import { NETWORK } from "@cardano/network";
+import { currentSlot, NETWORK } from "@cardano/network";
 import { applyPolicy, policyScript, policyTxOptions } from "@cardano/mint";
 import { policyRegistration, REGISTRATION_LABEL } from "@cardano/registration";
-import { currentSlot, dataCost, sendTransaction, walletChangeAddress } from "@cardano/transaction";
+import { dataCost, sendTransaction, walletChangeAddress } from "@cardano/transaction";
 import { MintPolicy, WalletConnection } from "@cardano/types";
 import {
   Address,

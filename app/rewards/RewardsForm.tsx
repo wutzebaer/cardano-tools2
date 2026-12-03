@@ -3,10 +3,10 @@
 import { assetKey, assetsInUtxos, lovelaceInUtxos, WalletAsset } from "@cardano/assets";
 import { getOwnedPools } from "@cardano/dbsync";
 import { distribute, NotEnoughFundsError, RewardPosition, RewardToken } from "@cardano/distribution";
-import { explorerTxUrl, IS_MAINNET } from "@cardano/network";
+import { currentEpoch, explorerTxUrl, IS_MAINNET } from "@cardano/network";
 import Link from "next/link";
 import { batchPositions, DistributionProgress, minLovelaceForOutput, sendRewards } from "@cardano/rewards";
-import { currentEpoch, walletUtxos } from "@cardano/transaction";
+import { walletUtxos } from "@cardano/transaction";
 import { formatAda, formatNumber, shortenId } from "@cardano/utils";
 import ConnectWallet from "@components/ConnectWallet";
 import TokenSelect from "@components/TokenSelect";
