@@ -1,16 +1,12 @@
 import { shortenId } from "@cardano/format";
-import { Loading, Notice, PageHeader } from "@components/ui";
+import { Loading, PageHeader } from "@components/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import CheckForm from "../../check/CheckForm";
-import GovernanceView from "../GovernanceView";
-import { loadGovernance } from "../loadGovernance";
+import { AddressProps, inputOf } from "@/app/check/addressParam";
+import CheckForm from "@/app/check/CheckForm";
+import Governance from "../Governance";
 
-type Props = { params: Promise<{ address: string }> };
-
-const inputOf = async (params: Props["params"]) => decodeURIComponent((await params).address);
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: AddressProps): Promise<Metadata> {
   const input = await inputOf(params);
   const name = input.startsWith("$") ? input.toLowerCase() : shortenId(input, 8);
   return {
@@ -21,12 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-async function Governance({ input }: { input: string }) {
-  const data = await loadGovernance(input);
-  return "error" in data ? <Notice tone="warning">{data.error}</Notice> : <GovernanceView data={data} />;
-}
-
-export default async function Page({ params }: Props) {
+export default async function Page({ params }: AddressProps) {
   const input = await inputOf(params);
   return (
     <>

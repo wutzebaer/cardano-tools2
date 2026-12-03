@@ -1,9 +1,8 @@
-import { Loading, Notice, PageHeader } from "@components/ui";
+import { Loading, PageHeader } from "@components/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import CheckForm from "../check/CheckForm";
-import GovernanceView from "./GovernanceView";
-import { loadGovernance } from "./loadGovernance";
+import CheckForm from "@/app/check/CheckForm";
+import Governance from "./Governance";
 
 export const metadata: Metadata = {
   title: "Cardano governance",
@@ -14,11 +13,6 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 const INTRO ="ADA holders decide how Cardano develops: proposals are put to a vote, and representatives (DReps), stake pools and a constitutional committee decide on them.";
-
-async function Governance() {
-  const data = await loadGovernance();
-  return "error" in data ? <Notice tone="warning">{data.error}</Notice> : <GovernanceView data={data} />;
-}
 
 export default function Page() {
   return (

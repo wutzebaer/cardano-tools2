@@ -1,15 +1,12 @@
 import { Loading, Notice, PageHeader } from "@components/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AddressProps, inputOf } from "../addressParam";
 import CheckForm from "../CheckForm";
 import CheckResult from "../CheckResult";
 import { checkSummary, load } from "../summary";
 
-type Props = { params: Promise<{ address: string }> };
-
-const inputOf = async (params: Props["params"]) => decodeURIComponent((await params).address);
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: AddressProps): Promise<Metadata> {
   const { name, summary } = await checkSummary(await inputOf(params));
   const title = `Staking check for ${name}`;
   return {
@@ -27,7 +24,7 @@ async function Result({ input }: { input: string }) {
   return "error" in data ? <Notice tone="warning">{data.error}</Notice> : <CheckResult data={data} />;
 }
 
-export default async function Page({ params }: Props) {
+export default async function Page({ params }: AddressProps) {
   const input = await inputOf(params);
   return (
     <>

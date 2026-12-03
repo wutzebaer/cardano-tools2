@@ -1,6 +1,8 @@
 "use server";
 
 import { Answer, answer, UserError } from "@cardano/answer";
+import { ipfsApiUrl } from "@cardano/ipfsApi";
+import { forwardedFor } from "@cardano/site";
 import { headers } from "next/headers";
 import { MAX_FILE_BYTES } from "./fileLimits";
 import { uploadLimitsFrom, UploadMeter } from "./uploadLimit";
@@ -11,7 +13,7 @@ const meter = new UploadMeter(uploadLimitsFrom(process.env));
 /** Where a request came from, as the proxy in front of the site reports it. Requests without it share one allowance. */
 async function visitor() {
   const sent = await headers();
-  return sent.get("x-forwarded-for")?.split(",")[0].trim() || sent.get("x-real-ip") || "unknown";
+  return forwardedFor(sent) || sent.get("x-real-ip") || "unknown";
 }
 
 /** Stores a file on IPFS and answers with its hash. */
@@ -20,7 +22,7 @@ export async function uploadToIpfs(file: File): Promise<Answer<string>> {
     if (file.size > MAX_FILE_BYTES) {
       throw new UserError("At most 100 MB per file");
     }
-    const apiUrl = process.env.IPFS_API_URL?.replace(/\/$/, "");
+    const apiUrl = ipfsApiUrl();
     if (!apiUrl) {
       throw new Error("IPFS_API_URL is not set");
     }

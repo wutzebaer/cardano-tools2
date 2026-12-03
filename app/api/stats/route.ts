@@ -1,4 +1,5 @@
-import { countTransaction, countView, metricsText } from "../../stats/statsStore";
+import { forwardedFor } from "@cardano/site";
+import { countTransaction, countView, metricsText } from "@/app/stats/statsStore";
 
 const BOTS = /bot|crawl|spider|headless|preview|monitor|lighthouse/i;
 
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
   const browser = request.headers.get("user-agent") ?? "";
   if (pathname && !BOTS.test(browser)) {
     if (typeof body?.kind === "string" && typeof body.txHash === "string") await countTransaction(body.kind, pathname, body.txHash);
-    else await countView(pathname, request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "", browser);
+    else await countView(pathname, forwardedFor(request.headers) ?? "", browser);
   }
   return new Response(null, { status: 204 });
 }
