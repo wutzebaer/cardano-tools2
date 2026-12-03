@@ -1,6 +1,8 @@
 /** Pure reward maths, no wallet or serialization library involved. */
+// with its extension, so that the tests can load this module with plain Node
+import { LOVELACE_PER_ADA } from "./format.ts";
 
-export const ONE_ADA = 1_000_000n;
+export const ONE_ADA = BigInt(LOVELACE_PER_ADA);
 
 export interface RewardToken {
   policyId: string;

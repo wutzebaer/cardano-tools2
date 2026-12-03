@@ -2,6 +2,8 @@
  * What the Telegram bot understands and what it reports. Pure: the worker feeds it messages and the staking state
  * of an address, the tests do the same.
  */
+// with its extension, so that the tests can load this module with plain Node
+import { formatLovelace } from "../cardano/format.ts";
 
 /** Addresses one chat can watch. */
 export const MAX_SUBSCRIPTIONS_PER_CHAT = 10;
@@ -118,8 +120,6 @@ export const isScriptAddress = (address: string) => address.startsWith("addr1z")
 
 const utcTime = (unix: number) => `${new Date(unix * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
-const ada = (lovelace: number) => `${(lovelace / 1_000_000).toLocaleString("en-US", { maximumFractionDigits: 2 })} ₳`;
-
 /** One alert per lock whose time is over and that has not been taken back. It ends when the output is spent. */
 export function lockAlerts(locks: LockOutput[], nowSlot: number, slotZeroUnix: number, siteUrl: string): Alert[] {
   return locks
@@ -127,7 +127,7 @@ export function lockAlerts(locks: LockOutput[], nowSlot: number, slotZeroUnix: n
     .map((lock) => ({
       key: `lock:${lock.txHash}#${lock.txIndex}`,
       title: "A timelock has opened",
-      text: `${ada(lock.lovelace)}${lock.tokens > 0 ? ` and ${lock.tokens === 1 ? "a token" : `${lock.tokens} kinds of tokens`}` : ""}, locked until ${utcTime(lock.unlockSlot + slotZeroUnix)}, can be taken back now: ${siteUrl}/timelock`,
+      text: `${formatLovelace(lock.lovelace)}${lock.tokens > 0 ? ` and ${lock.tokens === 1 ? "a token" : `${lock.tokens} kinds of tokens`}` : ""}, locked until ${utcTime(lock.unlockSlot + slotZeroUnix)}, can be taken back now: ${siteUrl}/timelock`,
       lock: true,
     }));
 }

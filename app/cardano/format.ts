@@ -1,15 +1,38 @@
 /** How amounts, numbers and ids are written on the site. Imported by the tests: no path aliases in here. */
 
+export const LOVELACE_PER_ADA = 1_000_000;
+
+const COMPACT = Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+
+/** A number in few characters: 999, 574.2K, 1.2M */
+export const formatCompact = (value: number) => COMPACT.format(value);
+
+export interface AdaFormat {
+  /** Fewest and most decimals, none to two if not given */
+  minDigits?: number;
+  maxDigits?: number;
+  /** Rounded to whole ADA: 737,208 */
+  whole?: boolean;
+  /** In few characters: 574.2K */
+  compact?: boolean;
+  /** What follows the number, a space and the ADA sign if not given */
+  unit?: string;
+}
+
+/** Lovelace written as ADA. The one place that knows how; the texts of the site only choose how exact. */
+export function formatLovelace(lovelace: number, { minDigits = 0, maxDigits = 2, whole = false, compact = false, unit = " ₳" }: AdaFormat = {}) {
+  const ada = lovelace / LOVELACE_PER_ADA;
+  const number = compact
+    ? formatCompact(ada)
+    : whole
+      ? Math.round(ada).toLocaleString("en-US")
+      : ada.toLocaleString("en-US", { minimumFractionDigits: minDigits, maximumFractionDigits: maxDigits });
+  return `${number}${unit}`;
+}
+
+/** An amount as the pages show it: one or two decimals and a sign that stays on the line of its number. */
 export function formatAda(value?: number) {
-  const numberFormat = Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 2,
-  });
-  if (value == null) {
-    return "";
-  }
-  const formattedValue = numberFormat.format(value / 1000000);
-  return `${formattedValue}\xa0₳`;
+  return value == null ? "" : formatLovelace(value, { minDigits: 1, maxDigits: 2, unit: "\xa0₳" });
 }
 
 export function formatNumber(value?: number) {

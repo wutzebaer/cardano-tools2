@@ -2,7 +2,8 @@
  * What the bot posts about the site's own pool in its Telegram group: the plan of an epoch once it is calculated
  * and the result once the epoch is over. Pure: the worker brings the numbers, the tests do the same.
  */
-// with its extension, so that the tests can load this module with plain Node
+// with their extension, so that the tests can load this module with plain Node
+import { formatLovelace, LOVELACE_PER_ADA } from "../cardano/format.ts";
 import { EPOCH_DAYS } from "../cardano/network.ts";
 
 /** A pool's epoch as the chain data API reports it. */
@@ -27,7 +28,7 @@ export function luck(blocks: number, expectedBlocks: number | null | undefined) 
   return expectedBlocks != null && expectedBlocks > 0 ? Math.round((blocks / expectedBlocks) * 100) : undefined;
 }
 
-export const formatStake = (lovelace: number) => `${Math.round(lovelace / 1_000_000).toLocaleString("en-US")} ₳`;
+export const formatStake = (lovelace: number) => formatLovelace(lovelace, { whole: true });
 
 /**
  * Scheduled blocks per epoch as the leaderlog job publishes them. Only the number leaves the block producer,
@@ -165,13 +166,12 @@ export interface FunFact {
   sentence: string;
 }
 
-const ADA = 1_000_000;
+const ADA = LOVELACE_PER_ADA;
 const count = (value: number) => value.toLocaleString("en-US");
 /** ADA in few characters: 574K, 1.2M, 3.73 */
 export const shortAda = (lovelace: number) => {
-  const ada = lovelace / 1_000_000;
-  if (Math.abs(ada) < 1000) return ada.toLocaleString("en-US", { maximumFractionDigits: Math.abs(ada) < 10 ? 2 : 0 });
-  return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(ada);
+  const ada = Math.abs(lovelace / LOVELACE_PER_ADA);
+  return ada < 1000 ? formatLovelace(lovelace, { maxDigits: ada < 10 ? 2 : 0, unit: "" }) : formatLovelace(lovelace, { compact: true, unit: "" });
 };
 const signed = (text: string, value: number) => (value > 0 ? `+${text}` : value < 0 ? text : `±${text}`);
 const inOurBlocks = (numbers: EpochNumbers) => (numbers.blocks === 1 ? "in our block" : `in our ${numbers.blocks} blocks`);

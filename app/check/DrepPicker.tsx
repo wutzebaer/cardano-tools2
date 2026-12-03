@@ -1,7 +1,7 @@
 "use client";
 
 import { getDreps } from "@cardano/dbsync";
-import { shortenId } from "@cardano/format";
+import { formatLovelace, shortenId } from "@cardano/format";
 import { ExternalLink, inputClass, secondaryButtonClass } from "@components/ui";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
@@ -10,9 +10,7 @@ import { DrepVote, latestDrepVote } from "./drepVotes";
 
 type Drep = Awaited<ReturnType<typeof getDreps>>[number];
 
-const POWER = Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
-
-const power = (drep: Drep) => `${POWER.format(drep.votingPower / 1_000_000)} ₳`;
+const power = (drep: Drep) => formatLovelace(drep.votingPower, { compact: true });
 
 /** Where a DRep is described: its statement, its votes and who delegates to it. */
 export const drepUrl = (drepId: string) => `https://gov.tools/drep_directory/${drepId}`;

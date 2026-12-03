@@ -2,7 +2,8 @@
  * What a governance action is, where it stands and what a vote on it means, in words for people who do not follow
  * Cardano governance. Pure: the page and the tests feed it the answers of the chain data API.
  */
-// with its extension, so that the tests can load this module with plain Node
+// with their extension, so that the tests can load this module with plain Node
+import { formatLovelace } from "../cardano/format.ts";
 import { EPOCH_DAYS } from "../cardano/network.ts";
 
 export interface ActionFacts {
@@ -52,7 +53,7 @@ export function actionTitle(action: Pick<ActionFacts, "type" | "title" | "withdr
   const title = action.title?.trim();
   if (title) return title;
   if (action.type === "TreasuryWithdrawals" && action.withdrawal) {
-    return `Treasury withdrawal of ${Math.round(action.withdrawal / 1_000_000).toLocaleString("en-US")} ₳`;
+    return `Treasury withdrawal of ${formatLovelace(action.withdrawal, { whole: true })}`;
   }
   return `${typeLabel(action.type)} without a readable title`;
 }

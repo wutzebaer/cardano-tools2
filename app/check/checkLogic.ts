@@ -2,7 +2,8 @@
  * What the staking check concludes from the chain data of an address and its pool.
  * No wallet, no network: the page and the tests feed it the answers of the chain data API.
  */
-// with its extension, so that the tests can load this module with plain Node
+// with their extension, so that the tests can load this module with plain Node
+import { formatLovelace } from "../cardano/format.ts";
 import { EPOCH_DAYS } from "../cardano/network.ts";
 
 export interface PoolFacts {
@@ -53,7 +54,7 @@ const REGULAR_BLOCKS_STAKE = 1_000_000_000_000;
 
 const percent = (share: number) => `${Number((share * 100).toFixed(2))} %`;
 
-const ada = (lovelace: number) => `${Math.round(lovelace / 1_000_000).toLocaleString("en-US")} ₳`;
+const ada = (lovelace: number) => formatLovelace(lovelace, { whole: true });
 
 export const saturation = (pool: Pick<PoolFacts, "activeStake" | "saturationStake">) => (pool.saturationStake > 0 ? pool.activeStake / pool.saturationStake : 0);
 
