@@ -2,6 +2,8 @@
  * What the bot posts about the site's own pool in its Telegram group: the plan of an epoch once it is calculated
  * and the result once the epoch is over. Pure: the worker brings the numbers, the tests do the same.
  */
+// with its extension, so that the tests can load this module with plain Node
+import { EPOCH_DAYS } from "../cardano/network.ts";
 
 /** A pool's epoch as the chain data API reports it. */
 export interface PoolEpochFacts {
@@ -163,7 +165,6 @@ export interface FunFact {
   sentence: string;
 }
 
-const EPOCH_DAYS = 5;
 const ADA = 1_000_000;
 const count = (value: number) => value.toLocaleString("en-US");
 /** ADA in few characters: 574K, 1.2M, 3.73 */

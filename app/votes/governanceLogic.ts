@@ -2,6 +2,8 @@
  * What a governance action is, where it stands and what a vote on it means, in words for people who do not follow
  * Cardano governance. Pure: the page and the tests feed it the answers of the chain data API.
  */
+// with its extension, so that the tests can load this module with plain Node
+import { EPOCH_DAYS } from "../cardano/network.ts";
 
 export interface ActionFacts {
   type: string;
@@ -24,8 +26,6 @@ export interface ActionStatus {
   /** What that means for the proposal */
   text: string;
 }
-
-export const EPOCH_DAYS = 5;
 
 const TYPES: Record<string, { label: string; text: string; poolsVote: boolean }> = {
   TreasuryWithdrawals: { label: "Treasury withdrawal", text: "Asks for ADA from Cardano's shared treasury.", poolsVote: false },

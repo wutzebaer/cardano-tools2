@@ -2,6 +2,8 @@
  * What the staking check concludes from the chain data of an address and its pool.
  * No wallet, no network: the page and the tests feed it the answers of the chain data API.
  */
+// with its extension, so that the tests can load this module with plain Node
+import { EPOCH_DAYS } from "../cardano/network.ts";
 
 export interface PoolFacts {
   poolHash: string;
@@ -39,8 +41,6 @@ export interface Finding {
   title: string;
   text: string;
 }
-
-export const EPOCH_DAYS = 5;
 
 /** Above this margin a pool keeps a noticeable part of the rewards. */
 export const HIGH_MARGIN = 0.05;

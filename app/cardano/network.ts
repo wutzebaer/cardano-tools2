@@ -37,6 +37,9 @@ export const NETWORK = configuredNetwork();
 
 export const IS_MAINNET = NETWORK.name === "mainnet";
 
+/** Length of an epoch in days: 5 on mainnet and preprod, 1 on preview. */
+export const EPOCH_DAYS = NETWORK.epochSeconds / 86400;
+
 export const unixToSlot = (unixSeconds: number, network: Network = NETWORK) => unixSeconds - network.slotZeroUnix;
 
 export const slotToUnix = (slot: number, network: Network = NETWORK) => slot + network.slotZeroUnix;
