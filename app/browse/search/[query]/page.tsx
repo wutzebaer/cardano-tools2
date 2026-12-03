@@ -1,5 +1,6 @@
 import BrowseTokens from "@/app/browse/BrowseTokens";
 import CollectionHeader from "@/app/browse/CollectionHeader";
+import { isPolicyId } from "@cardano/validation";
 import { getCollectionInfo } from "@cardano/wayup";
 import { Suspense } from "react";
 
@@ -15,7 +16,7 @@ export default async function SearchPage({ params }: { params: Promise<{ query?:
   const text = query ? decodeURIComponent(query) : query;
   return (
     <>
-      {text && /^[0-9a-f]{56}$/.test(text) ? (
+      {text && isPolicyId(text) ? (
         <Suspense key={text}>
           <Collection policyId={text} />
         </Suspense>

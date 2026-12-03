@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+// with its extension, so that the tests can load this module with plain Node
+import { isTxHash } from "../cardano/validation.ts";
 
 /**
  * Counts what happens on the site for its operator: visitors per day, pages opened, transactions sent. No cookie and
@@ -83,7 +85,7 @@ export async function countView(pathname: string, address: string, browser: stri
 }
 
 export async function countTransaction(kind: string, pathname: string, txHash: string) {
-  if (!KINDS.includes(kind) || !/^[0-9a-f]{64}$/.test(txHash)) return;
+  if (!KINDS.includes(kind) || !isTxHash(txHash)) return;
   const stats = current(await load());
   if (stats.recent.includes(txHash)) return;
   stats.recent = [...stats.recent, txHash].slice(-MAX_RECENT);

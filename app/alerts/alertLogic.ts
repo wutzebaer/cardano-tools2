@@ -2,16 +2,12 @@
  * What the Telegram bot understands and what it reports. Pure: the worker feeds it messages and the staking state
  * of an address, the tests do the same.
  */
-// with its extension, so that the tests can load this module with plain Node
+// with their extension, so that the tests can load this module with plain Node
 import { formatLovelace } from "../cardano/format.ts";
+import { isMainnetStakeAddress as isStakeAddress } from "../cardano/validation.ts";
 
 /** Addresses one chat can watch. */
 export const MAX_SUBSCRIPTIONS_PER_CHAT = 10;
-
-/** A mainnet stake address in bech32. It also fits into the start parameter of a Telegram link, which takes 64 characters. */
-const STAKE_ADDRESS = /^stake1[02-9ac-hj-np-z]{53}$/;
-
-const isStakeAddress = (text: string) => STAKE_ADDRESS.test(text);
 
 export type Command =
   | { kind: "subscribe"; stakeAddress: string }

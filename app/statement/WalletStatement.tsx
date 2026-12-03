@@ -3,6 +3,7 @@
 import { answered } from "@cardano/answer";
 import { explorerTxUrl } from "@cardano/network";
 import { formatAda, formatLocalTime, shortenId } from "@cardano/format";
+import { MAINNET_STAKE_ADDRESSES as STAKE_ADDRESS } from "@cardano/validation";
 import { ExternalLink, Field, Notice, secondaryButtonClass, textareaClass } from "@components/ui";
 import { useHandle, useHandles } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
@@ -14,7 +15,6 @@ import { statementCsv, statementLines } from "./statement";
 
 const STORAGE_KEY = "statementAddresses";
 const VISIBLE_ROWS = 500;
-const STAKE_ADDRESS = /stake1[0-9a-z]{50,}/g;
 
 const subscribeNothing = () => () => {};
 

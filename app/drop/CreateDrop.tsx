@@ -8,6 +8,7 @@ import { answered } from "@cardano/answer";
 import { collectionNameError, DESCRIPTION_MAX_LENGTH } from "@cardano/registration";
 import { formatAda, shortenId } from "@cardano/format";
 import { toIpfsUrl } from "@cardano/ipfs";
+import { isPolicyId } from "@cardano/validation";
 import IpfsImage from "@components/IpfsImage";
 import { ArrowDownTrayIcon, ArrowUpTrayIcon } from "@heroicons/react/24/outline";
 import { uploadToIpfs } from "@/app/mint/uploadToIpfs";
@@ -259,7 +260,7 @@ export function YourDrops() {
     const timer = setTimeout(() => setKnown(knownDrops()), 0);
     return () => clearTimeout(timer);
   }, []);
-  const valid = /^[0-9a-f]{56}$/.test(policyId.trim());
+  const valid = isPolicyId(policyId.trim());
 
   return (
     <div className="surface flex flex-col gap-4 p-6">

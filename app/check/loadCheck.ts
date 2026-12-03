@@ -1,6 +1,7 @@
 import { getAddressByHandle, getDreps, getPoolAlternatives, getPoolCheck, getPoolPerformance, getStakeAddress, getStakeCheck } from "@cardano/dbsync";
 import { loadHandles } from "@cardano/handles";
 import { POOL_ID } from "@cardano/pool";
+import { isPaymentAddress, isStakeAddress } from "@cardano/validation";
 import { Finding, pickAlternatives, poolFindings, suggestsAlternatives } from "./checkLogic";
 
 type StakeCheck = NonNullable<Awaited<ReturnType<typeof getStakeCheck>>>;
@@ -36,8 +37,8 @@ export async function resolveStakeAddress(input: string): Promise<{ stakeAddress
     if (!resolved?.address) return { error: `The handle ${value} was not found.` };
     return resolved.address.startsWith("stake") ? { stakeAddress: resolved.address } : { error: `The address behind ${value} has no stake key, so it cannot be staked.` };
   }
-  if (/^stake(_test)?1[0-9a-z]{50,}$/.test(value)) return { stakeAddress: value };
-  if (/^addr(_test)?1[0-9a-z]{50,}$/.test(value)) {
+  if (isStakeAddress(value)) return { stakeAddress: value };
+  if (isPaymentAddress(value)) {
     const stakeAddress = await getStakeAddress(value);
     return stakeAddress?.startsWith("stake") ? { stakeAddress } : { error: "This address has no stake key or has never been used, so there is nothing to check." };
   }

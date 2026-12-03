@@ -9,6 +9,7 @@ import { batchPositions, DistributionProgress, minLovelaceForOutput, sendRewards
 import { walletUtxos } from "@cardano/transaction";
 import { adaToLovelace, formatAda, formatNumber, shortenId } from "@cardano/format";
 import { utf8Length } from "@cardano/hex";
+import { isPoolId } from "@cardano/validation";
 import ConnectWallet from "@components/ConnectWallet";
 import TokenSelect from "@components/TokenSelect";
 import TxResult from "@components/TxResult";
@@ -44,8 +45,6 @@ interface Run {
   /** Hashes of the transactions that are sent, one per batch from the first on */
   sent: string[];
 }
-
-const isPoolId =(value: string) => /^pool1[a-z0-9]{51}$/.test(value);
 
 /** Accepts a pool id or the ticker of a pool. */
 function resolvePool(input: string, pools: Pool[]) {

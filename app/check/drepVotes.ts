@@ -1,5 +1,6 @@
 "use server";
 
+import { isDrepId } from "@cardano/validation";
 import { actionTitle, typeLabel } from "../votes/governanceLogic";
 import { loadGovernance } from "../votes/loadGovernance";
 
@@ -17,7 +18,7 @@ export interface DrepVote {
  * The chain data carries no time per vote here, so "latest" goes by when the proposal was submitted.
  */
 export async function latestDrepVote(drepId: string): Promise<DrepVote | null> {
-  if (!/^drep1[0-9a-z]{40,}$/.test(drepId)) return null;
+  if (!isDrepId(drepId)) return null;
   const data = await loadGovernance(drepId);
   if ("error" in data) return null;
   const voted = data.actions.filter((action) => action.drepVote).sort((a, b) => b.submittedEpoch - a.submittedEpoch);
