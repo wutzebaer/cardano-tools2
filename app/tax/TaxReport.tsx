@@ -7,29 +7,16 @@ import { Field, Notice, secondaryButtonClass, textareaClass } from "@components/
 import { useHandle } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
 import { ArrowDownTrayIcon, PrinterIcon } from "@heroicons/react/24/outline";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Currency, loadPrices, loadStatement, PricePoint, StatementRow } from "../statement/loadStatement";
+import { useMemo, useState } from "react";
+import { Currency, loadStatement, StatementRow } from "../statement/loadStatement";
+import { downloadCsv, formatFiat, useLoadOnce, usePrices } from "../statement/pricedReport";
 import { priceAt } from "../statement/statement";
 import { isPaid, monthCsv, monthTotals, rewardCsv, rewardEntries, yearTotals } from "./rewardReport";
-
-function formatFiat(value: number | undefined, currency: Currency) {
-  return value == null ? "" : Intl.NumberFormat("en-US", { style: "currency", currency }).format(value);
-}
 
 const formatDay = (isoTime: string) => new Date(isoTime).toLocaleDateString(undefined, { dateStyle: "medium" });
 
 /** "March 2026" for `2026-03` */
 const formatMonth = (month: string) => new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
-
-function download(filename: string, content: string) {
-  // the BOM makes spreadsheet apps read the file as UTF-8
-  const url = URL.createObjectURL(new Blob(["﻿", content], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 export default function TaxReport() {
   const { wallet } = useWallet();
@@ -37,26 +24,13 @@ export default function TaxReport() {
   const [typed, setInput] = useState<string | null>(null);
   const walletHandle = useHandle(wallet?.stakeAddress);
   const input = typed ?? (walletHandle || wallet?.stakeAddress || "");
-  const [currency, setCurrency] = useState<Currency>("EUR");
+  // without prices the rewards themselves are still worth listing
+  const { currency, setCurrency, prices, priceError, ensurePrices } = usePrices();
   const [loaded, setLoaded] = useState<{ rows: StatementRow[]; addresses: string[]; at: number } | null>(null);
-  const [prices, setPrices] = useState<Partial<Record<Currency, PricePoint[]>>>({});
-  const [priceError, setPriceError] = useState("");
   const [loading, setLoading] = useState(false);
   const [year, setYear] = useState<number | null>(null);
 
   const addresses = useMemo(() => [...new Set(input.split(/[\s,;]+/).filter(Boolean))], [input]);
-
-  const ensurePrices = async (wanted: Currency) => {
-    if (prices[wanted]) return;
-    try {
-      const fetched = await answered(loadPrices(wanted));
-      setPrices((current) => ({ ...current, [wanted]: fetched }));
-      setPriceError("");
-    } catch (error) {
-      // the rewards themselves are still worth listing without their values
-      setPriceError(error instanceof Error ? error.message : String(error));
-    }
-  };
 
   const load = async () => {
     setLoading(true);
@@ -70,13 +44,7 @@ export default function TaxReport() {
   };
 
   // a connected wallet gets its report without a click; whoever wants another address clears the field and types it
-  const autoLoaded = useRef(false);
-  useEffect(() => {
-    if (autoLoaded.current || !wallet || typed !== null || loaded) return;
-    autoLoaded.current = true;
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the wallet arrives
-  }, [wallet]);
+  useLoadOnce(Boolean(wallet) && typed === null && !loaded, load);
 
   const changeCurrency = (next: Currency) => {
     setCurrency(next);
@@ -112,15 +80,15 @@ export default function TaxReport() {
           </select>
           {entries.length > 0 ? (
             <div className="flex flex-wrap gap-2 sm:ml-auto">
-              <button className={secondaryButtonClass} onClick={() => download(`cardano-staking-rewards-${shownYear}-${currency}.csv`, rewardCsv([...shown].reverse(), currency))}>
+              <button className={secondaryButtonClass} onClick={() => downloadCsv(`cardano-staking-rewards-${shownYear}-${currency}.csv`, rewardCsv([...shown].reverse(), currency))}>
                 <ArrowDownTrayIcon className="size-4" />
                 CSV {shownYear}
               </button>
-              <button className={secondaryButtonClass} onClick={() => download(`cardano-staking-rewards-${shownYear}-by-month-${currency}.csv`, monthCsv(months, currency))}>
+              <button className={secondaryButtonClass} onClick={() => downloadCsv(`cardano-staking-rewards-${shownYear}-by-month-${currency}.csv`, monthCsv(months, currency))}>
                 <ArrowDownTrayIcon className="size-4" />
                 CSV months {shownYear}
               </button>
-              <button className={secondaryButtonClass} onClick={() => download(`cardano-staking-rewards-all-${currency}.csv`, rewardCsv(entries, currency))}>
+              <button className={secondaryButtonClass} onClick={() => downloadCsv(`cardano-staking-rewards-all-${currency}.csv`, rewardCsv(entries, currency))}>
                 <ArrowDownTrayIcon className="size-4" />
                 CSV all years
               </button>

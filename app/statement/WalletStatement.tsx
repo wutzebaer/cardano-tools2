@@ -2,13 +2,14 @@
 
 import { answered } from "@cardano/answer";
 import { explorerTxUrl } from "@cardano/network";
-import { formatAda, shortenId } from "@cardano/format";
+import { formatAda, formatLocalTime, shortenId } from "@cardano/format";
 import { ExternalLink, Field, Notice, secondaryButtonClass, textareaClass } from "@components/ui";
 import { useHandle, useHandles } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
 import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Currency, loadPrices, loadStatement, PricePoint, StatementRow } from "./loadStatement";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { Currency, loadStatement, StatementRow } from "./loadStatement";
+import { downloadCsv, formatFiat, useLoadOnce, usePrices } from "./pricedReport";
 import { statementCsv, statementLines } from "./statement";
 
 const STORAGE_KEY = "statementAddresses";
@@ -28,24 +29,6 @@ const OPERATION_LABELS: Record<string, string> = {
   REWARD_treasury: "treasury payout",
 };
 
-function formatFiat(value: number | undefined, currency: Currency) {
-  return value == null ? "" : Intl.NumberFormat("en-US", { style: "currency", currency }).format(value);
-}
-
-function formatTimestamp(timestamp: string) {
-  return new Date(timestamp).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-}
-
-function download(filename: string, content: string) {
-  // the BOM makes spreadsheet apps read the file as UTF-8
-  const url = URL.createObjectURL(new Blob(["﻿", content], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
 export default function WalletStatement() {
   const { wallet } = useWallet();
   // addresses of the last statement are remembered; null means the user has not typed yet
@@ -56,26 +39,13 @@ export default function WalletStatement() {
   // remembered stake addresses that own a handle are shown as that handle
   const storedHandles = useHandles(stored.match(STAKE_ADDRESS) ?? []);
   const input = typed ?? (stored.replace(STAKE_ADDRESS, (address) => (storedHandles[address] ? `$${storedHandles[address]}` : address)) || walletHandle || wallet?.stakeAddress || "");
-  const [currency, setCurrency] = useState<Currency>("EUR");
+  // without prices the statement itself is still useful
+  const { currency, setCurrency, prices, priceError, ensurePrices } = usePrices();
   const [rows, setRows] = useState<StatementRow[] | null>(null);
-  const [prices, setPrices] = useState<Partial<Record<Currency, PricePoint[]>>>({});
-  const [priceError, setPriceError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showAll, setShowAll] = useState(false);
 
   const addresses = useMemo(() => [...new Set((input.trim() || walletHandle || wallet?.stakeAddress || "").split(/[\s,;]+/).filter(Boolean))], [input, wallet, walletHandle]);
-
-  const ensurePrices = async (wanted: Currency) => {
-    if (prices[wanted]) return;
-    try {
-      const loaded = await answered(loadPrices(wanted));
-      setPrices((current) => ({ ...current, [wanted]: loaded }));
-      setPriceError("");
-    } catch (error) {
-      // the statement itself is still useful without fiat values
-      setPriceError(error instanceof Error ? error.message : String(error));
-    }
-  };
 
   const load = async () => {
     setLoading(true);
@@ -92,13 +62,7 @@ export default function WalletStatement() {
 
   // the addresses of the last statement or a connected wallet get their statement without a click;
   // whoever wants another address clears the field and types it
-  const autoLoaded = useRef(false);
-  useEffect(() => {
-    if (autoLoaded.current || (!stored && !wallet) || typed !== null || rows) return;
-    autoLoaded.current = true;
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when there is something to load
-  }, [wallet, stored]);
+  useLoadOnce(Boolean(stored || wallet) && typed === null && !rows, load);
 
   const changeCurrency = (next: Currency) => {
     setCurrency(next);
@@ -131,7 +95,7 @@ export default function WalletStatement() {
             <option>USD</option>
           </select>
           {lines.length > 0 ? (
-            <button className={`${secondaryButtonClass} ml-auto`} onClick={() => download(`cardano-statement-${currency}.csv`, statementCsv(lines, currency))}>
+            <button className={`${secondaryButtonClass} ml-auto`} onClick={() => downloadCsv(`cardano-statement-${currency}.csv`, statementCsv(lines, currency))}>
               <ArrowDownTrayIcon className="size-4" />
               Export CSV
             </button>
@@ -161,7 +125,7 @@ export default function WalletStatement() {
             <tbody>
               {visible.map((line, index) => (
                 <tr key={`${line.timestamp}-${line.txHash}-${index}`}>
-                  <td className="whitespace-nowrap">{formatTimestamp(line.timestamp)}</td>
+                  <td className="whitespace-nowrap">{formatLocalTime(line.timestamp)}</td>
                   <td className="text-right tabular-nums">{line.epoch}</td>
                   <td className="whitespace-nowrap font-mono text-xs">
                     {line.txHash ? (
