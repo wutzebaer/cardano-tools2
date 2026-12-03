@@ -4,8 +4,7 @@
  */
 import { DROP_CODE, DROP_TERM_BITS } from "@cardano/dropBlueprint";
 import { type AddressParts, applyDropParams, type DropConfig, type DropToken, freshSold, groupDatum, groupOfToken, type GroupState, isSold, markerName, merkleProof, merkleRoot, merkleTree, metadataDatum, type OutputReference, positionOfToken, REDEEMER, REFERENCE_LABEL, scriptHash, tickSold, USER_LABEL } from "@cardano/dropScript";
-import { utf8Hex } from "@cardano/hex";
-import { hexToBytes } from "@cardano/hex";
+import { hexToBytes, utf8Hex } from "@cardano/hex";
 import { DEFAULT_PROTOCOL_PARAMS, fraction, largestSizeFee, type ProtocolParams, scriptFee } from "@cardano/protocol";
 import { policyRegistration, REGISTRATION_LABEL } from "@cardano/registration";
 import {

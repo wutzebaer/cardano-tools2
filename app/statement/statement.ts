@@ -1,4 +1,6 @@
 /** Pure helpers for the wallet statement: running balance, price lookup and CSV. */
+// with its extension, so that the tests can load this module with plain Node
+import { csvAda, csvText } from "./csv.ts";
 
 export interface StatementInput {
   timestamp: string;
@@ -45,24 +47,17 @@ export function statementLines(rows: StatementInput[], prices: [number, number][
   return lines.reverse();
 }
 
-const csvCell = (value: string | number | undefined | null) => {
-  const text = value == null ? "" : String(value);
-  return /[",\n;]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-};
-
-const ada = (lovelace: number) => (lovelace / 1_000_000).toFixed(6);
-
 export function statementCsv(lines: StatementLine[], currency: string) {
   const header = ["Timestamp", "Epoch", "TxHash", "Change ADA", `Price ${currency}`, `Change ${currency}`, "Balance ADA", "Operations"];
   const rows = lines.map((line) => [
     line.timestamp,
     line.epoch,
     line.txHash,
-    ada(line.change),
+    csvAda(line.change),
     line.price?.toFixed(6),
     line.fiat?.toFixed(2),
-    ada(line.balance),
+    csvAda(line.balance),
     line.operations.join(" "),
   ]);
-  return [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+  return csvText([header, ...rows]);
 }

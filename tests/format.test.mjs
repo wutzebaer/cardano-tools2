@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ONE_ADA } from "../app/cardano/distribution.ts";
-import { formatCompact, formatLovelace, LOVELACE_PER_ADA } from "../app/cardano/format.ts";
+import { adaToLovelace, formatCompact, formatLovelace, LOVELACE_PER_ADA } from "../app/cardano/format.ts";
+import { csvAda, csvText } from "../app/statement/csv.ts";
 
 test("lovelace is written as ADA as exact as a text asks for", () => {
   assert.equal(formatLovelace(1_234_567_890), "1,234.57 ₳");
@@ -18,6 +19,18 @@ test("lovelace is written as ADA as exact as a text asks for", () => {
 
 test("large counts are cut short", () => {
   assert.deepEqual([999, 1000, 45_000_000_000, 1_250_000].map(formatCompact), ["999", "1K", "45B", "1.3M"]);
+});
+
+test("an amount typed into a field becomes lovelace, anything else nothing", () => {
+  assert.equal(adaToLovelace("1.5"), 1_500_000n);
+  assert.equal(adaToLovelace(" 1000 "), 1_000_000_000n);
+  assert.equal(adaToLovelace("0.0000004"), 0n);
+  assert.deepEqual(["", " ", "abc", "-1", "0", "1,5"].map(adaToLovelace), [0n, 0n, 0n, 0n, 0n, 0n]);
+});
+
+test("CSV quotes what would break a line apart", () => {
+  assert.equal(csvText([["a", "b"], ["x,y", 'say "hi"', null, undefined, 3, "semi;colon", "two\nlines"]]), 'a,b\r\n"x,y","say ""hi""",,,3,"semi;colon","two\nlines"');
+  assert.deepEqual([csvAda(12_345_678), csvAda(-4_000_000), csvAda(0)], ["12.345678", "-4.000000", "0.000000"]);
 });
 
 test("one ADA is a million lovelace, as a number and as a bigint", () => {

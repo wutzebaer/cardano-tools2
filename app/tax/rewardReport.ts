@@ -2,6 +2,8 @@
  * Staking rewards as income: one entry per epoch with its value on the day it was paid out, and totals per year.
  * Pure, the page and the tests feed it the rows of the wallet statement.
  */
+// with its extension, so that the tests can load this module with plain Node
+import { csvAda, csvText } from "../statement/csv.ts";
 
 export interface RewardRow {
   /** Start of the epoch the reward was earned in */
@@ -120,14 +122,9 @@ export function monthTotals(entries: RewardEntry[], year: number): MonthTotal[] 
 
 export function monthCsv(totals: MonthTotal[], currency: string) {
   const header = ["Month", "Payouts", "Rewards ADA", `Value ${currency}`, "Payouts without a price"];
-  const rows = totals.map((total) => [total.month, total.rewards, (total.lovelace / 1_000_000).toFixed(6), total.fiat.toFixed(2), total.unpriced]);
-  return [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+  const rows = totals.map((total) => [total.month, total.rewards, csvAda(total.lovelace), total.fiat.toFixed(2), total.unpriced]);
+  return csvText([header, ...rows]);
 }
-
-const csvCell =(value: string | number | undefined | null) => {
-  const text = value == null ? "" : String(value);
-  return /[",\n;]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-};
 
 /** `YYYY-MM-DD` in local time, the day the report shows as well */
 const localDay = (date: Date) => `${date.getFullYear()}-${`${date.getMonth() + 1}`.padStart(2, "0")}-${`${date.getDate()}`.padStart(2, "0")}`;
@@ -139,9 +136,9 @@ export function rewardCsv(entries: RewardEntry[], currency: string) {
     entry.payoutEpoch,
     entry.earnedEpoch,
     entry.operator ? "pool operator reward" : "staking reward",
-    (entry.lovelace / 1_000_000).toFixed(6),
+    csvAda(entry.lovelace),
     entry.price?.toFixed(6),
     entry.fiat?.toFixed(2),
   ]);
-  return [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+  return csvText([header, ...rows]);
 }

@@ -7,7 +7,8 @@ import { currentEpoch, explorerTxUrl, IS_MAINNET } from "@cardano/network";
 import Link from "next/link";
 import { batchPositions, DistributionProgress, minLovelaceForOutput, sendRewards } from "@cardano/rewards";
 import { walletUtxos } from "@cardano/transaction";
-import { formatAda, formatNumber, shortenId } from "@cardano/format";
+import { adaToLovelace, formatAda, formatNumber, shortenId } from "@cardano/format";
+import { utf8Length } from "@cardano/hex";
 import ConnectWallet from "@components/ConnectWallet";
 import TokenSelect from "@components/TokenSelect";
 import TxResult from "@components/TxResult";
@@ -52,11 +53,6 @@ function resolvePool(input: string, pools: Pool[]) {
   if (isPoolId(value)) return value;
   const matches = pools.filter((pool) => pool.tickerName?.trim().toLowerCase() === value.toLowerCase());
   return matches.length === 1 ? matches[0].poolHash : undefined;
-}
-
-function adaToLovelace(ada: string) {
-  const value = Number(ada);
-  return ada.trim() !== "" && Number.isFinite(value) && value > 0 ? BigInt(Math.round(value * 1_000_000)) : 0n;
 }
 
 function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) {
@@ -172,7 +168,7 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
 
   const lovelace = adaToLovelace(ada);
   const minStakeLovelace = adaToLovelace(minStake);
-  const messageBytes = new TextEncoder().encode(message.trim()).length;
+  const messageBytes = utf8Length(message.trim());
 
   const eligible = useMemo(
     () => (stakersCurrent?.stakers ?? []).filter((staker) => BigInt(staker.amount) > minStakeLovelace).sort((a, b) => b.amount - a.amount),

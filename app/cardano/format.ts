@@ -35,6 +35,15 @@ export function formatAda(value?: number) {
   return value == null ? "" : formatLovelace(value, { minDigits: 1, maxDigits: 2, unit: "\xa0₳" });
 }
 
+/** What a field for an amount of ADA holds, in lovelace. Zero for anything that is no positive number. */
+export function adaToLovelace(ada: string) {
+  const value = Number(ada);
+  return ada.trim() !== "" && Number.isFinite(value) && value > 0 ? BigInt(Math.round(value * LOVELACE_PER_ADA)) : 0n;
+}
+
+/** A moment in the reader's own time zone and way of writing dates. */
+export const formatLocalTime = (time: Date | string) => new Date(time).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
 export function formatNumber(value?: number) {
   const numberFormat = Intl.NumberFormat("en-US", {
     minimumFractionDigits: 0,

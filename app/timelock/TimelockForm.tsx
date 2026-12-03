@@ -22,7 +22,7 @@ import {
 } from "@cardano/timelock";
 import { DAY_SECONDS, MAX_LOCK_DAYS, unlockTimeError } from "@cardano/timelockScript";
 import { walletChangeAddress, walletUtxos } from "@cardano/transaction";
-import { formatAda, shortenId } from "@cardano/format";
+import { adaToLovelace, formatAda, formatLocalTime, shortenId } from "@cardano/format";
 import { assetNameFromHex } from "@cardano/hex";
 import ConnectWallet from "@components/ConnectWallet";
 import TokenSelect from "@components/TokenSelect";
@@ -43,14 +43,6 @@ function toLocalInput(unix: number) {
   const date = new Date(unix * 1000);
   const pad = (value: number) => `${value}`.padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-/** In the browser's time zone, like the input the time was picked with. */
-const formatDate = (date: Date) => date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-function adaToLovelace(ada: string) {
-  const value = Number(ada);
-  return ada.trim() !== "" && Number.isFinite(value) && value > 0 ? BigInt(Math.round(value * 1_000_000)) : 0n;
 }
 
 function tokenLabel(token: LockedToken) {
@@ -132,7 +124,7 @@ function Timelocks({ wallet }: { wallet: ConnectedWallet }) {
   const lock = async () => {
     if (unlockSlot == null || unlockUnix == null) return;
     const what = [formatAda(Number(lovelace)), ...tokens.map(tokenLabel)].join(", ");
-    if (!confirm(`Lock ${what} until ${formatDate(new Date(unlockUnix * 1000))}?\n\nNobody can move it before that date, not even you, and it cannot be undone.`)) return;
+    if (!confirm(`Lock ${what} until ${formatLocalTime(new Date(unlockUnix * 1000))}?\n\nNobody can move it before that date, not even you, and it cannot be undone.`)) return;
     setBusy("lock");
     try {
       const txHash = await lockFunds(wallet.connection, wallet.keyHash, unlockSlot, lovelace, tokens);
@@ -305,7 +297,7 @@ function Timelocks({ wallet }: { wallet: ConnectedWallet }) {
                       {lock.tokens.length > 0 ? <span className="font-normal text-base-content/65"> + {lock.tokens.map(tokenLabel).join(", ")}</span> : null}
                     </p>
                     <p className="text-xs text-base-content/55">
-                      {open ? "Unlocked since" : "Locked until"} {formatDate(unlockDate(lock))}
+                      {open ? "Unlocked since" : "Locked until"} {formatLocalTime(unlockDate(lock))}
                     </p>
                     <p className="truncate font-mono text-[11px] text-base-content/45" title={lock.address}>
                       {shortenId(lock.address, 14)}
