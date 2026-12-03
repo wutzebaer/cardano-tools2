@@ -149,11 +149,12 @@ export default function Page() {
           <p className="mt-1 text-sm text-base-content/55">Nothing to hide: this is the monitoring dashboard of the block producer.</p>
         </div>
         <div className="surface overflow-hidden">
+          {/* Public share of the Grafana dashboard. Its token is fixed in the pool repo (stacks/pool/cron/grafana-share.sh) */}
           <iframe
             title="Cardano Tools pool dashboard"
             className="h-[1000px] w-full"
             loading="lazy"
-            src="https://dashboard.cardano-tools.io/d/Tkk24NwMk/cardano-tools-pool?orgId=1&refresh=5s"
+            src="https://dashboard.cardano-tools.io/public-dashboards/6969031309732850d6d2bd16eafac1da"
           />
         </div>
       </section>
