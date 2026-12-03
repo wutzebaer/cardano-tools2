@@ -6,7 +6,7 @@ import { DropToken } from "@cardano/dropScript";
 import { assetNameFor } from "@cardano/metadata";
 import { MintCosts, mintCosts, mintedAssetNameHex, MintFormat, MintProgress, mintTokens, PartialMintError } from "@cardano/mint";
 import CostTable, { shown } from "@components/CostTable";
-import { formatAda } from "@cardano/utils";
+import { formatAda } from "@cardano/format";
 import { explorerPolicyUrl, IS_MAINNET } from "@cardano/network";
 import { MintPolicy, MintToken } from "@cardano/types";
 import ConnectWallet from "@components/ConnectWallet";

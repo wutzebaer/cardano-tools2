@@ -6,7 +6,7 @@ import { protocol } from "@cardano/protocol";
 import { refreshProtocol } from "@cardano/protocolLoad";
 import { reportTransaction } from "@cardano/txReport";
 import { SimpleScript, WalletConnection } from "@cardano/types";
-import { formatAda } from "@cardano/utils";
+import { formatAda } from "@cardano/format";
 import {
   Address,
   BigNum,

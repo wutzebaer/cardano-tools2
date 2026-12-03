@@ -1,7 +1,7 @@
 "use client";
 
 import { POOL_ID, POOL_TICKER } from "@cardano/pool";
-import { formatAda } from "@cardano/utils";
+import { formatAda } from "@cardano/format";
 import { useStakeNow } from "@components/StakeNow";
 import TxResult from "@components/TxResult";
 import { useStakeInfo } from "@components/useStakeInfo";

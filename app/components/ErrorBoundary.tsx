@@ -1,5 +1,5 @@
 "use client";
-import { errorToMessage } from "@cardano/utils";
+import { errorToMessage } from "@cardano/errors";
 import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
 import { Component, ReactNode } from "react";
 

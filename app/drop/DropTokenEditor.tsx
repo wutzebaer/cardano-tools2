@@ -3,7 +3,7 @@
 import { answered } from "@cardano/answer";
 import { DROP_NAME_MAX_BYTES, DropToken, listErrors, MAX_DROP_TOKENS, parseDropList } from "@cardano/dropScript";
 import { assetNameFor, MetaValue } from "@cardano/metadata";
-import { toIpfsUrl } from "@cardano/utils";
+import { toIpfsUrl } from "@cardano/ipfs";
 import IpfsImage from "@components/IpfsImage";
 import { Field, inputClass, secondaryButtonClass, StepNumber } from "@components/ui";
 import { ArrowDownTrayIcon, ArrowUpTrayIcon, DocumentArrowUpIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";

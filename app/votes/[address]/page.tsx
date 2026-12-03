@@ -1,4 +1,4 @@
-import { shortenId } from "@cardano/utils";
+import { shortenId } from "@cardano/format";
 import { Loading, Notice, PageHeader } from "@components/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";

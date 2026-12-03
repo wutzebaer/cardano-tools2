@@ -2,7 +2,7 @@
 
 import { answered } from "@cardano/answer";
 import { explorerTxUrl } from "@cardano/network";
-import { formatAda, shortenId } from "@cardano/utils";
+import { formatAda, shortenId } from "@cardano/format";
 import { ExternalLink, Field, Notice, secondaryButtonClass, textareaClass } from "@components/ui";
 import { useHandle, useHandles } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";

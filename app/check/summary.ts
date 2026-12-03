@@ -1,4 +1,4 @@
-import { shortenId } from "@cardano/utils";
+import { shortenId } from "@cardano/format";
 import { cache } from "react";
 import { loadCheck } from "./loadCheck";
 

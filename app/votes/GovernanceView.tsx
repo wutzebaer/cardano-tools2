@@ -1,6 +1,6 @@
 import { epochStartUnix } from "@cardano/network";
 import { POOL_ID, POOL_TICKER } from "@cardano/pool";
-import { formatAda, shortenId } from "@cardano/utils";
+import { formatAda, shortenId } from "@cardano/format";
 import LocalTime from "@components/LocalTime";
 import { ExternalLink } from "@components/ui";
 import Link from "next/link";

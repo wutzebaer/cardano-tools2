@@ -1,7 +1,7 @@
 "use client";
 
 import { answered } from "@cardano/answer";
-import { formatNumber, shortenId } from "@cardano/utils";
+import { formatNumber, shortenId } from "@cardano/format";
 import { Verified } from "@components/JpgStoreIcons";
 import TokenCard from "@components/TokenCard";
 import { inputClass, Notice } from "@components/ui";

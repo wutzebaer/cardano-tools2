@@ -1,7 +1,8 @@
 "use client";
 
 import { assetKey, WalletAsset } from "@cardano/assets";
-import { assetNameFromHex, shortenId } from "@cardano/utils";
+import { shortenId } from "@cardano/format";
+import { assetNameFromHex } from "@cardano/hex";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useEffect, useMemo, useRef, useState } from "react";
 

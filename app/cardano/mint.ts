@@ -5,7 +5,8 @@ import { currentSlot } from "@cardano/network";
 import { buildTransaction, dataCost, hexToBytes, signAndSubmitTransaction, toNativeScript, transactionNeeds, TTL_SECONDS, TxOptions, walletChangeAddress, walletUtxos } from "@cardano/transaction";
 import { MintPolicy, MintToken, SimpleScript, TokenDetails, WalletConnection } from "@cardano/types";
 import { cip25Metadata, MetaValue, tokenMetadata } from "@cardano/metadata";
-import { crc8, scriptLockSlot } from "@cardano/utils";
+import { crc8 } from "@cardano/hex";
+import { scriptLockSlot } from "@cardano/nativeScript";
 import {
   Address,
   AssetName,

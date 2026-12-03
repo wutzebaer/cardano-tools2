@@ -3,7 +3,11 @@ import { currentSlot, explorerAddressUrl, explorerAssetUrl, IS_MAINNET, slotToUn
 import LocalTime from "@components/LocalTime";
 import { assetNameText } from "@cardano/readableName";
 import { technicalToken } from "@cardano/technicalToken";
-import { assetNameFromHex, formatNumber, formatTokenAmount, policyLockSlot, metadataDecimals, parseMetadata, shortenId, toDisplayMetadata, tokenFiles, tokenImage, toIpfsUrl } from "@cardano/utils";
+import { formatNumber, formatTokenAmount, shortenId } from "@cardano/format";
+import { assetNameFromHex } from "@cardano/hex";
+import { toIpfsUrl } from "@cardano/ipfs";
+import { policyLockSlot } from "@cardano/nativeScript";
+import { metadataDecimals, parseMetadata, toDisplayMetadata, tokenFiles, tokenImage } from "@cardano/tokenMetadata";
 import { getCollectionInfo } from "@cardano/wayup";
 import IpfsImage from "@components/IpfsImage";
 import TokenImagePlaceholder from "@components/TokenImagePlaceholder";

@@ -1,7 +1,7 @@
 "use client";
 
 import { getDreps } from "@cardano/dbsync";
-import { shortenId } from "@cardano/utils";
+import { shortenId } from "@cardano/format";
 import { ExternalLink, inputClass, secondaryButtonClass } from "@components/ui";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";

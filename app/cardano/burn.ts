@@ -4,7 +4,7 @@ import { IS_MAINNET, NETWORK } from "@cardano/network";
 import { applyPolicy, cip67LabelBytes, policyScript, policyTxOptions, referenceAddress, referenceKeyHash } from "@cardano/mint";
 import { hexToBytes, sendTransaction, walletChangeAddress, walletUtxos } from "@cardano/transaction";
 import { MintPolicy, WalletConnection } from "@cardano/types";
-import { cip67Label } from "@cardano/utils";
+import { cip67Label } from "@cardano/hex";
 import {
   AssetName,
   BigNum,

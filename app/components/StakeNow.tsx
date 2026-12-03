@@ -2,7 +2,7 @@
 
 import { POOL_ID, POOL_TICKER } from "@cardano/pool";
 import { delegateToPool } from "@cardano/transaction";
-import { formatAda } from "@cardano/utils";
+import { formatAda } from "@cardano/format";
 import { enableWallet, getSelectedWallet, SelectionMode } from "@cardano/wallet";
 import { ApplicationContext } from "@components/StateProvider";
 import { useStakeInfo, watchDelegation } from "@components/useStakeInfo";

@@ -1,5 +1,5 @@
 import { getPolicyCollection } from "@cardano/dbsync";
-import { toIpfsUrl } from "@cardano/utils";
+import { toIpfsUrl } from "@cardano/ipfs";
 import IpfsImage from "@components/IpfsImage";
 import { PageHeader } from "@components/ui";
 import { Suspense } from "react";

@@ -4,7 +4,7 @@ import { watchConfirmation } from "@cardano/confirmation";
 import { explorerTxUrl } from "@cardano/network";
 import { POOL_ID } from "@cardano/pool";
 import { delegateToPool, delegateVote, deregisterStake, VoteTarget, withdrawRewards } from "@cardano/transaction";
-import { formatAda } from "@cardano/utils";
+import { formatAda } from "@cardano/format";
 import { ExternalLink } from "@components/ui";
 import { watchDelegation } from "@components/useStakeInfo";
 import { ConnectedWallet, useWallet } from "@components/useWallet";

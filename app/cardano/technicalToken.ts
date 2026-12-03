@@ -1,5 +1,5 @@
 import { groupOfMarker } from "@cardano/dropScript";
-import { cip67Label } from "@cardano/utils";
+import { cip67Label } from "@cardano/hex";
 
 /**
  * Tokens that are there for a policy to work and are nothing to collect: they have no picture of their own, so the

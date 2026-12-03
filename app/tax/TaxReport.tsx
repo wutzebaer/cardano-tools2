@@ -2,7 +2,7 @@
 
 import { answered } from "@cardano/answer";
 import { NETWORK } from "@cardano/network";
-import { formatAda } from "@cardano/utils";
+import { formatAda } from "@cardano/format";
 import { Field, Notice, secondaryButtonClass, textareaClass } from "@components/ui";
 import { useHandle } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";

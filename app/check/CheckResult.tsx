@@ -1,6 +1,6 @@
 import { explorerPoolUrl, IS_MAINNET } from "@cardano/network";
 import { POOL_ID, POOL_TICKER } from "@cardano/pool";
-import { formatAda, formatNumber, shortenId } from "@cardano/utils";
+import { formatAda, formatNumber, shortenId } from "@cardano/format";
 import CopyButton from "@components/CopyButton";
 import TelegramStart from "@components/TelegramStart";
 import { ExternalLink, secondaryButtonClass } from "@components/ui";

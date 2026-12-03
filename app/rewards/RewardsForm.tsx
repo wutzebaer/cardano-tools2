@@ -7,7 +7,7 @@ import { currentEpoch, explorerTxUrl, IS_MAINNET } from "@cardano/network";
 import Link from "next/link";
 import { batchPositions, DistributionProgress, minLovelaceForOutput, sendRewards } from "@cardano/rewards";
 import { walletUtxos } from "@cardano/transaction";
-import { formatAda, formatNumber, shortenId } from "@cardano/utils";
+import { formatAda, formatNumber, shortenId } from "@cardano/format";
 import ConnectWallet from "@components/ConnectWallet";
 import TokenSelect from "@components/TokenSelect";
 import TxResult from "@components/TxResult";

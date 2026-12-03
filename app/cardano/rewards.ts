@@ -2,7 +2,7 @@ import { ONE_ADA, RewardPosition } from "@cardano/distribution";
 import { protocol } from "@cardano/protocol";
 import { buildTransaction, dataCost, hexToBytes, signAndSubmitTransaction, walletUtxos } from "@cardano/transaction";
 import { WalletConnection } from "@cardano/types";
-import { sleep } from "@cardano/utils";
+import { sleep } from "@cardano/async";
 import {
   Address,
   AssetName,

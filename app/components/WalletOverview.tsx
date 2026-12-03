@@ -2,7 +2,7 @@
 
 import { rewardAddressHashToBech32, WALLET_CHANGED } from "@cardano/transaction";
 import { WalletInfo } from "@cardano/types";
-import { formatAda } from "@cardano/utils";
+import { formatAda } from "@cardano/format";
 import { enableWallet, getSelectedWallet, SelectionMode } from "@cardano/wallet";
 import { ApplicationContext } from "@components/StateProvider";
 import { useHandle } from "@components/useHandles";

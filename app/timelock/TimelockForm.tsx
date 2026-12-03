@@ -22,7 +22,8 @@ import {
 } from "@cardano/timelock";
 import { DAY_SECONDS, MAX_LOCK_DAYS, unlockTimeError } from "@cardano/timelockScript";
 import { walletChangeAddress, walletUtxos } from "@cardano/transaction";
-import { assetNameFromHex, formatAda, shortenId } from "@cardano/utils";
+import { formatAda, shortenId } from "@cardano/format";
+import { assetNameFromHex } from "@cardano/hex";
 import ConnectWallet from "@components/ConnectWallet";
 import TokenSelect from "@components/TokenSelect";
 import TxResult from "@components/TxResult";

@@ -1,4 +1,4 @@
-import { formatAda } from "@cardano/utils";
+import { formatAda } from "@cardano/format";
 
 export interface CostRow {
   label: string;

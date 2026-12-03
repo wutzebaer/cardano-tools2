@@ -1,7 +1,7 @@
 import { answered } from "@cardano/answer";
 import { assetNameFor } from "@cardano/metadata";
 import { MintToken, TokenFile, TokenProperty } from "@cardano/types";
-import { toIpfsUrl } from "@cardano/utils";
+import { toIpfsUrl } from "@cardano/ipfs";
 import IpfsImage from "@components/IpfsImage";
 import { Field, inputClass, textareaClass } from "@components/ui";
 import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
