@@ -3,7 +3,7 @@
 # CARDANO_DBSYNC_API_URL and IPFS_API_URL are read by the server at runtime.
 # With TELEGRAM_BOT_TOKEN the server also runs the alert bot, which keeps its subscriptions in /data.
 
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -12,7 +12,7 @@ ARG NEXT_PUBLIC_CARDANO_NETWORK=mainnet
 ENV NEXT_PUBLIC_CARDANO_NETWORK=$NEXT_PUBLIC_CARDANO_NETWORK NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-FROM node:24-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build --chown=node:node /app/.next/standalone ./

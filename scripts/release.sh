@@ -16,7 +16,7 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
-docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/w -w /w node:24-alpine \
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/w -w /w node:26-alpine \
   npm version "$bump" --no-git-tag-version >/dev/null
 version=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' package.json)
 
