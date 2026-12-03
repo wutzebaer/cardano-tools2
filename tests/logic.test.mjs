@@ -5,7 +5,7 @@ process.env.TZ = "UTC";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BLOCK_CONFIRMATIONS, blockCaption, isBlockDue, battleLines, battleNote, battlesByEpoch, chanceOfAtLeast, duePoolPosts, epochStartNote, FUN_FACTS, funFact, planFunFact, shortAda, formatStake, initialPoolPostState, luck, planCaption, resultCaption, scheduledBlocks } from "../app/alerts/poolPosts.ts";
-import { alertMessage, alertsOf, listMessage, lockAlerts, locksOf, newAlerts, parseCommand, pendingLocksLine, watchSummary, welcomeMessage } from "../app/alerts/alertLogic.ts";
+import { alertMessage, alertsOf, listMessage, lockAlerts, locksOf, mayPreview, newAlerts, parseCommand, pendingLocksLine, watchSummary, welcomeMessage } from "../app/alerts/alertLogic.ts";
 import { groupFeed } from "../app/browse/groupTokens.ts";
 import { distribute, NotEnoughFundsError, ONE_ADA } from "../app/cardano/distribution.ts";
 import { drepKind, marginCostPerYear, pickAlternatives, poolFindings, suggestsAlternatives } from "../app/check/checkLogic.ts";
@@ -719,6 +719,14 @@ test("the bot takes a stake address from the link of the site, as a plain messag
   assert.deepEqual(parseCommand(`/start ${WATCHED}`), { kind: "subscribe", stakeAddress: WATCHED });
   assert.deepEqual(parseCommand(`  ${WATCHED}  `), { kind: "subscribe", stakeAddress: WATCHED });
   assert.deepEqual(parseCommand("/start"), { kind: "help" });
+  // a preview is for the one who made the pool's group, in the private chat: never in a group, never for anybody else
+  assert.equal(mayPreview("private", "creator"), true);
+  assert.equal(mayPreview("supergroup", "creator"), false);
+  assert.equal(mayPreview("group", "creator"), false);
+  assert.equal(mayPreview("private", "administrator"), false);
+  assert.equal(mayPreview("private", "member"), false);
+  assert.equal(mayPreview("private", undefined), false);
+  assert.equal(mayPreview(undefined, "creator"), false);
   assert.deepEqual(parseCommand("/start stake1tooshort"), { kind: "unknown" });
   assert.deepEqual(parseCommand("/LIST"), { kind: "list" });
   assert.deepEqual(parseCommand("/list@CardanoToolsBot"), { kind: "list" });

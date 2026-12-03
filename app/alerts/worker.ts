@@ -24,6 +24,7 @@ import {
   locksOf,
   MAX_SUBSCRIPTIONS_PER_CHAT,
   newAlerts,
+  mayPreview,
   parseCommand,
   pendingLocksLine,
   UtxoRow,
@@ -288,8 +289,20 @@ async function look(stakeAddress: string): Promise<{ state: AlertState; alerts: 
   return { state: check, alerts: [...alertsOf(check, findings), ...opened], locks };
 }
 
-async function handleMessage(chatId: number, text: string) {
-  const command = parseCommand(text);
+/** Whether the sender is the one the previews are for. Asks Telegram who made the pool's group; no answer means no. */
+async function isOperator(chatType: string | undefined, userId: number | undefined) {
+  if (!POOL_CHAT_ID || userId == null || chatType !== "private") return false;
+  const member = await telegram<{ status?: string }>("getChatMember", { chat_id: POOL_CHAT_ID, user_id: userId }).catch(() => null);
+  return mayPreview(chatType, member?.status);
+}
+
+async function handleMessage(chatId: number, text: string, chatType?: string, userId?: number) {
+  let command = parseCommand(text);
+  if (command.kind === "preview" && !(await isOperator(chatType, userId))) {
+    // in a group the bot stays silent, anybody else in private hears what an unknown command gets
+    if (chatType !== "private") return;
+    command = { kind: "unknown" };
+  }
   const mine = () => store.subscriptions.filter((subscription) => subscription.chatId === chatId);
 
   if (command.kind === "subscribe") {
@@ -347,7 +360,7 @@ async function handleMessage(chatId: number, text: string) {
 
 interface Update {
   update_id: number;
-  message?: { chat: { id: number }; text?: string };
+  message?: { chat: { id: number; type?: string }; from?: { id: number }; text?: string };
 }
 
 /** Long polling: one request waits for up to POLL_SECONDS, so there is exactly one open connection to Telegram. */
@@ -366,7 +379,7 @@ async function pollForever() {
         // the update counts as handled before it is answered: a message that keeps failing must not block the rest
         store.offset = update.update_id + 1;
         if (update.message?.text) {
-          await handleMessage(update.message.chat.id, update.message.text).catch((error) => log(`message not handled: ${error instanceof Error ? error.message : error}`));
+          await handleMessage(update.message.chat.id, update.message.text, update.message.chat.type, update.message.from?.id).catch((error) => log(`message not handled: ${error instanceof Error ? error.message : error}`));
         }
       }
       if (updates.length > 0) await saveStore();

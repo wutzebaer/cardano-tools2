@@ -19,9 +19,15 @@ export type Command =
   | { kind: "help" }
   /** Names the chat, which is how the group for the pool's posts gets configured */
   | { kind: "chatid" }
-  /** Sends the posts about the pool to the chat that asks, as they would look now */
+  /** Sends the posts about the pool as they would look now, to the operator in the private chat only: see `mayPreview` */
   | { kind: "preview" }
   | { kind: "unknown" };
+
+/**
+ * Whether a preview of the pool's posts may be sent: only to the one who made the pool's group, and only in the
+ * private chat with the bot. In a group everybody would read what is meant for the operator's eyes.
+ */
+export const mayPreview = (chatType: string | undefined, statusInPoolGroup: string | undefined) => chatType === "private" && statusInPoolGroup === "creator";
 
 /** A message to the bot: a command, or simply a stake address to watch. */
 export function parseCommand(text: string): Command {
