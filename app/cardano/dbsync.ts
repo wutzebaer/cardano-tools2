@@ -1,11 +1,12 @@
 "use server";
 
 import { Answer, answer, UserError } from "@cardano/answer";
+import { chainApiUrl, chainFetch } from "@cardano/chain";
 import { paths } from "@cardano/dbsync.schema";
+import { isAssetNameHex, isPolicyId, isPoolId, isStakeAddress } from "@cardano/validation";
 import createClient from "openapi-fetch";
 
-const baseUrl = process.env.CARDANO_DBSYNC_API_URL;
-const client = createClient<paths>({ baseUrl });
+const client = createClient<paths>({ baseUrl: chainApiUrl() });
 
 async function handleRequest<T>(request: Promise<{ data?: T; error?: unknown }>): Promise<T> {
   const response = await request;
@@ -29,8 +30,8 @@ export async function getStakeInfo(stakeAddress: string) {
  */
 export async function isStakeRegistered(stakeAddress: string): Promise<Answer<boolean>> {
   return answer(async () => {
-    if (!/^stake(_test)?1[0-9a-z]{50,60}$/.test(stakeAddress)) throw new UserError("Your wallet reports no stake address");
-    const response = await fetch(`${baseUrl}/${stakeAddress}/stakeCheck`, { cache: "no-store", signal: AbortSignal.timeout(15_000) }).catch(() => null);
+    if (!isStakeAddress(stakeAddress)) throw new UserError("Your wallet reports no stake address");
+    const response = await chainFetch(`/${stakeAddress}/stakeCheck`, { cache: "no-store", signal: AbortSignal.timeout(15_000) }).catch(() => null);
     if (!response?.ok) throw new UserError("The chain data could not be read, so it is not known whether your stake key is registered. Nothing was submitted. Please try again in a moment.");
     // the API answers an address the chain has never seen with an empty body
     const text = await response.text();
@@ -43,8 +44,8 @@ export async function isStakeRegistered(stakeAddress: string): Promise<Answer<bo
  * without an answer it is nobody's pool.
  */
 export async function getOwnedPools(stakeAddress: string): Promise<string[]> {
-  if (!/^stake(_test)?1[0-9a-z]{50,60}$/.test(stakeAddress)) return [];
-  const response = await fetch(`${baseUrl}/${stakeAddress}/ownedPools`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  if (!isStakeAddress(stakeAddress)) return [];
+  const response = await chainFetch(`/${stakeAddress}/ownedPools`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
   if (!response?.ok) return [];
   const pools = (await response.json().catch(() => null)) as unknown;
   return Array.isArray(pools) ? pools.filter((pool): pool is string => typeof pool === "string") : [];
@@ -52,8 +53,8 @@ export async function getOwnedPools(stakeAddress: string): Promise<string[]> {
 
 /** Stake addresses of the owners of a pool, whose ADA are its pledge. Empty when the API cannot tell. */
 export async function getPoolOwners(poolHash: string): Promise<string[]> {
-  if (!/^pool1[a-z0-9]{51}$/.test(poolHash)) return [];
-  const response = await fetch(`${baseUrl}/pool/${poolHash}/owners`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  if (!isPoolId(poolHash)) return [];
+  const response = await chainFetch(`/pool/${poolHash}/owners`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
   if (!response?.ok) return [];
   const owners = (await response.json().catch(() => null)) as unknown;
   return Array.isArray(owners) ? owners.filter((owner): owner is string => typeof owner === "string") : [];
@@ -135,8 +136,8 @@ interface TokenHolder {
  */
 export async function getTokenHolders(policyId: string, assetName: string): Promise<TokenHolder[]> {
   try {
-    if (!/^[0-9a-f]{56}$/.test(policyId) || !/^([0-9a-f]{2})+$/.test(assetName)) return [];
-    const response = await fetch(`${baseUrl}/token/${policyId}/${assetName}/holders`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(10_000) });
+    if (!isPolicyId(policyId) || !isAssetNameHex(assetName)) return [];
+    const response = await chainFetch(`/token/${policyId}/${assetName}/holders`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(10_000) });
     const holders = response.ok ? await response.json() : [];
     return Array.isArray(holders) ? holders.filter((holder) => typeof holder?.address === "string" && typeof holder?.quantity === "number") : [];
   } catch {
@@ -147,8 +148,8 @@ export async function getTokenHolders(policyId: string, assetName: string): Prom
 /** What the owner of a policy registered about its collection on chain (CIP-88), or null. Nobody checked any of it. */
 export async function getPolicyCollection(policyId: string): Promise<{ name: string; description?: string; image?: string } | null> {
   try {
-    if (!/^[0-9a-f]{56}$/.test(policyId)) return null;
-    const response = await fetch(`${baseUrl}/policy/${policyId}/collection`, { next: { revalidate: 60 } });
+    if (!isPolicyId(policyId)) return null;
+    const response = await chainFetch(`/policy/${policyId}/collection`, { next: { revalidate: 60 } });
     // the API answers with an empty body if there is none
     const collection = response.ok ? JSON.parse((await response.text()) || "null") : null;
     if (typeof collection?.name !== "string" || !collection.name.trim()) return null;

@@ -1,5 +1,7 @@
 import { getGovernance, getStakeCheck } from "@cardano/dbsync";
+import { ipfsApiUrl, ipfsCat } from "@cardano/ipfsApi";
 import { POOL_ID } from "@cardano/pool";
+import { isDrepId } from "@cardano/validation";
 import { drepKind, DrepKind } from "../check/checkLogic";
 import { resolveStakeAddress } from "../check/loadCheck";
 import { sortActions } from "./governanceLogic";
@@ -39,11 +41,11 @@ async function anchorTitle(url: string) {
   if (anchorTitles.has(url)) return anchorTitles.get(url)!;
   let found: { title?: string; summary?: string } | null = null;
   try {
-    const ipfsApi = process.env.IPFS_API_URL?.replace(/\/$/, "");
+    const ipfsApi = ipfsApiUrl();
     const cid = url.startsWith("ipfs://") ? url.slice("ipfs://".length) : null;
     let response: Response | null = null;
     if (cid && ipfsApi && /^[A-Za-z0-9]+$/.test(cid)) {
-      response = await fetch(`${ipfsApi}/api/v0/cat?arg=${cid}&length=${ANCHOR_BYTES}`, { method: "POST", signal: AbortSignal.timeout(ANCHOR_TIMEOUT_MS), cache: "no-store" });
+      response = await ipfsCat(ipfsApi, cid, ANCHOR_BYTES, ANCHOR_TIMEOUT_MS);
     } else if (url.startsWith("https://")) {
       response = await fetch(url, { signal: AbortSignal.timeout(ANCHOR_TIMEOUT_MS), cache: "no-store" });
     }
@@ -63,7 +65,7 @@ async function anchorTitle(url: string) {
 export async function loadGovernance(input?: string): Promise<GovernanceData | { error: string }> {
   let voter: GovernanceData["voter"] = { label: null, stakeAddress: null, drepOnly: false, vote: "none", drepId: null, drepName: null, poolHash: POOL_ID, poolTicker: null };
 
-  if (input && /^drep1[0-9a-z]{40,}$/.test(input.trim())) {
+  if (input && isDrepId(input.trim())) {
     const drepId = input.trim();
     voter = { label: drepId, stakeAddress: null, drepOnly: true, vote: "drep", drepId, drepName: null, poolHash: null, poolTicker: null };
   } else if (input) {
