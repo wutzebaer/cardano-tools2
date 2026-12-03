@@ -1,5 +1,6 @@
-import { groupOfMarker } from "@cardano/dropScript";
-import { cip67Label } from "@cardano/hex";
+// with their extension, so that the tests can load this module with plain Node
+import { groupOfMarker } from "./dropScript.ts";
+import { cip67Label } from "./hex.ts";
 
 /**
  * Tokens that are there for a policy to work and are nothing to collect: they have no picture of their own, so the
