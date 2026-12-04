@@ -22,7 +22,7 @@ export default function Page() {
           <p>The data comes from the same database as the rest of this site: when a note at the top of the page says the chain data is catching up or being rebuilt, the answers of this API are behind as well.</p>
           <div className="flex flex-wrap gap-2">
             <ExternalLink href="https://koios.rest/">About Koios</ExternalLink>
-            <ExternalLink href="/cardanoDbSyncApi/swagger-ui/index.html">The API of Cardano Tools itself</ExternalLink>
+            <ExternalLink href="https://api.cardano-tools.io/swagger-ui/index.html">The API of Cardano Tools itself</ExternalLink>
           </div>
         </div>
         <KoiosDocs />

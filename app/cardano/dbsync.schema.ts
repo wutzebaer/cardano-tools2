@@ -38,26 +38,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/{stakeAddress}/stakeInfo": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Deprecated, use stakeCheck: pool and stake of a stake address
-         * @deprecated
-         */
-        get: operations["getStakeInfo"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/{stakeAddress}/stakeCheck": {
         parameters: {
             query?: never;
@@ -801,16 +781,6 @@ export interface components {
             stakeAddress: string;
             handle: string;
         };
-        StakeInfo: {
-            /** Format: int64 */
-            stake: number;
-            poolHash: string;
-            tickerName: string;
-            /** Format: int64 */
-            totalStake: number;
-            /** Format: int64 */
-            poolRewards: number;
-        };
         PoolCheck: {
             poolHash: string;
             ticker?: string;
@@ -1244,29 +1214,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StakeHandle"][];
-                };
-            };
-        };
-    };
-    getStakeInfo: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @example stake1u9k8maputfwef7kjl6nvguupxcvllplpa967amss06fxwngzsj30w */
-                stakeAddress: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StakeInfo"];
                 };
             };
         };
