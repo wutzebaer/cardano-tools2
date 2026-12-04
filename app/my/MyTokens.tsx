@@ -5,10 +5,9 @@ import { formatLovelace, formatTokenAmount, LOVELACE_PER_ADA, shortenId } from "
 import { registrySubject } from "@cardano/tokenRegistry";
 import { Verified } from "@components/JpgStoreIcons";
 import TokenCard from "@components/TokenCard";
-import { inputClass, Notice } from "@components/ui";
+import { Field, Notice, textareaClass } from "@components/ui";
 import { useHandle } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
-import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -44,7 +43,8 @@ export default function MyTokens() {
   const [typed, setInput] = useState<string | null>(null);
   const walletHandle = useHandle(wallet?.stakeAddress);
   const stored = useSyncExternalStore(subscribeNothing, () => localStorage.getItem(ADDRESSES_KEY) ?? "", () => "");
-  const input = typed ?? (query || stored || walletHandle || wallet?.stakeAddress || "");
+  // one address per line in the field, however they were given
+  const input = typed ?? ((query || stored).split(/[\s,;]+/).filter(Boolean).join("\n") || walletHandle || wallet?.stakeAddress || "");
   const [result, setResult] = useState<{ query: string; data?: AddressTokens; error?: string } | null>(null);
   const currency = useSyncExternalStore(onCurrency, storedCurrency, (): Currency => "EUR");
 
@@ -105,35 +105,30 @@ export default function MyTokens() {
 
   return (
     <div className="flex flex-col gap-5 sm:gap-8">
-      <form onSubmit={search} className="flex gap-2">
-        <label className={`${inputClass} min-w-0 bg-base-200`}>
-          <MagnifyingGlassIcon className="size-4 shrink-0 text-base-content/45" />
-          <input className="min-w-0 grow text-sm" value={input} onChange={(e) => setInput(e.target.value)} placeholder={walletHandle || wallet?.stakeAddress || "stake1…, addr1… or $handle, several separated by spaces"} />
-        </label>
-        <button className="btn btn-primary shrink-0" type="submit">
-          Show
-        </button>
+      <form onSubmit={search} className="surface flex flex-col gap-4 p-5">
+        <Field label="Stake addresses, payment addresses or $handles, one per line" hint="An address with a stake key stands for its whole wallet. Several addresses are added up.">
+          <textarea className={`${textareaClass} font-mono text-xs`} rows={3} value={input} onChange={(e) => setInput(e.target.value)} placeholder={walletHandle || wallet?.stakeAddress || "stake1…"} />
+        </Field>
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="btn btn-primary btn-sm" type="submit" disabled={loading}>
+            {loading ? <span className="loading loading-spinner loading-xs" /> : null}
+            Show wallet
+          </button>
+          <select className="select select-sm w-24 border-line bg-base-300" value={currency} onChange={(e) => chooseCurrency(e.target.value as Currency)} aria-label="Currency">
+            <option>EUR</option>
+            <option>USD</option>
+          </select>
+        </div>
       </form>
 
       {!address ? <div className="surface px-6 py-16 text-center text-sm text-base-content/55">Connect a wallet or enter one or more addresses to see what they hold.</div> : null}
-      {loading ? (
-        <div className="flex justify-center py-8">
-          <span className="loading loading-spinner loading-md text-primary" />
-        </div>
-      ) : null}
       {current?.error ? <Notice tone="error">{current.error}</Notice> : null}
       {current?.data && groups.length === 0 ? <div className="surface px-6 py-16 text-center text-sm text-base-content/55">No tokens found.</div> : null}
 
       {worth && (worth.total > 0 || worth.lovelace != null) ? (
         <section className="surface flex flex-col gap-3 p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <div className="flex items-center gap-3">
-              <h2 className="text-sm font-medium text-base-content/60">Estimated value</h2>
-              <select className="select select-xs w-auto border-line bg-base-300" aria-label="Currency" value={currency} onChange={(e) => chooseCurrency(e.target.value as Currency)}>
-                <option value="EUR">€ EUR</option>
-                <option value="USD">$ USD</option>
-              </select>
-            </div>
+            <h2 className="text-sm font-medium text-base-content/60">Estimated value</h2>
             <p className="text-right">
               {rate ? <span className="mr-3 text-sm text-base-content/55 tabular-nums">{ada(worth.total)}</span> : null}
               <span className="text-brand text-2xl font-semibold tracking-tight tabular-nums">{money(worth.total)}</span>
