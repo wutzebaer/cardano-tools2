@@ -88,7 +88,7 @@ export default function RootLayout({
                     Browse
                   </NavLink>
                   <NavLink href="/my" icon={<WalletIcon className="size-5" />}>
-                    My tokens
+                    My wallet
                   </NavLink>
 
                   <p className="section-label mb-1 mt-4 px-3">For creators</p>

@@ -197,15 +197,27 @@ async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string;
                   pool.pm
                   <ArrowTopRightOnSquareIcon className="size-3.5 text-base-content/45" />
                 </Link>
-                <Link
-                  href={`https://www.wayup.io/collection/${collectionInfo.handle ?? tokenDetails.maPolicyId}`}
-                  target="_blank"
-                  className="btn btn-sm gap-2 border-line bg-base-200 hover:border-line-strong hover:bg-base-300"
-                >
-                  <Image src="/images/wayup.svg" alt="" width="16" height="16" />
-                  Wayup
-                  <ArrowTopRightOnSquareIcon className="size-3.5 text-base-content/45" />
-                </Link>
+                {tokenDetails.totalSupply > 1 ? (
+                  // a fungible token is traded on a DEX, a single one on the marketplace
+                  <Link
+                    href={`https://minswap.org/tokens/${tokenDetails.maPolicyId}${tokenDetails.maName}`}
+                    target="_blank"
+                    className="btn btn-sm gap-2 border-line bg-base-200 hover:border-line-strong hover:bg-base-300"
+                  >
+                    Minswap
+                    <ArrowTopRightOnSquareIcon className="size-3.5 text-base-content/45" />
+                  </Link>
+                ) : (
+                  <Link
+                    href={`https://www.wayup.io/collection/${collectionInfo.handle ?? tokenDetails.maPolicyId}`}
+                    target="_blank"
+                    className="btn btn-sm gap-2 border-line bg-base-200 hover:border-line-strong hover:bg-base-300"
+                  >
+                    <Image src="/images/wayup.svg" alt="" width="16" height="16" />
+                    Wayup
+                    <ArrowTopRightOnSquareIcon className="size-3.5 text-base-content/45" />
+                  </Link>
+                )}
               </>
             ) : (
               <Link href={explorerAssetUrl(tokenDetails.fingerprint)} target="_blank" className="btn btn-sm gap-2 border-line bg-base-200 hover:border-line-strong hover:bg-base-300">

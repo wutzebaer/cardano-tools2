@@ -19,7 +19,7 @@ export function NavigationTracker() {
 
 const className = "flex w-fit items-center gap-1.5 text-sm text-base-content/55 hover:text-base-content";
 
-/** Leads back to where the visitor came from, e.g. "My tokens", or to Browse when the page was opened directly. */
+/** Leads back to where the visitor came from, e.g. "My wallet", or to Browse when the page was opened directly. */
 export default function BackToBrowse({ closeOverlay }: { closeOverlay?: boolean }) {
   const router = useRouter();
   // decided once: the tracker counts this page too, right after it is shown

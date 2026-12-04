@@ -14,6 +14,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AddressTokens, loadAddressTokens } from "./loadTokens";
 
+/** The addresses of the last search, so a wallet of several addresses is typed once. */
+const ADDRESSES_KEY = "myAddresses";
+const subscribeNothing = () => () => {};
+
 type Currency = "EUR" | "USD";
 const CURRENCY_KEY = "currency";
 /** The currency values are shown in: kept in the browser, so it is chosen once. */
@@ -39,12 +43,13 @@ export default function MyTokens() {
   // null until something is typed: the field then holds the searched address or the connected wallet
   const [typed, setInput] = useState<string | null>(null);
   const walletHandle = useHandle(wallet?.stakeAddress);
-  const input = typed ?? (query || walletHandle || wallet?.stakeAddress || "");
+  const stored = useSyncExternalStore(subscribeNothing, () => localStorage.getItem(ADDRESSES_KEY) ?? "", () => "");
+  const input = typed ?? (query || stored || walletHandle || wallet?.stakeAddress || "");
   const [result, setResult] = useState<{ query: string; data?: AddressTokens; error?: string } | null>(null);
   const currency = useSyncExternalStore(onCurrency, storedCurrency, (): Currency => "EUR");
 
-  // without an explicit search the connected wallet is shown
-  const address = query || wallet?.stakeAddress || "";
+  // without an explicit search the addresses of the last one are shown, or the connected wallet
+  const address = query || stored || wallet?.stakeAddress || "";
 
   useEffect(() => {
     if (!address) return;
@@ -90,7 +95,11 @@ export default function MyTokens() {
 
   const search = (e: FormEvent) => {
     e.preventDefault();
-    const address = input.trim();
+    const address = input.trim().split(/[\s,;]+/).filter(Boolean).join(" ");
+    // an emptied field forgets the addresses and shows the connected wallet again
+    if (address) localStorage.setItem(ADDRESSES_KEY, address);
+    else localStorage.removeItem(ADDRESSES_KEY);
+    setInput(null);
     router.replace(address ? `${pathname}?address=${encodeURIComponent(address)}` : pathname, { scroll: false });
   };
 
@@ -99,14 +108,14 @@ export default function MyTokens() {
       <form onSubmit={search} className="flex gap-2">
         <label className={`${inputClass} min-w-0 bg-base-200`}>
           <MagnifyingGlassIcon className="size-4 shrink-0 text-base-content/45" />
-          <input className="min-w-0 grow text-sm" value={input} onChange={(e) => setInput(e.target.value)} placeholder={walletHandle || wallet?.stakeAddress || "stake1…, addr1… or $handle"} />
+          <input className="min-w-0 grow text-sm" value={input} onChange={(e) => setInput(e.target.value)} placeholder={walletHandle || wallet?.stakeAddress || "stake1…, addr1… or $handle, several separated by spaces"} />
         </label>
         <button className="btn btn-primary shrink-0" type="submit">
           Show
         </button>
       </form>
 
-      {!address ? <div className="surface px-6 py-16 text-center text-sm text-base-content/55">Connect a wallet or enter an address to see its tokens.</div> : null}
+      {!address ? <div className="surface px-6 py-16 text-center text-sm text-base-content/55">Connect a wallet or enter one or more addresses to see what they hold.</div> : null}
       {loading ? (
         <div className="flex justify-center py-8">
           <span className="loading loading-spinner loading-md text-primary" />
@@ -144,7 +153,8 @@ export default function MyTokens() {
           </dl>
           <p className="text-xs text-base-content/45">
             Tokens at their price on Minswap, NFTs at the average of the last 10 sales of their collection on Wayup: a single NFT can be worth more or less.
-            {worth.lovelace == null ? " The ADA of an address without a stake key are not counted." : " ADA include the rewards."}
+            {worth.lovelace == null ? "" : " ADA include the rewards."}
+            {worth.lovelaceIncomplete ? " The ADA of an address without a stake key are not counted." : ""}
             {worth.unvalued > 0 ? ` ${worth.unvalued} ${worth.unvalued === 1 ? "token has no price and counts" : "tokens have no price and count"} as nothing.` : ""}
           </p>
         </section>

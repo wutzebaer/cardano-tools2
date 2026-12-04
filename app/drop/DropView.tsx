@@ -226,7 +226,7 @@ export default function DropView({ policyId }: { policyId: string }) {
                   </button>
                 ) : null}
                 <Link className={secondaryButtonClass} href="/my">
-                  My tokens
+                  My wallet
                 </Link>
                 <ExternalLink href={explorerTxUrl(result.txHash)}>Transaction</ExternalLink>
               </div>
