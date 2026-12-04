@@ -19,11 +19,12 @@ function Code({ children }: { children: ReactNode }) {
   return <code className="break-all font-mono text-[13px] text-base-content/80">{children}</code>;
 }
 
-function Command({ children }: { children: string }) {
+/** A line to copy; `copy` where less than the shown line is wanted, the address without its method. */
+function Command({ children, copy = children }: { children: string; copy?: string }) {
   return (
     <div className="flex items-start gap-2">
       <pre className="min-w-0 grow overflow-x-auto rounded-field border border-line bg-base-300 px-3 py-2 font-mono text-[13px] text-base-content/80">{children}</pre>
-      <CopyButton text={children}>Copy</CopyButton>
+      <CopyButton text={copy}>Copy</CopyButton>
     </div>
   );
 }
@@ -32,7 +33,7 @@ const ANSWERS: [string, string][] = [
   ["202", "The node took the transaction. The answer is its transaction ID as a JSON string. It is on chain once a block contains it."],
   ["400", "The node refused the transaction. The answer is its error message as JSON: an input that is spent already, a fee that is too low, a missing signature."],
   ["415", "The Content-Type header is missing or not application/cbor."],
-  ["429", "Too many requests from your IP address."],
+  ["429", "Too many transactions from your IP address, see the limits below."],
 ];
 
 export default function Page() {
@@ -49,13 +50,13 @@ export default function Page() {
           <h2 className="text-base font-semibold text-base-content">Endpoints</h2>
           <div className="flex flex-col gap-1">
             <p>The path of the cardano-submit-api, the one wallets expect:</p>
-            <Command>{`POST ${SUBMIT_URL}`}</Command>
+            <Command copy={SUBMIT_URL}>{`POST ${SUBMIT_URL}`}</Command>
           </div>
           <div className="flex flex-col gap-1">
             <p>
               The same service at the address of the <Link href="/koios" className="text-primary hover:underline">Koios API</Link>:
             </p>
-            <Command>{`POST ${KOIOS_URL}`}</Command>
+            <Command copy={KOIOS_URL}>{`POST ${KOIOS_URL}`}</Command>
           </div>
         </section>
 
@@ -83,7 +84,7 @@ export default function Page() {
           </dl>
         </section>
 
-        <p>Per IP address up to 100 requests per 10 seconds and 50,000 per day are answered. The service is for mainnet only.</p>
+        <p>Per IP address up to 10 transactions per minute and 1,000 per day are taken, at both addresses. The service is for mainnet only.</p>
       </div>
     </>
   );
