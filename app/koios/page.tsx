@@ -16,7 +16,7 @@ export default function Page() {
         <div className="flex flex-col gap-3 text-sm text-base-content/65">
           <p>
             Koios is a query layer many Cardano apps and wallets read chain data from. This instance is run by the stake pool [{POOL_TICKER}] on its own cardano-db-sync, at{" "}
-            <code className="break-all font-mono text-[13px] text-base-content/80">https://cardano-tools.io/koios/api/v1</code>. Open an endpoint below and press Execute to try it; up to 500 requests per 10 seconds
+            <code className="break-all font-mono text-[13px] text-base-content/80">https://koios.cardano-tools.io/api/v1</code>. Open an endpoint below and press Execute to try it; up to 500 requests per 10 seconds
             are answered per IP address.
           </p>
           <p>The data comes from the same database as the rest of this site: when a note at the top of the page says the chain data is catching up or being rebuilt, the answers of this API are behind as well.</p>

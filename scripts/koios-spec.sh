@@ -13,7 +13,7 @@ trap 'rm -f "$tmp"' EXIT
 curl -fsSL "https://raw.githubusercontent.com/cardano-community/koios-artifacts/$VERSION/specs/results/koiosapi-mainnet.yaml" -o "$tmp"
 echo "$SHA256  $tmp" | sha256sum -c - >/dev/null
 awk '
-  /^servers:/ { print; print "  - url: /koios/api/v1"; print "    description: cardano-tools.io (Mainnet)"; skip=1; next }
+  /^servers:/ { print; print "  - url: https://koios.cardano-tools.io/api/v1"; print "    description: cardano-tools.io (Mainnet)"; skip=1; next }
   skip && /^[^ ]/ { skip=0 }
   skip { next }
   # this instance runs neither Ogmios nor a submit API: their endpoints would only answer with an error
@@ -28,8 +28,8 @@ awk '
     noted=1; next
   }
   { print }
-' "$tmp" | sed 's#https://api\.koios\.rest/api/v1#https://cardano-tools.io/koios/api/v1#g' > "$out"
-grep -q '^  - url: /koios/api/v1$' "$out"
+' "$tmp" | sed 's#https://api\.koios\.rest/api/v1#https://koios.cardano-tools.io/api/v1#g' > "$out"
+grep -q '^  - url: https://koios.cardano-tools.io/api/v1$' "$out"
 grep -q 'Koios instance of' "$out"
 ! grep -q 'api\.koios\.rest/api/v1' "$out"
 ! grep -q -e '^  /ogmios:' -e '^  /submittx:' -e '^  - name: Ogmios$' "$out"
