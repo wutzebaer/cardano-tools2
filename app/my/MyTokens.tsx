@@ -1,7 +1,7 @@
 "use client";
 
 import { answered } from "@cardano/answer";
-import { formatTokenAmount, shortenId } from "@cardano/format";
+import { formatLovelace, formatTokenAmount, LOVELACE_PER_ADA, shortenId } from "@cardano/format";
 import { registrySubject } from "@cardano/tokenRegistry";
 import { Verified } from "@components/JpgStoreIcons";
 import TokenCard from "@components/TokenCard";
@@ -32,7 +32,7 @@ export default function MyTokens() {
   useEffect(() => {
     if (!address) return;
     let cancelled = false;
-    answered(loadAddressTokens(address))
+    answered(loadAddressTokens(address, true))
       .then((data) => ({ query: address, data }))
       .catch((error) => ({ query: address, error: error instanceof Error ? error.message : String(error) }))
       .then((loaded) => {
@@ -53,6 +53,22 @@ export default function MyTokens() {
     }
     return [...byPolicy];
   }, [current]);
+
+  // what the wallet is worth: its ADA, the tokens with a price and the NFTs at the floor of their collection
+  const worth = useMemo(() => {
+    const found = current?.data?.worth;
+    if (!found) return null;
+    const tokens = current?.data?.tokens ?? [];
+    const sum = (kind: "price" | "floor") => tokens.reduce((total, token) => total + (found.values[token.maFingerprint]?.kind === kind ? found.values[token.maFingerprint].ada : 0), 0);
+    const ada = (found.lovelace ?? 0) / LOVELACE_PER_ADA;
+    const priced = sum("price");
+    const floors = sum("floor");
+    const unvalued = tokens.filter((token) => !found.values[token.maFingerprint]).length;
+    return { ...found, ada, priced, floors, total: ada + priced + floors, unvalued };
+  }, [current]);
+  const ada = (value: number) => formatLovelace(value * LOVELACE_PER_ADA, { maxDigits: value < 100 ? 2 : 0 });
+  const fiat = (value: number, price: number | undefined, currency: string) =>
+    price ? (value * price).toLocaleString("en-US", { style: "currency", currency, maximumFractionDigits: value * price < 100 ? 2 : 0 }) : null;
 
   const search = (e: FormEvent) => {
     e.preventDefault();
@@ -81,6 +97,35 @@ export default function MyTokens() {
       {current?.error ? <Notice tone="error">{current.error}</Notice> : null}
       {current?.data && groups.length === 0 ? <div className="surface px-6 py-16 text-center text-sm text-base-content/55">No tokens found.</div> : null}
 
+      {worth && (worth.total > 0 || worth.lovelace != null) ? (
+        <section className="surface flex flex-col gap-3 p-4 sm:p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 className="text-sm font-medium text-base-content/60">Estimated value</h2>
+            <p className="text-right">
+              <span className="text-brand text-2xl font-semibold tracking-tight tabular-nums">{ada(worth.total)}</span>
+              <span className="ml-3 text-sm text-base-content/55 tabular-nums">{[fiat(worth.total, worth.adaPrice.usd, "USD"), fiat(worth.total, worth.adaPrice.eur, "EUR")].filter(Boolean).join(" · ")}</span>
+            </p>
+          </div>
+          <dl className="grid grid-cols-3 gap-3 text-sm">
+            {[
+              ["ADA", worth.lovelace == null ? "unknown" : ada(worth.ada)],
+              ["Tokens", ada(worth.priced)],
+              ["NFTs at floor", ada(worth.floors)],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-xs text-base-content/45">{label}</dt>
+                <dd className="font-medium tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-xs text-base-content/45">
+            Tokens at their price on Minswap, NFTs at the floor price of their collection on Wayup: a single NFT can be worth more or less.
+            {worth.lovelace == null ? " The ADA of an address without a stake key are not counted." : " ADA include the rewards."}
+            {worth.unvalued > 0 ? ` ${worth.unvalued} ${worth.unvalued === 1 ? "token has" : "tokens have"} no price and count as nothing.` : ""}
+          </p>
+        </section>
+      ) : null}
+
       {groups.map(([policyId, tokens]) => {
         const collection = current?.data?.collections[policyId];
         return (
@@ -95,7 +140,19 @@ export default function MyTokens() {
                 // a registered token is held in its own unit: 37,362.44 NIGHT and not 37 billion tokens
                 const registered = current?.data?.registry[registrySubject(token)];
                 const amount = token.quantity === 1 && !registered?.decimals ? "1 token" : `${formatTokenAmount(token.quantity, registered?.decimals ?? 0)} ${registered?.ticker ?? "tokens"}`;
-                return <TokenCard key={token.maFingerprint} item={token} collection={collection} registry={registered} footer={amount} />;
+                const value = worth?.values[token.maFingerprint];
+                const footer = value ? (
+                  <>
+                    {amount}
+                    <span className="ml-2 text-base-content/70" title={value.kind === "floor" ? "The floor price of the collection on Wayup" : "At the price on Minswap"}>
+                      {value.kind === "floor" ? "floor " : ""}
+                      {ada(value.ada)}
+                    </span>
+                  </>
+                ) : (
+                  amount
+                );
+                return <TokenCard key={token.maFingerprint} item={token} collection={collection} registry={registered} footer={footer} />;
               })}
             </div>
           </section>

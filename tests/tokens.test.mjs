@@ -14,6 +14,7 @@ import { assetNameFromHex, cip67Label } from "../app/cardano/hex.ts";
 import { toIpfsUrl } from "../app/cardano/ipfs.ts";
 import { metadataDecimals, parseMetadata, toDisplayMetadata, tokenFiles, tokenImage } from "../app/cardano/tokenMetadata.ts";
 import { parseRegistryEntries, parseRegistryEntry } from "../app/cardano/tokenRegistry.ts";
+import { estimateValues, parseCollectionFloor, parseTokenPrice } from "../app/cardano/tokenValue.ts";
 
 const token = (patch = {}) => ({
   id: "1",
@@ -220,4 +221,33 @@ test("a query of the token registry gives the entries by token, without the unkn
   assert.deepEqual(parseRegistryEntries(answer), { aa: { name: "NIGHT", ticker: "NIGHT", decimals: 6 } });
   assert.deepEqual(parseRegistryEntries(null), {});
   assert.deepEqual(parseRegistryEntries({ subjects: "x" }), {});
+});
+
+test("a token has a price where it is really traded", () => {
+  const metrics = { asset: { metadata: { decimals: 6 } }, price: 0.359, liquidity: 13594737 };
+  assert.deepEqual(parseTokenPrice(metrics), { ada: 0.359, decimals: 6 });
+  assert.equal(parseTokenPrice({ ...metrics, liquidity: 12 }), null);
+  assert.equal(parseTokenPrice({ ...metrics, price: 0 }), null);
+  assert.equal(parseTokenPrice(null), null);
+});
+
+test("a collection has a floor price where something of it is listed", () => {
+  assert.equal(parseCollectionFloor([{ result: { data: { listings: 4, price: 513 } } }]), 513);
+  assert.equal(parseCollectionFloor([{ result: { data: { listings: 0, price: 513 } } }]), null);
+  assert.equal(parseCollectionFloor([{ error: {} }]), null);
+});
+
+test("tokens are valued at their price, single tokens at the floor of their policy", () => {
+  const tokens = [
+    { maPolicyId: "aa", maName: "01", maFingerprint: "night", quantity: 37_362_442_780 },
+    { maPolicyId: "bb", maName: "02", maFingerprint: "nft", quantity: 1 },
+    { maPolicyId: "cc", maName: "03", maFingerprint: "registered", quantity: 500 },
+    { maPolicyId: "dd", maName: "04", maFingerprint: "unknown", quantity: 7 },
+  ];
+  const values = estimateValues(tokens, { aa01: { ada: 0.5, decimals: 6 }, cc03: { ada: 2 } }, { bb: 513, dd: 9 }, { cc03: 2 });
+  assert.deepEqual(values, {
+    night: { ada: 18_681.22139, kind: "price" },
+    nft: { ada: 513, kind: "floor" },
+    registered: { ada: 10, kind: "price" },
+  });
 });
