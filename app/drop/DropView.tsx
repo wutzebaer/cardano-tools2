@@ -1,11 +1,12 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { watchConfirmation } from "@cardano/confirmation";
 import { buyToken, closeGroups, DropState, dropTokensFromFile, loadDrop, loadDropTokens, tokenStatus } from "@cardano/drop";
 import { DropToken } from "@cardano/dropScript";
 import { explorerPolicyUrl, explorerTxUrl } from "@cardano/network";
 import { errorToMessage } from "@cardano/errors";
-import { formatAda, shortenId } from "@cardano/format";
+import { formatAda, formatLocale, shortenId } from "@cardano/format";
 import { toIpfsUrl } from "@cardano/ipfs";
 import CopyButton from "@components/CopyButton";
 import IpfsImage from "@components/IpfsImage";
@@ -32,6 +33,7 @@ function imageOf(token: DropToken) {
 }
 
 export default function DropView({ policyId }: { policyId: string }) {
+  useBrowserFormat();
   const { wallet, connect, connecting } = useWallet();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [reload, setReload] = useState(0);
@@ -245,12 +247,12 @@ export default function DropView({ policyId }: { policyId: string }) {
           <div>
             <p className="section-label">Available</p>
             <p className="text-xl font-semibold tabular-nums">
-              {available.toLocaleString("en")} <span className="text-sm font-normal text-base-content/55">of {config.total.toLocaleString("en")}</span>
+              {available.toLocaleString(formatLocale())} <span className="text-sm font-normal text-base-content/55">of {config.total.toLocaleString(formatLocale())}</span>
             </p>
           </div>
           <div>
             <p className="section-label">Sold</p>
-            <p className="text-xl font-semibold tabular-nums">{sold.toLocaleString("en")}</p>
+            <p className="text-xl font-semibold tabular-nums">{sold.toLocaleString(formatLocale())}</p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <span className="font-mono text-xs text-base-content/55">{shortenId(policyId, 8)}</span>
@@ -290,7 +292,7 @@ export default function DropView({ policyId }: { policyId: string }) {
           <input type="checkbox" className="checkbox checkbox-sm" checked={onlyAvailable} onChange={(event) => (setOnlyAvailable(event.target.checked), setShown(PAGE))} />
           Only available
         </label>
-        <span className="text-xs text-base-content/45 sm:ml-auto">{matching.length.toLocaleString("en")} tokens</span>
+        <span className="text-xs text-base-content/45 sm:ml-auto">{matching.length.toLocaleString(formatLocale())} tokens</span>
       </div>
 
       <div ref={grid} className="grid scroll-mt-6 grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { assetsInUtxos, lovelaceInUtxos } from "@cardano/assets";
 import { getStakeCheck } from "@cardano/dbsync";
 import { moveEverything, MoveProgress } from "@cardano/moveWallet";
@@ -30,6 +31,7 @@ function parseAddress(bech32: string) {
 const stakeKeyOf = (address: Address) => BaseAddress.from_address(address)?.stake_cred().to_keyhash()?.to_hex();
 
 function Move({ wallet }: { wallet: ConnectedWallet }) {
+  useBrowserFormat();
   const [target, setTarget] = useState("");
   const [loaded, setLoaded] = useState<{ wallet: ConnectedWallet; utxos: TransactionUnspentOutput[]; staking: Staking | null } | null>(null);
   const [reload, setReload] = useState(0);

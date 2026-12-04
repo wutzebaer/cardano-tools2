@@ -1,8 +1,9 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { answered } from "@cardano/answer";
 import { NETWORK } from "@cardano/network";
-import { formatAda } from "@cardano/format";
+import { formatAda, formatLocale } from "@cardano/format";
 import { Field, Notice, secondaryButtonClass, textareaClass } from "@components/ui";
 import { useHandle } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
@@ -19,6 +20,7 @@ const formatDay = (isoTime: string) => new Date(isoTime).toLocaleDateString(unde
 const formatMonth = (month: string) => new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
 export default function TaxReport() {
+  useBrowserFormat();
   const { wallet } = useWallet();
   // null until something is typed: the field then holds the connected wallet
   const [typed, setInput] = useState<string | null>(null);
@@ -201,7 +203,7 @@ export default function TaxReport() {
                     <td className="text-right tabular-nums">{entry.payoutEpoch}</td>
                     <td className="text-right tabular-nums">{entry.earnedEpoch}</td>
                     <td className="whitespace-nowrap text-right tabular-nums">{formatAda(entry.lovelace)}</td>
-                    <td className="text-right tabular-nums text-base-content/65">{entry.price?.toFixed(4)}</td>
+                    <td className="text-right tabular-nums text-base-content/65">{entry.price?.toLocaleString(formatLocale(), { minimumFractionDigits: 4, maximumFractionDigits: 4 })}</td>
                     <td className="whitespace-nowrap text-right tabular-nums">{formatFiat(entry.fiat, currency)}</td>
                   </tr>
                 ))}

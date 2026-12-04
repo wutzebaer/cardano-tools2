@@ -1,12 +1,13 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { SellAsDrop } from "@/app/drop/CreateDrop";
 import DropTokenEditor from "@/app/drop/DropTokenEditor";
 import { DropToken } from "@cardano/dropScript";
 import { assetNameFor } from "@cardano/metadata";
 import { MintCosts, mintCosts, mintedAssetNameHex, MintFormat, MintProgress, mintTokens, PartialMintError } from "@cardano/mint";
 import CostTable, { shown } from "@components/CostTable";
-import { formatAda } from "@cardano/format";
+import { formatAda, formatLocale } from "@cardano/format";
 import { explorerPolicyUrl, IS_MAINNET } from "@cardano/network";
 import { MintPolicy, MintToken } from "@cardano/types";
 import ConnectWallet from "@components/ConnectWallet";
@@ -54,6 +55,7 @@ function newFungible(name: string): MintToken {
 }
 
 function Minted({ result, onReset }: { result: MintResult; onReset: () => void }) {
+  useBrowserFormat();
   return (
     <TxResult title={result.stopped ? "Mint stopped on the way" : "Mint submitted"} txHashes={result.txHashes} onReset={onReset} resetLabel="Mint more">
       {result.stopped ? (
@@ -73,7 +75,7 @@ function Minted({ result, onReset }: { result: MintResult; onReset: () => void }
             </ExternalLink>
           </li>
         ))}
-        {result.tokens.length > LISTED_TOKENS ? <li className="text-base-content/55">and {(result.tokens.length - LISTED_TOKENS).toLocaleString("en")} more</li> : null}
+        {result.tokens.length > LISTED_TOKENS ? <li className="text-base-content/55">and {(result.tokens.length - LISTED_TOKENS).toLocaleString(formatLocale())} more</li> : null}
       </ul>
     </TxResult>
   );
@@ -118,6 +120,7 @@ const FORMATS: { format: MintFormat; title: string; pros: string[]; cons: string
  * reference output however much of it there is, so CIP-68 costs it next to nothing and is what wallets read.
  */
 function MintButton({ wallet, selection, tokens, summary, disabled, royaltyStatus = "settled", formats, step, onMinted }: { wallet: ConnectedWallet; selection: Policies; tokens: MintToken[] | null; summary: string; disabled?: boolean; royaltyStatus?: RoyaltyStatus; formats?: boolean; step?: number; onMinted: (result: MintResult) => void }) {
+  useBrowserFormat();
   const policy = selection.selected;
   const [minting, setMinting] = useState(false);
   const [progress, setProgress] = useState<MintProgress | null>(null);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { getDreps } from "@cardano/dbsync";
 import { formatLovelace, shortenId } from "@cardano/format";
 import { ExternalLink, inputClass, secondaryButtonClass } from "@components/ui";
@@ -51,6 +52,7 @@ function Dot({ className }: { className: string }) {
  * The chosen one is shown below with its goals and how it voted lately.
  */
 export default function DrepPicker({ value, onChange, knownName }: { value: string; onChange: (drepId: string) => void; knownName?: string | null }) {
+  useBrowserFormat();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [dreps, setDreps] = useState<Drep[] | null>(null);

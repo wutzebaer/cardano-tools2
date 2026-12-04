@@ -1,3 +1,6 @@
+"use client";
+
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { epochStartUnix } from "@cardano/network";
 import { POOL_ID, POOL_TICKER } from "@cardano/pool";
 import { formatAda, shortenId } from "@cardano/format";
@@ -6,7 +9,7 @@ import { ExternalLink } from "@components/ui";
 import Link from "next/link";
 import { ReactNode } from "react";
 import { ActionState, actionStatus, actionTitle, poolsVoteOn, typeLabel, typeText, voteOfAddress, voteOfPool } from "./governanceLogic";
-import { GovAction, GovernanceData } from "./loadGovernance";
+import type { GovAction, GovernanceData } from "./loadGovernance";
 
 const STATE_STYLE: Record<ActionState, string> = {
   open: "border-primary/50 text-primary",
@@ -68,6 +71,7 @@ function VoteLine({ who, vote, text, children }: { who: ReactNode; vote?: string
 }
 
 function Action({ action, data }: { action: GovAction; data: GovernanceData }) {
+  useBrowserFormat();
   const { voter, currentEpoch } = data;
   const status = actionStatus(action, currentEpoch);
   const summary = action.summary?.trim();
@@ -131,6 +135,7 @@ function Action({ action, data }: { action: GovAction; data: GovernanceData }) {
 }
 
 export default function GovernanceView({ data }: { data: GovernanceData }) {
+  useBrowserFormat();
   const { voter, actions, currentEpoch } = data;
   const open = actions.filter((action) => actionStatus(action, currentEpoch).state === "open");
   const closed = actions.filter((action) => actionStatus(action, currentEpoch).state !== "open");

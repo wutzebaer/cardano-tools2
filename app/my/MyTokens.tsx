@@ -1,7 +1,8 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { answered } from "@cardano/answer";
-import { formatLovelace, formatTokenAmount, LOVELACE_PER_ADA, shortenId } from "@cardano/format";
+import { formatLovelace, formatMoney, formatTokenAmount, LOVELACE_PER_ADA, shortenId } from "@cardano/format";
 import { registrySubject } from "@cardano/tokenRegistry";
 import { Verified } from "@components/JpgStoreIcons";
 import TokenCard from "@components/TokenCard";
@@ -34,6 +35,7 @@ const chooseCurrency = (currency: Currency) => {
 };
 
 export default function MyTokens() {
+  useBrowserFormat();
   const { wallet } = useWallet();
   const router = useRouter();
   const pathname = usePathname();
@@ -98,7 +100,7 @@ export default function MyTokens() {
     : [];
   // values in the chosen currency; in ADA while its price is not known
   const rate = currency === "USD" ? worth?.adaPrice.usd : worth?.adaPrice.eur;
-  const money = (value: number) => (rate ? (value * rate).toLocaleString("en-US", { style: "currency", currency, maximumFractionDigits: value * rate < 100 ? 2 : 0 }) : ada(value));
+  const money = (value: number) => (rate ? formatMoney(value * rate, currency) : ada(value));
 
   const search = (e: FormEvent) => {
     e.preventDefault();

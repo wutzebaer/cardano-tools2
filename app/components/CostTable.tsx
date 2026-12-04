@@ -1,3 +1,4 @@
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { formatAda } from "@cardano/format";
 
 export interface CostRow {
@@ -17,6 +18,7 @@ export const shown = (lovelace: number) => Math.round(lovelace / 10_000) * 10_00
 
 /** What something costs, row by row, so that the sum the wallet shows is no surprise. */
 export default function CostTable({ title, rows }: { title?: string; rows: CostRow[] }) {
+  useBrowserFormat();
   return (
     <div className="w-full max-w-md text-sm">
       {title ? <p className="section-label mb-1">{title}</p> : null}

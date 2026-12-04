@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { watchConfirmation } from "@cardano/confirmation";
 import { explorerTxUrl } from "@cardano/network";
 import { POOL_ID } from "@cardano/pool";
@@ -190,6 +191,7 @@ export function VoteDelegation({
 }
 
 export function WithdrawRewards({ stakeAddress, lovelace }: { stakeAddress: string; lovelace: number }) {
+  useBrowserFormat();
   return (
     <OwnerAction stakeAddress={stakeAddress} done="Withdrawal">
       {(run, busy) => (
@@ -204,6 +206,7 @@ export function WithdrawRewards({ stakeAddress, lovelace }: { stakeAddress: stri
 
 /** Ends staking for good: takes the rewards out and deregisters the stake key, which pays its deposit back. */
 export function StopStaking({ stakeAddress, rewards, voteDelegated }: { stakeAddress: string; rewards: number; voteDelegated: boolean }) {
+  useBrowserFormat();
   // the chain deregisters no key with rewards left, and pays rewards out only to a key that has delegated its vote
   if (rewards > 0 && !voteDelegated) {
     return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { answered } from "@cardano/answer";
 import { explorerTxUrl } from "@cardano/network";
 import { formatAda, formatLocalTime, shortenId } from "@cardano/format";
@@ -30,6 +31,7 @@ const OPERATION_LABELS: Record<string, string> = {
 };
 
 export default function WalletStatement() {
+  useBrowserFormat();
   const { wallet } = useWallet();
   // addresses of the last statement are remembered; null means the user has not typed yet
   const [typed, setInput] = useState<string | null>(null);

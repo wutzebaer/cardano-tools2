@@ -2,10 +2,25 @@
 
 export const LOVELACE_PER_ADA = 1_000_000;
 
-const COMPACT = Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+/**
+ * The language numbers and amounts are written in. English wherever the reader's language is not known: on the
+ * server, in the tests, and in the browser while it takes over what the server rendered. A component that shows
+ * numbers calls useBrowserFormat, which sets the browser's own language from then on (undefined stands for it).
+ */
+let locale: string | undefined = "en-US";
+
+export function setFormatLocale(next: string | undefined) {
+  locale = next;
+}
+
+/** For what is formatted in place with toLocaleString or Intl. */
+export const formatLocale = () => locale;
+
+/** What stands between the whole and the fraction of a number: a point or a comma. */
+export const decimalSeparator = () => Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === "decimal")?.value ?? ".";
 
 /** A number in few characters: 999, 574.2K, 1.2M */
-export const formatCompact = (value: number) => COMPACT.format(value);
+export const formatCompact = (value: number) => Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
 
 export interface AdaFormat {
   /** Fewest and most decimals, none to two if not given */
@@ -25,8 +40,8 @@ export function formatLovelace(lovelace: number, { minDigits = 0, maxDigits = 2,
   const number = compact
     ? formatCompact(ada)
     : whole
-      ? Math.round(ada).toLocaleString("en-US")
-      : ada.toLocaleString("en-US", { minimumFractionDigits: minDigits, maximumFractionDigits: maxDigits });
+      ? Math.round(ada).toLocaleString(locale)
+      : ada.toLocaleString(locale, { minimumFractionDigits: minDigits, maximumFractionDigits: maxDigits });
   return `${number}${unit}`;
 }
 
@@ -45,7 +60,7 @@ export function adaToLovelace(ada: string) {
 export const formatLocalTime = (time: Date | string) => new Date(time).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 export function formatNumber(value?: number) {
-  const numberFormat = Intl.NumberFormat("en-US", {
+  const numberFormat = Intl.NumberFormat(locale, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   });
@@ -64,8 +79,13 @@ export function formatTokenAmount(value?: number, decimals = 0) {
     return "";
   }
   const amount = decimals > 0 ? value / 10 ** decimals : value;
-  return Intl.NumberFormat("en-US", {
+  return Intl.NumberFormat(locale, {
     minimumFractionDigits: 0,
     maximumFractionDigits: decimals,
   }).format(amount);
+}
+
+/** An amount of money in its currency, in whole units from a hundred on unless `exact` asks for the cents. */
+export function formatMoney(value: number, currency: string, exact = false) {
+  return Intl.NumberFormat(locale, { style: "currency", currency, ...(exact || Math.abs(value) < 100 ? {} : { maximumFractionDigits: 0 }) }).format(value);
 }

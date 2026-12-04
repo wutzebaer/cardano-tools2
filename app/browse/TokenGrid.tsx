@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { loadFeedPage, loadSearchPage, TokenPage } from "./loadTokens";
 import CollectionCard from "./CollectionCard";
 import { FeedEntry, groupFeed } from "./groupTokens";
@@ -12,6 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 const mintedBadge = (minted: number, registry?: RegistryListEntry) => `${formatCompact(minted / 10 ** (registry?.decimals ?? 0))} ${registry?.ticker ?? "tokens"}`;
 
 export default function TokenGrid({ query, initial }: { query?: string; initial: TokenPage }) {
+  useBrowserFormat();
   const [tokens, setTokens] = useState(initial.tokens);
   const [collections, setCollections] = useState(initial.collections);
   const [registry, setRegistry] = useState(initial.registry);

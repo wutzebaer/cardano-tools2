@@ -1,8 +1,9 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { rewardAddressHashToBech32, WALLET_CHANGED } from "@cardano/transaction";
 import { WalletInfo } from "@cardano/types";
-import { formatAda } from "@cardano/format";
+import { decimalSeparator, formatAda } from "@cardano/format";
 import { enableWallet, getSelectedWallet, SelectionMode } from "@cardano/wallet";
 import { ApplicationContext } from "@components/StateProvider";
 import { useHandle } from "@components/useHandles";
@@ -19,6 +20,7 @@ interface WalletStats {
 }
 
 function WalletOverview() {
+  useBrowserFormat();
   const [walletStats, setWalletStats] = useState<WalletStats | null>(null);
   const context = useContext(ApplicationContext);
 
@@ -107,7 +109,7 @@ function WalletOverview() {
   const stakeAddress = walletStats ? rewardAddressHashToBech32(walletStats.rewardAddresses[0]) : undefined;
   const handle = useHandle(stakeAddress);
 
-  const [balanceInt, balanceFraction] = walletStats ? formatAda(walletStats.balance).split(".") : [];
+  const [balanceInt, balanceFraction] = walletStats ? formatAda(walletStats.balance).split(decimalSeparator()) : [];
 
   return (
     <>
@@ -124,7 +126,10 @@ function WalletOverview() {
           </div>
           <div className="tabular-nums">
             <span className="text-brand inline-block text-2xl font-semibold tracking-tight">{balanceInt}</span>
-            <span className="align-top text-sm text-base-content/55">.{balanceFraction}</span>
+            <span className="align-top text-sm text-base-content/55">
+              {decimalSeparator()}
+              {balanceFraction}
+            </span>
           </div>
           <p className={`truncate ${handle ? "text-xs font-medium text-base-content/70" : "font-mono text-[11px] text-base-content/45"}`} title={stakeAddress}>
             {handle ?? stakeAddress}

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatLocale } from "@cardano/format";
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { answered } from "@cardano/answer";
 import { DROP_NAME_MAX_BYTES, DropToken, listErrors, MAX_DROP_TOKENS, parseDropList } from "@cardano/dropScript";
 import { utf8Length } from "@cardano/hex";
@@ -142,6 +144,7 @@ function TokenRow({ draft, traits, onChange, onRemove }: { draft: DraftToken; tr
  * Answers with the finished list, or null while it is empty or has errors.
  */
 export default function DropTokenEditor({ onChange, firstStep = 1, onNextStep }: { onChange: (tokens: DropToken[] | null) => void; firstStep?: number; onNextStep?: (step: number) => void }) {
+  useBrowserFormat();
   const [drafts, setDrafts] = useState<DraftToken[]>([]);
   const [common, setCommon] = useState<Attribute[]>([{ key: "website", value: "" }]);
   const [traits, setTraits] = useState<Trait[]>([]);
@@ -175,7 +178,7 @@ export default function DropTokenEditor({ onChange, firstStep = 1, onNextStep }:
     setFileError(undefined);
     if (files.length === 0) return;
     if (files.some((file) => file.size > MAX_FILE_BYTES)) return setFileError("At most 100 MB per file");
-    if (drafts.length + files.length > MAX_DROP_TOKENS) return setFileError(`A drop holds at most ${MAX_DROP_TOKENS.toLocaleString("en")} tokens`);
+    if (drafts.length + files.length > MAX_DROP_TOKENS) return setFileError(`A drop holds at most ${MAX_DROP_TOKENS.toLocaleString(formatLocale())} tokens`);
     const taken = new Set(drafts.map((draft) => draft.assetName));
     const added: DraftToken[] = files.map((file, index) => {
       const name = file.name.replace(/\.[^.]*$/, "").slice(0, 60) || `Token ${drafts.length + index + 1}`;
@@ -215,7 +218,7 @@ export default function DropTokenEditor({ onChange, firstStep = 1, onNextStep }:
   const readJson = async (file: File | undefined) => {
     setFileError(undefined);
     if (!file) return;
-    if (drafts.length && !confirm(`Loading a file replaces the ${drafts.length.toLocaleString("en")} token${drafts.length === 1 ? "" : "s"} in the list. Go on?`)) return;
+    if (drafts.length && !confirm(`Loading a file replaces the ${drafts.length.toLocaleString(formatLocale())} token${drafts.length === 1 ? "" : "s"} in the list. Go on?`)) return;
     try {
       const parsed = parseDropList(JSON.parse(await file.text()));
       const rest = parsed.map((token) => {
@@ -331,14 +334,14 @@ export default function DropTokenEditor({ onChange, firstStep = 1, onNextStep }:
               </div>
             );
           })}
-          {drafts.length > THUMBNAILS ? <span className="text-sm text-base-content/55">+{(drafts.length - THUMBNAILS).toLocaleString("en")} more</span> : null}
+          {drafts.length > THUMBNAILS ? <span className="text-sm text-base-content/55">+{(drafts.length - THUMBNAILS).toLocaleString(formatLocale())} more</span> : null}
         </div>
         {fileError ? <span className="text-[11px] text-error">{fileError}</span> : null}
         <details className="text-sm text-base-content/65">
           <summary className="cursor-pointer">What the JSON file looks like</summary>
           <p className="mt-2">
             One entry per token: the asset name (up to {DROP_NAME_MAX_BYTES} bytes, each only once) and its metadata as on the mint page. The metadata needs at least
-            a name. A file with one entry per asset name, as the JSON editor of the mint page writes it, works too. Up to {MAX_DROP_TOKENS.toLocaleString("en")} tokens,
+            a name. A file with one entry per asset name, as the JSON editor of the mint page writes it, works too. Up to {MAX_DROP_TOKENS.toLocaleString(formatLocale())} tokens,
             the images have to be on IPFS already. Loading a file replaces the list below.
           </p>
           <pre className="mt-2 overflow-x-auto rounded-field bg-base-300 p-3 text-xs">{EXAMPLE}</pre>
@@ -387,7 +390,7 @@ export default function DropTokenEditor({ onChange, firstStep = 1, onNextStep }:
 
           <Step
             number={firstStep + 3}
-            title={`Check your ${drafts.length.toLocaleString("en")} token${drafts.length === 1 ? "" : "s"}`}
+            title={`Check your ${drafts.length.toLocaleString(formatLocale())} token${drafts.length === 1 ? "" : "s"}`}
             text="Names and trait values, in the order the tokens are numbered."
             aside={
               <div className="flex flex-wrap gap-2">

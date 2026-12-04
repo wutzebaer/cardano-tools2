@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { POOL_ID, POOL_TICKER } from "@cardano/pool";
 import { formatAda } from "@cardano/format";
 import { useStakeNow } from "@components/StakeNow";
@@ -10,6 +11,7 @@ import { useState } from "react";
 
 /** Shows where the connected wallet is delegated and lets it delegate to the Cardano Tools pool. */
 export default function PoolStake() {
+  useBrowserFormat();
   const stake = useStakeNow();
   const { info, delegatedHere, pending } = useStakeInfo();
   const [txHash, setTxHash] = useState<string | null>(null);

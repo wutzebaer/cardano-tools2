@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { watchConfirmation } from "@cardano/confirmation";
 import { getPolicyCollection, getPolicyRoyalties, getTokenSearch } from "@cardano/dbsync";
 import { policySecondsLeft } from "@cardano/mint";
@@ -33,6 +34,7 @@ export type RoyaltyStatus = "open" | "pending" | "settled";
  * not minted yet and folded away, with a warning, for one that has. Give it a `key` per policy.
  */
 export default function RoyaltyPrompt({ wallet, policy, minted, onStatus }: { wallet: ConnectedWallet; policy: MintPolicy; minted: boolean; onStatus?: (status: RoyaltyStatus) => void }) {
+  useBrowserFormat();
   const [percent, setPercent] = useState("5");
   const [address, setAddress] = useState(wallet.changeAddress);
   const [collectionName, setCollectionName] = useState(policy.name ?? "");

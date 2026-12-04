@@ -1,3 +1,6 @@
+"use client";
+
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { explorerPoolUrl, IS_MAINNET } from "@cardano/network";
 import { POOL_ID, POOL_TICKER } from "@cardano/pool";
 import { formatAda, formatNumber, shortenId } from "@cardano/format";
@@ -20,7 +23,7 @@ import Link from "next/link";
 import { ComponentType, ReactNode, SVGProps } from "react";
 import { DelegateToPool, StopStaking, VoteDelegation, WithdrawRewards } from "./CheckActions";
 import { drepKind, Finding, Level, marginCostPerYear, saturation } from "./checkLogic";
-import { CheckData, PoolCheck, PoolPerformance } from "./loadCheck";
+import type { CheckData, PoolCheck, PoolPerformance } from "./loadCheck";
 
 const LEVEL_STYLE: Record<Level, { icon: ReactNode; border: string }> = {
   problem: { icon: <XCircleIcon className="size-5 shrink-0 text-error" />, border: "border-error/40" },
@@ -129,6 +132,7 @@ function BlockBars({ performance }: { performance: PoolPerformance }) {
 }
 
 function PoolFacts({ pool, performance }: { pool: PoolCheck; performance: PoolPerformance | null }) {
+  useBrowserFormat();
   const blocks = performance?.blocks.reduce((sum, epoch) => sum + epoch.blocks, 0);
   return (
     <>
@@ -162,6 +166,7 @@ function PoolFacts({ pool, performance }: { pool: PoolCheck; performance: PoolPe
 const DISCLAIMER = "Chain data as of the current epoch. A short-term return says little about a small pool, its blocks come irregularly. This is information, not financial advice.";
 
 export default function CheckResult({ data }: { data: CheckData }) {
+  useBrowserFormat();
   const { check, known, performance, drepName, findings, alternatives, stakeAddress, label } = data;
   const sharePath = `/check/${encodeURIComponent(label)}`;
 

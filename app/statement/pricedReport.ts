@@ -1,3 +1,4 @@
+import { formatMoney } from "@cardano/format";
 import { answered } from "@cardano/answer";
 import { useEffect, useRef, useState } from "react";
 import { Currency, loadPrices, PricePoint } from "./loadStatement";
@@ -5,7 +6,7 @@ import { Currency, loadPrices, PricePoint } from "./loadStatement";
 /** What the wallet statement and the rewards report share: both list rows of a wallet with their value in a currency. */
 
 export function formatFiat(value: number | undefined, currency: Currency) {
-  return value == null ? "" : Intl.NumberFormat("en-US", { style: "currency", currency }).format(value);
+  return value == null ? "" : formatMoney(value, currency, true);
 }
 
 export function downloadCsv(filename: string, content: string) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { POOL_ID, POOL_TICKER } from "@cardano/pool";
 import { delegateToPool } from "@cardano/transaction";
 import { formatAda } from "@cardano/format";
@@ -26,6 +27,7 @@ export function useStakeNow() {
 }
 
 const StakeNow = () => {
+  useBrowserFormat();
   const stake = useStakeNow();
   const { info, delegatedHere, pending } = useStakeInfo();
 

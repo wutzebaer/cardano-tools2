@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { assetKey, assetsInUtxos, lovelaceInUtxos, WalletAsset } from "@cardano/assets";
 import { explorerTxUrl, IS_MAINNET, unixToSlot } from "@cardano/network";
 import TelegramStart from "@components/TelegramStart";
@@ -50,6 +51,7 @@ function tokenLabel(token: LockedToken) {
 }
 
 function Timelocks({ wallet }: { wallet: ConnectedWallet }) {
+  useBrowserFormat();
   const [now, setNow] = useState(() => Date.now() / 1000);
   const [when, setWhen] = useState("");
   const [ada, setAda] = useState("");

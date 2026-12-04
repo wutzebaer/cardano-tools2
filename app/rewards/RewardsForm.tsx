@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { assetKey, assetsInUtxos, lovelaceInUtxos, WalletAsset } from "@cardano/assets";
 import { getOwnedPools } from "@cardano/dbsync";
 import { distribute, NotEnoughFundsError, RewardPosition, RewardToken } from "@cardano/distribution";
@@ -43,6 +44,7 @@ interface Run {
 }
 
 function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) {
+  useBrowserFormat();
   // null until the user types: until then the field shows the pool whose pledge this wallet is, if it is one
   const [typedPool, setPoolInput] = useState<string | null>(null);
   const [owned, setOwned] = useState<{ wallet: ConnectedWallet; pools: string[] } | null>(null);

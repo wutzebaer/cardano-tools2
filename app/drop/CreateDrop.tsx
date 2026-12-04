@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserFormat } from "@components/useBrowserFormat";
 import { createDrop, DropCosts, dropCosts } from "@cardano/drop";
 import CostTable, { shown } from "@components/CostTable";
 import { DropToken, suggestedGroups } from "@cardano/dropScript";
@@ -42,6 +43,7 @@ export function knownDrops(): string[] {
  * `tokens` is null while the list is empty or has errors.
  */
 export function SellAsDrop({ wallet, tokens, step }: { wallet: ConnectedWallet; tokens: DropToken[] | null; step?: number }) {
+  useBrowserFormat();
   const [price, setPrice] = useState("10");
   const [burnable, setBurnable] = useState(false);
   const [royalty, setRoyalty] = useState("0");

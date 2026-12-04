@@ -3,7 +3,8 @@ import { currentSlot, explorerAddressUrl, explorerAssetUrl, IS_MAINNET, slotToUn
 import LocalTime from "@components/LocalTime";
 import { assetNameText } from "@cardano/readableName";
 import { technicalToken } from "@cardano/technicalToken";
-import { formatNumber, formatTokenAmount, shortenId } from "@cardano/format";
+import { shortenId } from "@cardano/format";
+import { LocalNumber, LocalTokenAmount } from "@components/LocalNumber";
 import { assetNameFromHex } from "@cardano/hex";
 import { toIpfsUrl } from "@cardano/ipfs";
 import { policyLockSlot } from "@cardano/nativeScript";
@@ -170,7 +171,14 @@ async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string;
             {isRoyaltyToken ? (
               <p className="text-[15px] leading-relaxed text-base-content/65">
                 This token has no name and no image: it is the royalty token of its policy. The transaction that minted it says which share of a resale marketplaces should pay, and to whom
-                {royalties && Number.isFinite(royaltyRate) ? ` (${formatNumber(royaltyRate * 100)} %)` : ""}. Keeping or burning it changes nothing about that.
+                {royalties && Number.isFinite(royaltyRate) ? (
+                  <>
+                    {" "}
+                    (<LocalNumber value={royaltyRate * 100} /> %)
+                  </>
+                ) : (
+                  ""
+                )}. Keeping or burning it changes nothing about that.
               </p>
             ) : null}
             {technical?.kind === "group" ? (
@@ -265,7 +273,7 @@ async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string;
                 </DetailRow>
               ) : null}
               <DetailRow label="Total supply">
-                {formatTokenAmount(tokenDetails.totalSupply, decimals)}
+                <LocalTokenAmount value={tokenDetails.totalSupply} decimals={decimals} />
                 {isNft ? <span className="ml-2 font-sans text-xs text-success">unique, supply is final</span> : null}
               </DetailRow>
               {shownHolders.length > 0 ? (
@@ -279,7 +287,7 @@ async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string;
                             {handle ? <span className="font-sans font-medium">${handle}</span> : shortenId(holder.address, 10)}
                           </Link>
                           {tokenDetails.totalSupply > 1 && holder.quantity > 0 ? (
-                            <span className="ml-2 whitespace-nowrap font-sans text-xs text-base-content/55">{formatTokenAmount(holder.quantity, decimals)}</span>
+                            <span className="ml-2 whitespace-nowrap font-sans text-xs text-base-content/55"><LocalTokenAmount value={holder.quantity} decimals={decimals} /></span>
                           ) : null}
                         </span>
                       );
@@ -302,7 +310,13 @@ async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string;
               </DetailRow>
               {royalties ? (
                 <DetailRow label="Royalties">
-                  <span className="font-sans">{Number.isFinite(royaltyRate) ? `${formatNumber(royaltyRate * 100)} %` : royalties.rate}</span>
+                  <span className="font-sans">{Number.isFinite(royaltyRate) ? (
+                      <>
+                        <LocalNumber value={royaltyRate * 100} /> %
+                      </>
+                    ) : (
+                      royalties.rate
+                    )}</span>
                   {royalties.address ? (
                     <>
                       <span className="font-sans text-base-content/55"> to </span>
