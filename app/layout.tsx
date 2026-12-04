@@ -4,7 +4,7 @@ import ErrorToast from "@components/ErrorToast";
 import { IS_MAINNET, NETWORK } from "@cardano/network";
 import { POOL_TICKER, TELEGRAM_URL } from "@cardano/pool";
 import { SITE_URL } from "@cardano/site";
-import { ArrowRightStartOnRectangleIcon, BookOpenIcon, CalculatorIcon, CodeBracketIcon, DocumentTextIcon, FireIcon, GiftIcon, LockClosedIcon, PaperAirplaneIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
+import { ArrowRightStartOnRectangleIcon, BookOpenIcon, CalculatorIcon, CodeBracketIcon, CpuChipIcon, DocumentTextIcon, FireIcon, GiftIcon, LockClosedIcon, PaperAirplaneIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Image from "next/image";
@@ -119,6 +119,9 @@ export default function RootLayout({
                   </NavLink>
                   <NavLink href="/submit" icon={<PaperAirplaneIcon className="size-5" />}>
                     Submit API
+                  </NavLink>
+                  <NavLink href="/mcp" icon={<CpuChipIcon className="size-5" />}>
+                    MCP server for AI
                   </NavLink>
 
                   <p className="section-label mb-1 mt-4 px-3">This site</p>

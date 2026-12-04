@@ -21,6 +21,8 @@ interface Stats {
   views: Record<string, number>;
   /** Transactions sent from the site, by `kind|page` */
   transactions: Record<string, number>;
+  /** Calls of the tools of the MCP server, by tool */
+  mcpCalls?: Record<string, number>;
   /** The last transactions counted, so that one reported twice counts once */
   recent: string[];
 }
@@ -31,7 +33,7 @@ const MAX_SEEN = 200_000;
 const MAX_RECENT = 500;
 
 /** The pages a view is counted for; anything else is "other", so that made-up paths cannot grow the list. */
-const PAGES = ["home", "browse", "burn", "check", "close", "drop", "koios", "legal", "mint", "my", "pool", "rewards", "statement", "submit", "tax", "timelock", "votes"];
+const PAGES = ["home", "browse", "burn", "check", "close", "drop", "koios", "legal", "mint", "my", "pool", "rewards", "statement", "submit", "tax", "timelock", "votes", "mcp"];
 const KINDS = ["mint", "burn", "drop-create", "drop-buy", "drop-burn", "delegation", "withdrawal", "vote", "send"];
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -93,6 +95,14 @@ export async function countTransaction(kind: string, pathname: string, txHash: s
   stats.transactions[key] = (stats.transactions[key] ?? 0) + 1;
   // the hash is public on chain; in the log it tells the operator what was made with the site
   console.log(`stats: ${kind} on /${pageOf(pathname)} ${txHash}`);
+  save(stats);
+}
+
+/** An AI agent called a tool of the MCP server. Only the name of the tool is counted, not what it asked. */
+export async function countMcpCall(tool: string) {
+  const stats = current(await load());
+  stats.mcpCalls ??= {};
+  stats.mcpCalls[tool] = (stats.mcpCalls[tool] ?? 0) + 1;
   save(stats);
 }
 

@@ -20,6 +20,7 @@ const PAGES: { path: string; priority: number }[] = [
   { path: "/pool", priority: 0.6 },
   { path: "/koios", priority: 0.5 },
   { path: "/submit", priority: 0.5 },
+  { path: "/mcp", priority: 0.6 },
   { path: "/guides", priority: 0.7 },
   ...GUIDES.map((item) => ({ path: `/guides/${item.slug}`, priority: 0.8 })),
   { path: "/legal/imprint", priority: 0.1 },

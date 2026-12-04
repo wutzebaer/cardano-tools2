@@ -4,6 +4,7 @@ import {
   ArrowRightStartOnRectangleIcon,
   CalculatorIcon,
   CodeBracketIcon,
+  CpuChipIcon,
   DocumentTextIcon,
   FireIcon,
   GiftIcon,
@@ -59,6 +60,7 @@ const GROUPS: { title: string; tools: Tool[] }[] = [
     tools: [
       { href: "/rewards", icon: <GiftIcon />, title: "Reward stakers", text: "Airdrop ADA and tokens to the delegators of a pool, proportional to their stake." },
       { href: "/koios", icon: <CodeBracketIcon />, title: "Koios & Submit API", text: "A public Koios API and a submit endpoint for mainnet, free and without a token." },
+      { href: "/mcp", icon: <CpuChipIcon />, title: "MCP server for AI", text: "Ask Claude, ChatGPT or Cursor about staking, pools, governance, tokens and transactions." },
     ],
   },
 ];

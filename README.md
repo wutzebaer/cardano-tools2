@@ -5,6 +5,7 @@ Besides the pages the server does a few things of its own:
 - `/api/tx/<hash>/confirmed` tells a page whether its transaction is on-chain.
 - `/api/stats` counts page views and transactions sent from the site, without cookies. The counts are kept in `stats.json` in `ALERTS_DIR` and are served to Prometheus inside the server's network only.
 - `/api/sync-status` feeds the banner that says when the chain data is catching up or being rebuilt. It asks Prometheus and the Pushgateway of the pool.
+- `/api/mcp` is an MCP server for AI agents (Streamable HTTP, stateless, `app/mcp`): staking check, pools, governance, tokens and transactions for free, with a limit per IP. The staking rewards report of a year is paid per call in ADA with x402 (`@x402/mcp`, `@x402/cardano`, scheme `exact`). The agent hands over a signed, unsent payment; the server checks it, makes the report and only then sends the payment, so a failed report costs nothing. A facilitator at `X402_FACILITATOR_URL` checks and sends; without one, the facilitator logic of `@x402/cardano` runs inside the server and asks the pool's own Koios (`X402_KOIOS_URL`) about the chain. Transactions that paid for a report are kept in `mcp-payments.json` in `ALERTS_DIR`, so one payment buys one report. Without `MCP_PAY_TO` and one of the two the paid tool is not offered.
 - `/pool-post/<kind>/<epoch>` draws the pictures for the posts about the pool.
 - The Telegram alert bot (`app/alerts`): with `TELEGRAM_BOT_TOKEN` set, the server process polls the bot for subscriptions and checks the subscribed stake addresses once an hour, by the rules of the staking check, and their timelocks every minute. Subscriptions (chat id, stake address, alerts already sent) are kept in `alerts.json` in `ALERTS_DIR`, `/data` by default, which should be a volume. With `TELEGRAM_POOL_CHAT_ID` set it also posts the plan and the result of every epoch and each block of the pool to that chat. Run only one instance with the token.
 
@@ -29,6 +30,7 @@ Besides the pages the server does a few things of its own:
 | `/guides` | Short guides to common questions (withdrawing rewards, taxes, minting), each leading to its tool |
 | `/pool` | The Cardano Tools pool [TOOLS] and delegation |
 | `/koios` | Documentation of the public Koios API the pool serves, with every endpoint to try (`public/specs/koios.yaml`, written by `scripts/koios-spec.sh`) |
+| `/mcp` | The MCP server for AI agents: address, how to add it to Claude, ChatGPT, Cursor and VS Code, its tools and prices |
 | `/legal` | Imprint, privacy and terms |
 
 ## Policies
@@ -57,7 +59,11 @@ Configuration in `.env`:
 | `IPFS_UPLOAD_GB_PER_DAY` | Optional. GB one visitor may store on IPFS within a day, 20 if not set |
 | `IPFS_UPLOAD_TOTAL_GB_PER_DAY` | Optional. GB all visitors together may store on IPFS within a day, 100 if not set |
 | `NEXT_PUBLIC_SITE_URL` | Optional. Public address of the site for links in previews and bot messages, `https://cardano-tools.io` if not set |
-| `ALERTS_DIR` | Optional. Folder for `alerts.json` and `stats.json`, `/data` if not set |
+| `ALERTS_DIR` | Optional. Folder for `alerts.json`, `stats.json` and `mcp-payments.json`, `/data` if not set |
+| `MCP_PAY_TO` | Optional. Address the paid MCP tools are paid to; without it they are not offered |
+| `X402_FACILITATOR_URL` | Optional. x402 facilitator that checks and sends the payments |
+| `X402_KOIOS_URL` | Optional. Without a facilitator: Koios API (with `submittx`) the server checks and sends the payments with itself, e.g. `https://koios.cardano-tools.io/api/v1` |
+| `MCP_REPORT_PRICE_LOVELACE` | Optional. Price of the rewards report in lovelace; 1000000 (1 ADA, about the smallest output Cardano takes) if not set or lower |
 | `TELEGRAM_BOT_TOKEN` | Optional. Token of the Telegram bot; without it the bot does not run |
 | `TELEGRAM_POOL_CHAT_ID` | Optional. Id of the chat the posts about the pool go to; without it nothing is posted |
 | `PROMETHEUS_URL` | Optional. Prometheus that scrapes db-sync, for the sync banner, `http://prometheus:9090` if not set |
