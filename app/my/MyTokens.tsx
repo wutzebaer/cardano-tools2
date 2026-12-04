@@ -129,20 +129,24 @@ export default function MyTokens() {
         <section className="surface flex flex-col gap-3 p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h2 className="text-sm font-medium text-base-content/60">Estimated value</h2>
-            <p className="text-right">
-              {rate ? <span className="mr-3 text-sm text-base-content/55 tabular-nums">{ada(worth.total)}</span> : null}
+            <p className="flex flex-col items-end">
               <span className="text-brand text-2xl font-semibold tracking-tight tabular-nums">{money(worth.total)}</span>
+              {rate ? <span className="text-xs text-base-content/55 tabular-nums">{ada(worth.total)}</span> : null}
             </p>
           </div>
-          <dl className="grid grid-cols-3 gap-3 text-sm">
-            {[
-              ["ADA", worth.lovelace == null ? "unknown" : money(worth.ada)],
-              ["Tokens", money(worth.priced)],
-              ["NFTs", money(worth.nfts)],
-            ].map(([label, value]) => (
+          <dl className="grid grid-cols-3 gap-3">
+            {(
+              [
+                ["ADA", worth.lovelace == null ? null : worth.ada],
+                ["Tokens", worth.priced],
+                ["NFTs", worth.nfts],
+              ] as const
+            ).map(([label, value]) => (
               <div key={label}>
                 <dt className="text-xs text-base-content/45">{label}</dt>
-                <dd className="font-medium tabular-nums">{value}</dd>
+                <dd className="text-lg font-medium tabular-nums">{value == null ? "unknown" : money(value)}</dd>
+                {/* the same in ADA, small below it */}
+                {value != null && rate ? <dd className="text-xs text-base-content/55 tabular-nums">{ada(value)}</dd> : null}
               </div>
             ))}
           </dl>
