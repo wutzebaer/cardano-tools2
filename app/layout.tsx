@@ -29,8 +29,11 @@ const inter = Inter({
 export const metadata: Metadata = {
   // absolute addresses for preview images, which other sites fetch
   metadataBase: new URL(SITE_URL),
-  title: "Cardano Tools",
-  description: "Browse, mint and burn tokens, reward your stakers and create wallet statements on Cardano, straight from your wallet",
+  // the site's name after every page title, so search results and tabs say where the page is from
+  title: { default: "Cardano Tools", template: "%s · Cardano Tools" },
+  description: "Free Cardano toolbox: mint and burn NFTs and tokens, check your staking, report staking rewards for taxes and reward your delegators, straight from your wallet",
+  applicationName: "Cardano Tools",
+  openGraph: { siteName: "Cardano Tools", type: "website" },
 };
 
 export default function RootLayout({

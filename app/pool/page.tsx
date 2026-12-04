@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { IS_MAINNET, NETWORK } from "@cardano/network";
 import { POOL_ID, POOL_TICKER, TELEGRAM_URL } from "@cardano/pool";
 import CopyButton from "@components/CopyButton";
@@ -47,6 +48,12 @@ const STEPS = [
   { title: "Delegate", text: "Sign one transaction. The first delegation of a wallet takes a 2 ₳ deposit, which you get back when you stop staking. Nothing else leaves your wallet, the pool's fee comes out of its rewards." },
   { title: "Collect rewards", text: "The first rewards arrive after 15 to 20 days, then every 5 days. They are added to your stake automatically." },
 ];
+
+export const metadata: Metadata = {
+  title: "Stake pool [TOOLS]",
+  description: "Delegate to the Cardano Tools stake pool [TOOLS]: 0% margin, the lowest fixed fee, an independent single pool making blocks since 2021. Your ADA never leaves your wallet.",
+  alternates: { canonical: "/pool" },
+};
 
 export default function Page() {
   return (

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getPoolList } from "@cardano/dbsync";
 import { Loading, PageHeader } from "@components/ui";
 import { Suspense } from "react";
@@ -10,6 +11,12 @@ async function Form() {
   const pools = await getPoolList().catch(() => []);
   return <RewardsForm pools={pools} />;
 }
+
+export const metadata: Metadata = {
+  title: "Reward your stake pool delegators",
+  description: "Airdrop ADA and tokens from your wallet to the delegators of a Cardano stake pool, proportional to their stake, in as few transactions as possible.",
+  alternates: { canonical: "/rewards" },
+};
 
 export default function Page() {
   return (

@@ -3,7 +3,7 @@ import { PageHeader } from "@components/ui";
 import Link from "next/link";
 import { CONTACT_EMAIL, LegalHeading, LegalText } from "../Legal";
 
-export const metadata = { title: "Imprint · Cardano Tools" };
+export const metadata = { title: "Imprint" };
 
 export default function Page() {
   return (
