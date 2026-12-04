@@ -1,0 +1,10 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.wutzebaer/cardano-tools",
+  "title": "Cardano Tools",
+  "description": "Cardano mainnet data: staking check, stake pools, governance votes, tokens and transactions.",
+  "websiteUrl": "https://cardano-tools.io/mcp",
+  "repository": { "url": "https://github.com/wutzebaer/cardano-tools2", "source": "github" },
+  "version": "2.45.0",
+  "remotes": [{ "type": "streamable-http", "url": "https://cardano-tools.io/api/mcp" }]
+}
