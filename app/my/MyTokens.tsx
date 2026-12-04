@@ -126,8 +126,8 @@ export default function MyTokens() {
               </select>
             </div>
             <p className="text-right">
+              {rate ? <span className="mr-3 text-sm text-base-content/55 tabular-nums">{ada(worth.total)}</span> : null}
               <span className="text-brand text-2xl font-semibold tracking-tight tabular-nums">{money(worth.total)}</span>
-              {rate ? <span className="ml-3 text-sm text-base-content/55 tabular-nums">{ada(worth.total)}</span> : null}
             </p>
           </div>
           <dl className="grid grid-cols-3 gap-3 text-sm">
@@ -166,13 +166,13 @@ export default function MyTokens() {
                 const amount = token.quantity === 1 && !registered?.decimals ? "1 token" : `${formatTokenAmount(token.quantity, registered?.decimals ?? 0)} ${registered?.ticker ?? "tokens"}`;
                 const value = worth?.values[token.maFingerprint];
                 const footer = value ? (
-                  <>
-                    {amount}
-                    <span className="ml-2 text-base-content/70" title={value.kind === "sales" ? "The average of the last 10 sales of the collection on Wayup" : "At the price on Minswap"}>
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="min-w-0 truncate">{amount}</span>
+                    <span className="shrink-0 text-base-content/70" title={value.kind === "sales" ? "The average of the last 10 sales of the collection on Wayup" : "At the price on Minswap"}>
                       {value.kind === "sales" ? "≈ " : ""}
                       {money(value.ada)}
                     </span>
-                  </>
+                  </span>
                 ) : (
                   amount
                 );
