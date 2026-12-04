@@ -89,6 +89,13 @@ export default function MyTokens() {
     return { ...found, ada, priced, nfts, total: ada + priced + nfts, unvalued };
   }, [current]);
   const ada = (value: number) => formatLovelace(value * LOVELACE_PER_ADA, { maxDigits: value < 100 ? 2 : 0 });
+  const worthParts = worth
+    ? [
+        { label: "ADA", value: worth.lovelace == null ? null : worth.ada, color: "bg-sky-400" },
+        { label: "Tokens", value: worth.priced, color: "bg-violet-400" },
+        { label: "NFTs", value: worth.nfts, color: "bg-amber-400" },
+      ]
+    : [];
   // values in the chosen currency; in ADA while its price is not known
   const rate = currency === "USD" ? worth?.adaPrice.usd : worth?.adaPrice.eur;
   const money = (value: number) => (rate ? (value * rate).toLocaleString("en-US", { style: "currency", currency, maximumFractionDigits: value * rate < 100 ? 2 : 0 }) : ada(value));
@@ -130,23 +137,27 @@ export default function MyTokens() {
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h2 className="text-sm font-medium text-base-content/60">Estimated value</h2>
             <p className="flex flex-col items-end">
-              <span className="text-brand text-2xl font-semibold tracking-tight tabular-nums">{money(worth.total)}</span>
+              <span className="text-brand text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">{money(worth.total)}</span>
               {rate ? <span className="text-xs text-base-content/55 tabular-nums">{ada(worth.total)}</span> : null}
             </p>
           </div>
-          <dl className="grid grid-cols-3 gap-3">
-            {(
-              [
-                ["ADA", worth.lovelace == null ? null : worth.ada],
-                ["Tokens", worth.priced],
-                ["NFTs", worth.nfts],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-xs text-base-content/45">{label}</dt>
-                <dd className="text-lg font-medium tabular-nums">{value == null ? "unknown" : money(value)}</dd>
+          {/* what the wallet is made of: one bar, each part as wide as its share */}
+          {worth.total > 0 ? (
+            <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+              {worthParts.map((part) => (part.value ? <div key={part.label} className={`${part.color} min-w-1`} style={{ flexGrow: part.value }} /> : null))}
+            </div>
+          ) : null}
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {worthParts.map((part) => (
+              <div key={part.label} className="rounded-field border border-line bg-base-300/40 p-3">
+                <dt className="flex items-center gap-2 text-xs text-base-content/55">
+                  <span className={`size-2 rounded-full ${part.color}`} />
+                  {part.label}
+                  {part.value != null && worth.total > 0 ? <span className="ml-auto tabular-nums text-base-content/45">{Math.round((part.value / worth.total) * 100)} %</span> : null}
+                </dt>
+                <dd className="mt-1 text-lg font-semibold tabular-nums">{part.value == null ? "unknown" : money(part.value)}</dd>
                 {/* the same in ADA, small below it */}
-                {value != null && rate ? <dd className="text-xs text-base-content/55 tabular-nums">{ada(value)}</dd> : null}
+                {part.value != null && rate ? <dd className="text-xs text-base-content/55 tabular-nums">{ada(part.value)}</dd> : null}
               </div>
             ))}
           </dl>
