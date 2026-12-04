@@ -266,9 +266,13 @@ async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string;
                           <Link href={`/my?address=${encodeURIComponent(holder.address)}`} className="hover:text-primary" title={`${holder.address}: show the tokens of this wallet`}>
                             {handle ? <span className="font-sans font-medium">${handle}</span> : shortenId(holder.address, 10)}
                           </Link>
-                          {isStake ? null : <span className="ml-2 font-sans text-xs text-base-content/55">an address without a stake key, e.g. a contract</span>}
+                          {isStake ? null : (
+                            <span className="ml-2 font-sans text-xs text-base-content/55" title="An address without a stake key, e.g. a contract">
+                              no stake key
+                            </span>
+                          )}
                           {tokenDetails.totalSupply > 1 && holder.quantity > 0 ? (
-                            <span className="ml-2 font-sans text-xs text-base-content/55">{formatTokenAmount(holder.quantity, decimals)}</span>
+                            <span className="ml-2 whitespace-nowrap font-sans text-xs text-base-content/55">{formatTokenAmount(holder.quantity, decimals)}</span>
                           ) : null}
                         </span>
                       );
