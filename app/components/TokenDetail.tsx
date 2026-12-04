@@ -8,6 +8,7 @@ import { assetNameFromHex } from "@cardano/hex";
 import { toIpfsUrl } from "@cardano/ipfs";
 import { policyLockSlot } from "@cardano/nativeScript";
 import { metadataDecimals, parseMetadata, toDisplayMetadata, tokenFiles, tokenImage } from "@cardano/tokenMetadata";
+import { getRegistryEntry } from "@cardano/tokenRegistry";
 import { getCollectionInfo } from "@cardano/wayup";
 import IpfsImage from "@components/IpfsImage";
 import TokenImagePlaceholder from "@components/TokenImagePlaceholder";
@@ -113,10 +114,14 @@ async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string;
   }
   const metadata = parseMetadata(tokenDetails.metadata, tokenDetails.maPolicyId, tokenDetails.maName);
   const displayMetadata = toDisplayMetadata(metadata);
-  const [collectionInfo, royalties, holders] = await Promise.all([
+  const image = tokenImage(metadata);
+  // a token with a supply is asked for in the token registry where its own metadata leaves the picture or the decimals open
+  const askRegistry = IS_MAINNET && tokenDetails.totalSupply > 1 && (!image || metadata.decimals == null);
+  const [collectionInfo, royalties, holders, registry] = await Promise.all([
     getCollectionInfo(tokenDetails.maPolicyId),
     getPolicyRoyalties(tokenDetails.maPolicyId),
     getTokenHolders(tokenDetails.maPolicyId, tokenDetails.maName),
+    askRegistry ? getRegistryEntry(tokenDetails.maPolicyId, tokenDetails.maName) : null,
   ]);
   // the API reads the holders once an hour; they are known by their ADA Handle where they have one
   const shownHolders = holders.slice(0, tokenDetails.totalSupply === 1 ? 1 : 5);
@@ -127,11 +132,11 @@ async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string;
   // CIP-27: the token without a name is the one whose mint set the royalties of its policy
   const isRoyaltyToken = !tokenDetails.maName;
   const technical = technicalToken(tokenDetails.maName);
-  const name = (technical?.kind === "group" ? technical.name : undefined) ?? (typeof metadata.name === "string" ? metadata.name : undefined) ?? technical?.name ?? assetName;
-  const image = tokenImage(metadata);
-  const imageSrc = toIpfsUrl(image);
-  const description = typeof metadata.description === "string" && metadata.description !== name ? metadata.description : undefined;
-  const decimals = metadataDecimals(metadata);
+  const name = (technical?.kind === "group" ? technical.name : undefined) ?? (typeof metadata.name === "string" ? metadata.name : undefined) ?? registry?.name ?? technical?.name ?? assetName;
+  const imageSrc = toIpfsUrl(image) || registry?.logo;
+  const ownDescription = typeof metadata.description === "string" ? metadata.description : registry?.description;
+  const description = ownDescription !== name ? ownDescription : undefined;
+  const decimals = metadata.decimals == null ? (registry?.decimals ?? 0) : metadataDecimals(metadata);
   const files = tokenFiles(metadata, image);
   const propertyGroups = groupedProperties(Object.entries(displayMetadata));
   const lockSlot = policyLockSlot(tokenDetails.maPolicyScript);
@@ -229,6 +234,18 @@ async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string;
               <DetailRow label="Asset name">
                 {assetNameText(tokenDetails.maName) ?? (tokenDetails.maName ? <span title="The name is no text, shown as hex">{tokenDetails.maName}</span> : assetName)}
               </DetailRow>
+              {registry?.ticker ? (
+                <DetailRow label="Ticker">
+                  <span title="From the Cardano Token Registry">{registry.ticker}</span>
+                </DetailRow>
+              ) : null}
+              {registry?.url ? (
+                <DetailRow label="Website">
+                  <Link href={registry.url} target="_blank" rel="noopener noreferrer" className="hover:text-primary" title="From the Cardano Token Registry">
+                    {registry.url.replace(/^https?:\/\//i, "")}
+                  </Link>
+                </DetailRow>
+              ) : null}
               <DetailRow label="Total supply">
                 {formatTokenAmount(tokenDetails.totalSupply, decimals)}
                 {isNft ? <span className="ml-2 font-sans text-xs text-success">unique, supply is final</span> : null}

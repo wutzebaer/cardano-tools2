@@ -13,6 +13,7 @@ import { formatAda, formatTokenAmount, shortenId } from "../app/cardano/format.t
 import { assetNameFromHex, cip67Label } from "../app/cardano/hex.ts";
 import { toIpfsUrl } from "../app/cardano/ipfs.ts";
 import { metadataDecimals, parseMetadata, toDisplayMetadata, tokenFiles, tokenImage } from "../app/cardano/tokenMetadata.ts";
+import { parseRegistryEntry } from "../app/cardano/tokenRegistry.ts";
 
 const token = (patch = {}) => ({
   id: "1",
@@ -179,4 +180,31 @@ test("the two places that cut long metadata texts cut them alike", () => {
   assert.deepEqual(fromMint, fromRegistration);
   assert.equal(fromMint.join(""), long);
   assert.ok(fromMint.length > 1 && fromMint.every((piece) => new TextEncoder().encode(piece).length <= 64));
+});
+
+test("an entry of the token registry gives name, decimals and a picture", () => {
+  const answer = {
+    subject: "0691b2fecca1ac4f53cb6dfb00b7013e561d1f34403b957cbb5af1fa4e49474854",
+    name: { sequenceNumber: 0, value: "NIGHT" },
+    ticker: { sequenceNumber: 0, value: "NIGHT" },
+    url: { sequenceNumber: 0, value: "https://midnight.network" },
+    decimals: { sequenceNumber: 0, value: 6 },
+    logo: { sequenceNumber: 0, value: "iVBORw0KGgo=" },
+  };
+  assert.deepEqual(parseRegistryEntry(answer), {
+    name: "NIGHT",
+    description: undefined,
+    ticker: "NIGHT",
+    url: "https://midnight.network",
+    decimals: 6,
+    logo: "data:image/png;base64,iVBORw0KGgo=",
+  });
+});
+
+test("what the token registry says is not trusted blindly", () => {
+  // no link for something that is no web address, no picture from something that is no base64, no absurd decimals
+  const entry = parseRegistryEntry({ name: { value: "X" }, url: { value: "javascript:alert(1)" }, logo: { value: "<svg onload=1>" }, decimals: { value: 400 } });
+  assert.deepEqual(entry, { name: "X", description: undefined, ticker: undefined, url: undefined, decimals: undefined, logo: undefined });
+  assert.equal(parseRegistryEntry({ subject: "00" }), null);
+  assert.equal(parseRegistryEntry(null), null);
 });
