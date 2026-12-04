@@ -23,7 +23,7 @@ awk '
   /^  description: \|$/ && !noted {
     print
     print "    **Koios instance of [cardano-tools.io](https://cardano-tools.io)** (stake pool [TOOLS]), served from our own cardano-db-sync."
-    print "    No token needed; limit: 500 requests per 10 seconds per IP. Data can lag behind the chain while db-sync catches up, see `/tip`."
+    print "    No token needed; limits per IP: 100 requests per 10 seconds and 50,000 per day (HTTP 429 beyond that), a query is stopped after 30 seconds. Data can lag behind the chain while db-sync catches up, see `/tip`."
     print ""
     noted=1; next
   }

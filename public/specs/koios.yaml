@@ -11,7 +11,7 @@ info:
   version: v1.4.2
   description: |
     **Koios instance of [cardano-tools.io](https://cardano-tools.io)** (stake pool [TOOLS]), served from our own cardano-db-sync.
-    No token needed; limit: 500 requests per 10 seconds per IP. Data can lag behind the chain while db-sync catches up, see `/tip`.
+    No token needed; limits per IP: 100 requests per 10 seconds and 50,000 per day (HTTP 429 beyond that), a query is stopped after 30 seconds. Data can lag behind the chain while db-sync catches up, see `/tip`.
 
     Koios is best described as a Decentralized and Elastic RESTful query layer for exploring data on Cardano blockchain to consume within applications/wallets/explorers/etc. This page not only provides an OpenAPI Spec for live implementation, but also ability to execute live demo from client browser against each endpoint with pre-filled examples.
 
