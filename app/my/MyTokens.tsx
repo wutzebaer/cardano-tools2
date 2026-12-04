@@ -121,7 +121,7 @@ export default function MyTokens() {
           <p className="text-xs text-base-content/45">
             Tokens at their price on Minswap, NFTs at the floor price of their collection on Wayup: a single NFT can be worth more or less.
             {worth.lovelace == null ? " The ADA of an address without a stake key are not counted." : " ADA include the rewards."}
-            {worth.unvalued > 0 ? ` ${worth.unvalued} ${worth.unvalued === 1 ? "token has" : "tokens have"} no price and count as nothing.` : ""}
+            {worth.unvalued > 0 ? ` ${worth.unvalued} ${worth.unvalued === 1 ? "token has no price and counts" : "tokens have no price and count"} as nothing.` : ""}
           </p>
         </section>
       ) : null}
