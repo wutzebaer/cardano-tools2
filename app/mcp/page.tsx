@@ -142,14 +142,9 @@ export default async function Page() {
             <p>
               The agent signs a transaction to <Code>{payments.payTo}</Code> and hands it over unsent. The server checks it, makes the report and only then sends the transaction to the chain: if the report fails,
               nothing is sent and nothing is paid. A transaction pays for one report.{" "}
-              {payments.facilitatorUrl ? (
-                <>
-                  Payments are checked and sent by the public x402 facilitator of the pool at <ExternalLinkText href={payments.facilitatorUrl}>{payments.facilitatorUrl.replace(/^https?:\/\//, "")}</ExternalLinkText>, free
-                  for anybody who wants to take ADA from agents.
-                </>
-              ) : (
-                <>Payments are checked against the pool&apos;s own node, no outside service is involved.</>
-              )} Chat apps like Claude or ChatGPT cannot pay by themselves yet; agents with an x402 client and a Cardano wallet can, for
+Payments are checked and sent by the pool&apos;s own x402 facilitator at{" "}
+              <ExternalLinkText href={payments.facilitatorUrl}>{payments.facilitatorUrl.replace(/^https?:\/\//, "")}</ExternalLinkText>, on its own node: no outside service is involved. The facilitator is free for
+              anybody who wants to take ADA from agents. Chat apps like Claude or ChatGPT cannot pay by themselves yet; agents with an x402 client and a Cardano wallet can, for
               example with the packages <Code>@x402/mcp</Code> and <Code>@x402/cardano</Code>. The same report stays free on the page{" "}
               <Link href="/tax" className="text-primary hover:underline">
                 Rewards report
