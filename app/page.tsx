@@ -11,6 +11,7 @@ import {
   RocketLaunchIcon,
   ScaleIcon,
   ShieldCheckIcon,
+  SparklesIcon,
   Squares2X2Icon,
   WalletIcon,
 } from "@heroicons/react/24/outline";
@@ -36,6 +37,7 @@ const GROUPS: { title: string; tools: Tool[] }[] = [
     title: "For everybody who holds ADA",
     tools: [
       { href: "/check", icon: <ShieldCheckIcon />, title: "Staking check", text: "Is your pool active, saturated or retiring, what do its fees cost you and are rewards waiting?" },
+      { href: "/wrapped", icon: <SparklesIcon />, title: "Cardano Wrapped", text: "Your year on Cardano in one picture: rewards, transactions, pool, vote and the title you earned." },
       { href: "/votes", icon: <ScaleIcon />, title: "Governance", text: "What Cardano is voting on, in plain words, and how your DRep and your pool voted." },
       { href: "/tax", icon: <CalculatorIcon />, title: "Rewards report", text: "Staking rewards per epoch with their EUR or USD value on the payout day, per year, as CSV or PDF." },
       { href: "/statement", icon: <DocumentTextIcon />, title: "Wallet statement", text: "Every transaction of a wallet with its value at the time, for your tax return." },

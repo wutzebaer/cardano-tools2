@@ -8,6 +8,7 @@ const PAGES: { path: string; priority: number }[] = [
   { path: "/browse", priority: 0.8 },
   { path: "/mint", priority: 0.9 },
   { path: "/check", priority: 0.9 },
+  { path: "/wrapped", priority: 0.8 },
   { path: "/tax", priority: 0.9 },
   { path: "/statement", priority: 0.8 },
   { path: "/votes", priority: 0.8 },

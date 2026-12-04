@@ -13,6 +13,7 @@ Besides the pages the server does a few things of its own:
 | Route | What it does |
 | --- | --- |
 | `/` | Start page: every tool in short, the staking check and the pool behind the site |
+| `/wrapped` | Cardano Wrapped: the year of an address in one shareable picture (rewards, transactions, pool, vote), without balances |
 | `/check` | Staking check of any address: pool status and fees, governance vote, rewards, with a shareable page per address |
 | `/votes` | Open and recent governance actions in plain words, with the votes of an address's DRep and pool (`/governance/` is taken by the static rationale files) |
 | `/browse` | Latest tokens, search by policy id, fingerprint or `$handle`, token details with policy lock status |

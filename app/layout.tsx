@@ -4,7 +4,7 @@ import ErrorToast from "@components/ErrorToast";
 import { IS_MAINNET, NETWORK } from "@cardano/network";
 import { POOL_TICKER, TELEGRAM_URL } from "@cardano/pool";
 import { SITE_URL } from "@cardano/site";
-import { ArrowRightStartOnRectangleIcon, BookOpenIcon, CalculatorIcon, CodeBracketIcon, DocumentTextIcon, FireIcon, GiftIcon, LockClosedIcon, PaperAirplaneIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
+import { ArrowRightStartOnRectangleIcon, BookOpenIcon, CalculatorIcon, CodeBracketIcon, DocumentTextIcon, FireIcon, GiftIcon, LockClosedIcon, PaperAirplaneIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Image from "next/image";
@@ -69,6 +69,9 @@ export default function RootLayout({
                   <p className="section-label mb-1 px-3">Your ADA</p>
                   <NavLink href="/check" icon={<ShieldCheckIcon className="size-5" />}>
                     Staking check
+                  </NavLink>
+                  <NavLink href="/wrapped" icon={<SparklesIcon className="size-5" />}>
+                    Wrapped
                   </NavLink>
                   <NavLink href="/votes" icon={<ScaleIcon className="size-5" />}>
                     Governance
