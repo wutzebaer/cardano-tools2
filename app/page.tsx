@@ -19,6 +19,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ReactNode } from "react";
 import CheckForm from "./check/CheckForm";
+import { GUIDES } from "./guides/guides";
 
 export const metadata: Metadata = {
   title: { absolute: "Cardano Tools · Free toolbox for Cardano: mint NFTs, staking check, tax report" },
@@ -171,6 +172,18 @@ export default function Page() {
         <Link href="/pool" className="btn btn-primary shrink-0">
           Stake with [{POOL_TICKER}]
         </Link>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-brand text-xl font-semibold tracking-tight">Guides</h2>
+        <div className="grid gap-3 md:grid-cols-3">
+          {GUIDES.map((item) => (
+            <Link key={item.slug} href={`/guides/${item.slug}`} className="surface group flex flex-col gap-2 p-5 transition-colors hover:border-primary/60">
+              <h3 className="font-semibold group-hover:text-primary">{item.title}</h3>
+              <p className="text-sm leading-relaxed text-base-content/60">{item.description}</p>
+            </Link>
+          ))}
+        </div>
       </section>
 
       <section className="flex flex-col gap-4">

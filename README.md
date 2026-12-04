@@ -25,6 +25,7 @@ Besides the pages the server does a few things of its own:
 | `/rewards` | Distribute ADA and tokens to the delegators of a pool |
 | `/statement` | Wallet statement with fiat values and CSV export |
 | `/tax` | Staking rewards per epoch with their value on the payout day, totals per year, CSV and print view |
+| `/guides` | Short guides to common questions (withdrawing rewards, taxes, minting), each leading to its tool |
 | `/pool` | The Cardano Tools pool [TOOLS] and delegation |
 | `/koios` | Documentation of the public Koios API the pool serves, with every endpoint to try (`public/specs/koios.yaml`, written by `scripts/koios-spec.sh`) |
 | `/legal` | Imprint, privacy and terms |
