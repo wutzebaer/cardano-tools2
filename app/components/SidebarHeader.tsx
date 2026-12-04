@@ -3,7 +3,7 @@ import Link from "next/link";
 
 const SidebarHeader = () => {
   return (
-    <Link href="/browse" className="flex items-center gap-3 px-2 py-1">
+    <Link href="/" className="flex items-center gap-3 px-2 py-1">
       <Image
         src="/images/cardano-tools-logo.svg"
         alt="Cardano Tools logo"

@@ -10,15 +10,6 @@ const nextConfig: NextConfig = {
     },
   },
 
-  async rewrites() {
-    return [
-      {
-        source: "/", // Incoming request path
-        destination: "/browse", // Path to serve content from
-      },
-    ];
-  },
-
   // addresses of the previous Cardano Tools, so old links and bookmarks keep working
   async redirects() {
     const moved: Record<string, string> = {

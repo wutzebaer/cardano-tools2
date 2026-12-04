@@ -5,7 +5,7 @@ import { connection } from "next/server";
 export const metadata: Metadata = {
   title: "Cardano token explorer",
   description: "The newest NFTs and tokens on Cardano as they are minted. Search by policy id, fingerprint or $handle and see whether a policy is locked.",
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/browse" },
 };
 
 export default async function Page() {
