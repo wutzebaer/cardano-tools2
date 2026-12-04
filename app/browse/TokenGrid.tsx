@@ -4,15 +4,17 @@ import { loadFeedPage, loadSearchPage, TokenPage } from "./loadTokens";
 import CollectionCard from "./CollectionCard";
 import { FeedEntry, groupFeed } from "./groupTokens";
 import { formatCompact } from "@cardano/format";
+import { RegistryListEntry, registrySubject } from "@cardano/tokenRegistry";
 import TokenCard from "@components/TokenCard";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 /** Fungible tokens are minted by the million, the badge stays short. */
-const mintedBadge = (minted: number) => `${formatCompact(minted)} tokens`;
+const mintedBadge = (minted: number, registry?: RegistryListEntry) => `${formatCompact(minted / 10 ** (registry?.decimals ?? 0))} ${registry?.ticker ?? "tokens"}`;
 
 export default function TokenGrid({ query, initial }: { query?: string; initial: TokenPage }) {
   const [tokens, setTokens] = useState(initial.tokens);
   const [collections, setCollections] = useState(initial.collections);
+  const [registry, setRegistry] = useState(initial.registry);
   const [cursor, setCursor] = useState(initial.cursor);
   const [hasMore, setHasMore] = useState(initial.hasMore);
   const [loading, setLoading] = useState(false);
@@ -44,6 +46,7 @@ export default function TokenGrid({ query, initial }: { query?: string; initial:
             return [...page.tokens.filter((token) => !seen.has(token.maMintId)), ...prev];
           });
           setCollections((prev) => ({ ...prev, ...page.collections }));
+          setRegistry((prev) => ({ ...prev, ...page.registry }));
         })
         .finally(() => {
           pollingRef.current = false;
@@ -71,6 +74,7 @@ export default function TokenGrid({ query, initial }: { query?: string; initial:
         request.then((page) => {
           setTokens((prev) => [...prev, ...page.tokens]);
           setCollections((prev) => ({ ...prev, ...page.collections }));
+          setRegistry((prev) => ({ ...prev, ...page.registry }));
           setCursor(page.cursor);
           setHasMore(page.hasMore);
           loadingRef.current = false;
@@ -94,13 +98,21 @@ export default function TokenGrid({ query, initial }: { query?: string; initial:
     <>
       {tokens.length > 0 ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-5">
-          {entries.map((entry) =>
-            entry.kind === "collection" ? (
-              <CollectionCard key={entry.policyId} policyId={entry.policyId} tokens={entry.tokens} collection={collections[entry.policyId]} />
-            ) : (
-              <TokenCard key={`${entry.token.maFingerprint}-${entry.token.maMintId}`} item={entry.token} collection={collections[entry.token.maPolicyId]} badge={entry.minted != null ? mintedBadge(entry.minted) : undefined} />
-            )
-          )}
+          {entries.map((entry) => {
+            if (entry.kind === "collection") {
+              return <CollectionCard key={entry.policyId} policyId={entry.policyId} tokens={entry.tokens} collection={collections[entry.policyId]} />;
+            }
+            const registered = registry[registrySubject(entry.token)];
+            return (
+              <TokenCard
+                key={`${entry.token.maFingerprint}-${entry.token.maMintId}`}
+                item={entry.token}
+                collection={collections[entry.token.maPolicyId]}
+                registry={registered}
+                badge={entry.minted != null ? mintedBadge(entry.minted, registered) : undefined}
+              />
+            );
+          })}
         </div>
       ) : null}
       {hasMore ? <div ref={sentinelRef} className="flex justify-center py-8">{loading ? <span className="loading loading-spinner loading-md text-primary" /> : null}</div> : null}

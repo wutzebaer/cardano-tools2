@@ -5,6 +5,7 @@ import { technicalToken } from "@cardano/technicalToken";
 import { shortenId } from "@cardano/format";
 import { assetNameFromHex } from "@cardano/hex";
 import { toIpfsUrl } from "@cardano/ipfs";
+import { RegistryListEntry, registrySubject } from "@cardano/tokenRegistry";
 import { CollectionInfo } from "@cardano/wayup";
 import IpfsImage from "@components/IpfsImage";
 import TokenImagePlaceholder from "@components/TokenImagePlaceholder";
@@ -12,11 +13,24 @@ import { Verified } from "@components/JpgStoreIcons";
 import Link from "next/link";
 import { ReactNode } from "react";
 
-function TokenCard({ item, collection, footer, badge }: { item: TokenListItem; collection?: CollectionInfo; footer?: ReactNode; badge?: string }) {
+function TokenCard({
+  item,
+  collection,
+  registry,
+  footer,
+  badge,
+}: {
+  item: TokenListItem;
+  collection?: CollectionInfo;
+  /** The entry of the token in the token registry, for a name and a picture it does not have itself. */
+  registry?: RegistryListEntry;
+  footer?: ReactNode;
+  badge?: string;
+}) {
   const href = `/browse/token/${item.maFingerprint}`;
   // the royalty token, the group of a drop, a reference NFT: shown as what they are
   const technical = technicalToken(item.maName);
-  const name = (technical?.kind === "group" ? technical.name : undefined) || item.name || technical?.name || assetNameFromHex(item.maName);
+  const name = (technical?.kind === "group" ? technical.name : undefined) || item.name || registry?.name || technical?.name || assetNameFromHex(item.maName);
   const imageSrc = toIpfsUrl(item.image);
   const collectionName = collection?.name;
 
@@ -25,6 +39,9 @@ function TokenCard({ item, collection, footer, badge }: { item: TokenListItem; c
       <Link href={href} scroll={false} className="relative block aspect-square overflow-hidden bg-base-300">
         {imageSrc ? (
           <IpfsImage width="512" height="512" className="aspect-square w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]" src={imageSrc} alt={name} />
+        ) : registry ? (
+          // the logo of the token registry: often dark on a clear ground, so it gets a white one
+          <IpfsImage width="512" height="512" className="aspect-square w-full bg-white object-contain p-[12%]" src={`/registry-logo/${registrySubject(item)}`} alt={name} unoptimized />
         ) : (
           <TokenImagePlaceholder kind={technical?.kind} />
         )}

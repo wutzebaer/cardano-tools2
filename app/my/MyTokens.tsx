@@ -1,7 +1,8 @@
 "use client";
 
 import { answered } from "@cardano/answer";
-import { formatNumber, shortenId } from "@cardano/format";
+import { formatTokenAmount, shortenId } from "@cardano/format";
+import { registrySubject } from "@cardano/tokenRegistry";
 import { Verified } from "@components/JpgStoreIcons";
 import TokenCard from "@components/TokenCard";
 import { inputClass, Notice } from "@components/ui";
@@ -90,9 +91,12 @@ export default function MyTokens() {
               <span className="text-xs font-normal text-base-content/45">{tokens.length}</span>
             </Link>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-5">
-              {tokens.map((token) => (
-                <TokenCard key={token.maFingerprint} item={token} collection={collection} footer={token.quantity === 1 ? "1 token" : `${formatNumber(token.quantity)} tokens`} />
-              ))}
+              {tokens.map((token) => {
+                // a registered token is held in its own unit: 37,362.44 NIGHT and not 37 billion tokens
+                const registered = current?.data?.registry[registrySubject(token)];
+                const amount = token.quantity === 1 && !registered?.decimals ? "1 token" : `${formatTokenAmount(token.quantity, registered?.decimals ?? 0)} ${registered?.ticker ?? "tokens"}`;
+                return <TokenCard key={token.maFingerprint} item={token} collection={collection} registry={registered} footer={amount} />;
+              })}
             </div>
           </section>
         );

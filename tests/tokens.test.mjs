@@ -13,7 +13,7 @@ import { formatAda, formatTokenAmount, shortenId } from "../app/cardano/format.t
 import { assetNameFromHex, cip67Label } from "../app/cardano/hex.ts";
 import { toIpfsUrl } from "../app/cardano/ipfs.ts";
 import { metadataDecimals, parseMetadata, toDisplayMetadata, tokenFiles, tokenImage } from "../app/cardano/tokenMetadata.ts";
-import { parseRegistryEntry } from "../app/cardano/tokenRegistry.ts";
+import { parseRegistryEntries, parseRegistryEntry } from "../app/cardano/tokenRegistry.ts";
 
 const token = (patch = {}) => ({
   id: "1",
@@ -207,4 +207,17 @@ test("what the token registry says is not trusted blindly", () => {
   assert.deepEqual(entry, { name: "X", description: undefined, ticker: undefined, url: undefined, decimals: undefined, logo: undefined });
   assert.equal(parseRegistryEntry({ subject: "00" }), null);
   assert.equal(parseRegistryEntry(null), null);
+});
+
+test("a query of the token registry gives the entries by token, without the unknown ones", () => {
+  const answer = {
+    subjects: [
+      { subject: "aa", name: { value: "NIGHT" }, ticker: { value: "NIGHT" }, decimals: { value: 6 }, logo: { value: "iVBORw0KGgo=" } },
+      { subject: "bb" },
+      { name: { value: "no subject" } },
+    ],
+  };
+  assert.deepEqual(parseRegistryEntries(answer), { aa: { name: "NIGHT", ticker: "NIGHT", decimals: 6 } });
+  assert.deepEqual(parseRegistryEntries(null), {});
+  assert.deepEqual(parseRegistryEntries({ subjects: "x" }), {});
 });
