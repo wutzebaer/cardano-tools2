@@ -1,6 +1,7 @@
 import { IS_MAINNET, NETWORK } from "@cardano/network";
 import { POOL_ID, POOL_TICKER, TELEGRAM_URL } from "@cardano/pool";
 import CopyButton from "@components/CopyButton";
+import { LocalNumber } from "@components/LocalNumber";
 import { ExternalLink } from "@components/ui";
 import { HeartIcon, LockOpenIcon, ServerStackIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
@@ -11,7 +12,15 @@ import PoolStake from "./PoolStake";
 const FACTS = [
   { value: "0%", label: "Margin", detail: "The pool keeps no share of your rewards" },
   { value: "170 ₳", label: "Fixed fee per epoch", detail: "Not paid by you: taken once from the rewards of the whole pool before they are shared. The lowest the protocol allows" },
-  { value: "50,000+ ₳", label: "Pledge", detail: "The operator's own stake in the pool" },
+  {
+    value: (
+      <>
+        <LocalNumber value={50_000} />+ ₳
+      </>
+    ),
+    label: "Pledge",
+    detail: "The operator's own stake in the pool",
+  },
   { value: "2021", label: "Minting blocks since", detail: "More than 570 blocks so far" },
 ];
 
