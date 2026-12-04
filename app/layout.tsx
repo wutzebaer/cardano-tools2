@@ -4,7 +4,7 @@ import ErrorToast from "@components/ErrorToast";
 import { IS_MAINNET, NETWORK } from "@cardano/network";
 import { POOL_TICKER, TELEGRAM_URL } from "@cardano/pool";
 import { SITE_URL } from "@cardano/site";
-import { ArrowRightStartOnRectangleIcon, CalculatorIcon, CodeBracketIcon, DocumentTextIcon, FireIcon, GiftIcon, LockClosedIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
+import { ArrowRightStartOnRectangleIcon, CalculatorIcon, CodeBracketIcon, DocumentTextIcon, FireIcon, GiftIcon, LockClosedIcon, PaperAirplaneIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Image from "next/image";
@@ -110,6 +110,9 @@ export default function RootLayout({
                   <p className="section-label mb-1 mt-4 px-3">For developers</p>
                   <NavLink href="/koios" icon={<CodeBracketIcon className="size-5" />}>
                     Koios API
+                  </NavLink>
+                  <NavLink href="/submit" icon={<PaperAirplaneIcon className="size-5" />}>
+                    Submit API
                   </NavLink>
 
                   <p className="section-label mb-1 mt-4 px-3">This site</p>

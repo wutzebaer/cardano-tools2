@@ -31,7 +31,7 @@ const MAX_SEEN = 200_000;
 const MAX_RECENT = 500;
 
 /** The pages a view is counted for; anything else is "other", so that made-up paths cannot grow the list. */
-const PAGES = ["home", "browse", "burn", "check", "close", "drop", "koios", "legal", "mint", "my", "pool", "rewards", "statement", "tax", "timelock", "votes"];
+const PAGES = ["home", "browse", "burn", "check", "close", "drop", "koios", "legal", "mint", "my", "pool", "rewards", "statement", "submit", "tax", "timelock", "votes"];
 const KINDS = ["mint", "burn", "drop-create", "drop-buy", "drop-burn", "delegation", "withdrawal", "vote", "send"];
 
 const today = () => new Date().toISOString().slice(0, 10);
