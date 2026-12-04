@@ -6,6 +6,11 @@ export const GUIDES = [
     description: "Since 2025 Cardano only pays out staking rewards to wallets that chose a DRep. What that means, your three options and how to fix it in one transaction.",
   },
   {
+    slug: "choose-stake-pool",
+    title: "How to choose a Cardano stake pool",
+    description: "Margin, fixed fee, size and warning signs: what decides how much of the staking rewards reaches you, and why a 0% margin is not the whole story.",
+  },
+  {
     slug: "staking-rewards-tax",
     title: "How to report Cardano staking rewards for taxes",
     description: "Which values you need for your tax return, where to get them for every epoch and how to export them as CSV, with Germany as an example.",

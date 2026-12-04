@@ -165,7 +165,7 @@ export default function Page() {
         <div className="flex grow flex-col gap-1">
           <h2 className="text-brand text-xl font-semibold tracking-tight">Paid for by a stake pool, not by you</h2>
           <p className="text-sm leading-relaxed text-base-content/60">
-            Cardano Tools is run by the independent stake pool [{POOL_TICKER}], with 0% margin and making blocks since 2021. Delegate to it and you earn the usual
+            Cardano Tools is run by the independent stake pool [{POOL_TICKER}], with 0% margin and making blocks since 2021. Delegate to it and you earn staking
             rewards while your stake keeps these tools free. Your ADA never leaves your wallet.
           </p>
         </div>
@@ -176,7 +176,7 @@ export default function Page() {
 
       <section className="flex flex-col gap-4">
         <h2 className="text-brand text-xl font-semibold tracking-tight">Guides</h2>
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2">
           {GUIDES.map((item) => (
             <Link key={item.slug} href={`/guides/${item.slug}`} className="surface group flex flex-col gap-2 p-5 transition-colors hover:border-primary/60">
               <h3 className="font-semibold group-hover:text-primary">{item.title}</h3>
