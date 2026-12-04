@@ -150,7 +150,12 @@ async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string;
       <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-12">
         <div className="self-start lg:sticky lg:top-12">
           <div className="surface overflow-hidden">
-            {imageSrc ? <IpfsImage width="1024" height="1024" className="h-auto w-full" src={imageSrc} alt={name} priority /> : <TokenImagePlaceholder kind={technical?.kind} />}
+            {imageSrc ? (
+              // a logo of the registry is often dark on a transparent ground: it gets a white one
+              <IpfsImage width="1024" height="1024" className={`h-auto w-full ${image ? "" : "bg-white p-[10%]"}`} src={imageSrc} alt={name} priority />
+            ) : (
+              <TokenImagePlaceholder kind={technical?.kind} />
+            )}
           </div>
         </div>
 
