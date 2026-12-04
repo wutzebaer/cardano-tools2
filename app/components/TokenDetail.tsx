@@ -204,6 +204,7 @@ async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string;
                     target="_blank"
                     className="btn btn-sm gap-2 border-line bg-base-200 hover:border-line-strong hover:bg-base-300"
                   >
+                    <Image src="/images/minswap.ico" alt="" width="16" height="16" />
                     Minswap
                     <ArrowTopRightOnSquareIcon className="size-3.5 text-base-content/45" />
                   </Link>
