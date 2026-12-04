@@ -4,7 +4,7 @@ import { Answer, answer, UserError } from "@cardano/answer";
 import { getAddressByHandle, getAddressTokens, getStakeAddress, getStakeCheck } from "@cardano/dbsync";
 import { IS_MAINNET } from "@cardano/network";
 import { getRegistryEntries, RegistryListEntry, registrySubject } from "@cardano/tokenRegistry";
-import { estimateValues, getAdaPrice, getCollectionFloors, getTokenPrices, TokenValue } from "@cardano/tokenValue";
+import { estimateValues, getAdaPrice, getCollectionSalePrices, getTokenPrices, TokenValue } from "@cardano/tokenValue";
 import { TokenListItem } from "@cardano/types";
 import { isListed } from "@cardano/technicalToken";
 import { CollectionInfo, getCollectionInfos } from "@cardano/wayup";
@@ -63,18 +63,18 @@ export async function loadAddressTokens(input: string, withWorth = false): Promi
     if (!withWorth || !IS_MAINNET) {
       return { address, tokens, collections: Object.fromEntries(collectionInfos), registry };
     }
-    // a price for what looks fungible, the registered tokens first; a floor for the policies of single tokens
+    // a price for what looks fungible, the registered tokens first; the last sales for the policies of single tokens
     const fungible = tokens.filter((token) => token.quantity > 1 || registry[registrySubject(token)]).map(registrySubject);
     const registered = fungible.filter((unit) => registry[unit]);
     const single = tokens.filter((token) => token.quantity === 1).map((token) => token.maPolicyId);
-    const [prices, floors, lovelace, adaPrice] = await Promise.all([
+    const [prices, sold, lovelace, adaPrice] = await Promise.all([
       getTokenPrices([...registered, ...fungible]),
-      getCollectionFloors([...new Set(single)].slice(0, MAX_COLLECTION_LOOKUPS)),
+      getCollectionSalePrices([...new Set(single)].slice(0, MAX_COLLECTION_LOOKUPS)),
       walletLovelace(address),
       getAdaPrice(),
     ]);
     const decimals = Object.fromEntries(Object.entries(registry).map(([unit, entry]) => [unit, entry.decimals]));
-    const worth: WalletWorth = { values: estimateValues(tokens, prices, floors, decimals), lovelace, adaPrice };
+    const worth: WalletWorth = { values: estimateValues(tokens, prices, sold, decimals), lovelace, adaPrice };
     return { address, tokens, collections: Object.fromEntries(collectionInfos), registry, worth };
   });
 }

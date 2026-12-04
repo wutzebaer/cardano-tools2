@@ -14,7 +14,7 @@ import { assetNameFromHex, cip67Label } from "../app/cardano/hex.ts";
 import { toIpfsUrl } from "../app/cardano/ipfs.ts";
 import { metadataDecimals, parseMetadata, toDisplayMetadata, tokenFiles, tokenImage } from "../app/cardano/tokenMetadata.ts";
 import { parseRegistryEntries, parseRegistryEntry } from "../app/cardano/tokenRegistry.ts";
-import { estimateValues, parseCollectionFloor, parseTokenPrice } from "../app/cardano/tokenValue.ts";
+import { estimateValues, parseSalesAverage, parseTokenPrice } from "../app/cardano/tokenValue.ts";
 
 const token = (patch = {}) => ({
   id: "1",
@@ -231,13 +231,16 @@ test("a token has a price where it is really traded", () => {
   assert.equal(parseTokenPrice(null), null);
 });
 
-test("a collection has a floor price where something of it is listed", () => {
-  assert.equal(parseCollectionFloor([{ result: { data: { listings: 4, price: 513 } } }]), 513);
-  assert.equal(parseCollectionFloor([{ result: { data: { listings: 0, price: 513 } } }]), null);
-  assert.equal(parseCollectionFloor([{ error: {} }]), null);
+test("an NFT is worth the average of the last ten sales of its collection", () => {
+  const sales = (prices) => [{ result: { data: { results: prices.map((price) => ({ eventType: "sweep", price })) } } }];
+  assert.equal(parseSalesAverage(sales([500_000_000, 600_000_000, 0])), 550);
+  // the eleventh sale no longer counts
+  assert.equal(parseSalesAverage(sales([...Array(10).fill(100_000_000), 9_000_000_000])), 100);
+  assert.equal(parseSalesAverage(sales([])), null);
+  assert.equal(parseSalesAverage([{ error: {} }]), null);
 });
 
-test("tokens are valued at their price, single tokens at the floor of their policy", () => {
+test("tokens are valued at their price, single tokens at what their policy sold for", () => {
   const tokens = [
     { maPolicyId: "aa", maName: "01", maFingerprint: "night", quantity: 37_362_442_780 },
     { maPolicyId: "bb", maName: "02", maFingerprint: "nft", quantity: 1 },
@@ -247,7 +250,7 @@ test("tokens are valued at their price, single tokens at the floor of their poli
   const values = estimateValues(tokens, { aa01: { ada: 0.5, decimals: 6 }, cc03: { ada: 2 } }, { bb: 513, dd: 9 }, { cc03: 2 });
   assert.deepEqual(values, {
     night: { ada: 18_681.22139, kind: "price" },
-    nft: { ada: 513, kind: "floor" },
+    nft: { ada: 513, kind: "sales" },
     registered: { ada: 10, kind: "price" },
   });
 });

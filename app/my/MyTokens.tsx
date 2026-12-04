@@ -11,8 +11,24 @@ import { useWallet } from "@components/useWallet";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AddressTokens, loadAddressTokens } from "./loadTokens";
+
+type Currency = "EUR" | "USD";
+const CURRENCY_KEY = "currency";
+/** The currency values are shown in: kept in the browser, so it is chosen once. */
+const currencyListeners = new Set<() => void>();
+const onCurrency = (listener: () => void) => {
+  currencyListeners.add(listener);
+  return () => {
+    currencyListeners.delete(listener);
+  };
+};
+const storedCurrency = (): Currency => (localStorage.getItem(CURRENCY_KEY) === "USD" ? "USD" : "EUR");
+const chooseCurrency = (currency: Currency) => {
+  localStorage.setItem(CURRENCY_KEY, currency);
+  currencyListeners.forEach((listener) => listener());
+};
 
 export default function MyTokens() {
   const { wallet } = useWallet();
@@ -25,6 +41,7 @@ export default function MyTokens() {
   const walletHandle = useHandle(wallet?.stakeAddress);
   const input = typed ?? (query || walletHandle || wallet?.stakeAddress || "");
   const [result, setResult] = useState<{ query: string; data?: AddressTokens; error?: string } | null>(null);
+  const currency = useSyncExternalStore(onCurrency, storedCurrency, (): Currency => "EUR");
 
   // without an explicit search the connected wallet is shown
   const address = query || wallet?.stakeAddress || "";
@@ -54,21 +71,22 @@ export default function MyTokens() {
     return [...byPolicy];
   }, [current]);
 
-  // what the wallet is worth: its ADA, the tokens with a price and the NFTs at the floor of their collection
+  // what the wallet is worth: its ADA, the tokens with a price and the NFTs at what their collection sold for
   const worth = useMemo(() => {
     const found = current?.data?.worth;
     if (!found) return null;
     const tokens = current?.data?.tokens ?? [];
-    const sum = (kind: "price" | "floor") => tokens.reduce((total, token) => total + (found.values[token.maFingerprint]?.kind === kind ? found.values[token.maFingerprint].ada : 0), 0);
+    const sum = (kind: "price" | "sales") => tokens.reduce((total, token) => total + (found.values[token.maFingerprint]?.kind === kind ? found.values[token.maFingerprint].ada : 0), 0);
     const ada = (found.lovelace ?? 0) / LOVELACE_PER_ADA;
     const priced = sum("price");
-    const floors = sum("floor");
+    const nfts = sum("sales");
     const unvalued = tokens.filter((token) => !found.values[token.maFingerprint]).length;
-    return { ...found, ada, priced, floors, total: ada + priced + floors, unvalued };
+    return { ...found, ada, priced, nfts, total: ada + priced + nfts, unvalued };
   }, [current]);
   const ada = (value: number) => formatLovelace(value * LOVELACE_PER_ADA, { maxDigits: value < 100 ? 2 : 0 });
-  const fiat = (value: number, price: number | undefined, currency: string) =>
-    price ? (value * price).toLocaleString("en-US", { style: "currency", currency, maximumFractionDigits: value * price < 100 ? 2 : 0 }) : null;
+  // values in the chosen currency; in ADA while its price is not known
+  const rate = currency === "USD" ? worth?.adaPrice.usd : worth?.adaPrice.eur;
+  const money = (value: number) => (rate ? (value * rate).toLocaleString("en-US", { style: "currency", currency, maximumFractionDigits: value * rate < 100 ? 2 : 0 }) : ada(value));
 
   const search = (e: FormEvent) => {
     e.preventDefault();
@@ -100,17 +118,23 @@ export default function MyTokens() {
       {worth && (worth.total > 0 || worth.lovelace != null) ? (
         <section className="surface flex flex-col gap-3 p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2 className="text-sm font-medium text-base-content/60">Estimated value</h2>
+            <div className="flex items-center gap-3">
+              <h2 className="text-sm font-medium text-base-content/60">Estimated value</h2>
+              <select className="select select-xs w-auto border-line bg-base-300" aria-label="Currency" value={currency} onChange={(e) => chooseCurrency(e.target.value as Currency)}>
+                <option value="EUR">€ EUR</option>
+                <option value="USD">$ USD</option>
+              </select>
+            </div>
             <p className="text-right">
-              <span className="text-brand text-2xl font-semibold tracking-tight tabular-nums">{ada(worth.total)}</span>
-              <span className="ml-3 text-sm text-base-content/55 tabular-nums">{[fiat(worth.total, worth.adaPrice.usd, "USD"), fiat(worth.total, worth.adaPrice.eur, "EUR")].filter(Boolean).join(" · ")}</span>
+              <span className="text-brand text-2xl font-semibold tracking-tight tabular-nums">{money(worth.total)}</span>
+              {rate ? <span className="ml-3 text-sm text-base-content/55 tabular-nums">{ada(worth.total)}</span> : null}
             </p>
           </div>
           <dl className="grid grid-cols-3 gap-3 text-sm">
             {[
-              ["ADA", worth.lovelace == null ? "unknown" : ada(worth.ada)],
-              ["Tokens", ada(worth.priced)],
-              ["NFTs at floor", ada(worth.floors)],
+              ["ADA", worth.lovelace == null ? "unknown" : money(worth.ada)],
+              ["Tokens", money(worth.priced)],
+              ["NFTs", money(worth.nfts)],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt className="text-xs text-base-content/45">{label}</dt>
@@ -119,7 +143,7 @@ export default function MyTokens() {
             ))}
           </dl>
           <p className="text-xs text-base-content/45">
-            Tokens at their price on Minswap, NFTs at the floor price of their collection on Wayup: a single NFT can be worth more or less.
+            Tokens at their price on Minswap, NFTs at the average of the last 10 sales of their collection on Wayup: a single NFT can be worth more or less.
             {worth.lovelace == null ? " The ADA of an address without a stake key are not counted." : " ADA include the rewards."}
             {worth.unvalued > 0 ? ` ${worth.unvalued} ${worth.unvalued === 1 ? "token has no price and counts" : "tokens have no price and count"} as nothing.` : ""}
           </p>
@@ -144,9 +168,9 @@ export default function MyTokens() {
                 const footer = value ? (
                   <>
                     {amount}
-                    <span className="ml-2 text-base-content/70" title={value.kind === "floor" ? "The floor price of the collection on Wayup" : "At the price on Minswap"}>
-                      {value.kind === "floor" ? "floor " : ""}
-                      {ada(value.ada)}
+                    <span className="ml-2 text-base-content/70" title={value.kind === "sales" ? "The average of the last 10 sales of the collection on Wayup" : "At the price on Minswap"}>
+                      {value.kind === "sales" ? "≈ " : ""}
+                      {money(value.ada)}
                     </span>
                   </>
                 ) : (
