@@ -63,7 +63,7 @@ export default function RootLayout({
 
               {/* as high as the window: the logo above and the stake button and footer below always stay in sight, only the menu between them scrolls */}
               <aside className="flex h-dvh w-72 flex-col gap-4 border-r border-line bg-base-100 p-4">
-                <SidebarHeader />
+                <SidebarHeader version={packageJson.version} />
 
                 <nav className="-mr-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-2 [scrollbar-width:thin]">
                   {/* grouped by who a tool is for: everybody who holds ADA, collectors, token creators, pool operators */}
@@ -169,7 +169,6 @@ export default function RootLayout({
                     <Link href="/legal/imprint" className="hover:text-base-content">
                       Imprint
                     </Link>
-                    <span title="Version">v{packageJson.version}</span>
                   </div>
                 </div>
               </aside>
