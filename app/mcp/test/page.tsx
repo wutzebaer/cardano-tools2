@@ -15,7 +15,7 @@ export default function Page() {
       <div className="flex flex-col gap-4 text-sm text-base-content/65">
         <p>
           The page calls the tool <code className="font-mono text-[13px]">staking_rewards_report</code> of the MCP server at <code className="font-mono text-[13px]">/api/mcp</code>, gets the price, lets your wallet sign the
-          payment and calls the tool again with it. The server checks the payment, makes the report and only then sends the transaction to the chain.
+          payment and calls the tool again with it. The server checks the payment, makes the report and only then sends the transaction to the chain. While the tool is free, the first step already returns the report.
         </p>
         <PaidReportTest />
       </div>

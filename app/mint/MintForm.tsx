@@ -15,7 +15,8 @@ import TxResult from "@components/TxResult";
 import { ExternalLink, Notice, secondaryButtonClass, StepNumber } from "@components/ui";
 import { ConnectedWallet } from "@components/useWallet";
 import { CodeBracketIcon, ExclamationTriangleIcon, MinusIcon, PlusIcon } from "@heroicons/react/24/outline";
-import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import MetadataEditor from "./MetadataEditor";
 import PolicySelector from "./PolicySelector";
 import RoyaltyPrompt, { RoyaltyStatus } from "./RoyaltyPrompt";
@@ -34,6 +35,20 @@ interface MintResult {
 
 /** Tokens listed with their link after a mint, a long list is cut there. */
 const LISTED_TOKENS = 50;
+
+/** A fungible token as the link of an AI agent describes it, e.g. `/mint?kind=fungible&name=Coin&amount=1000`. Checked by the form like typed values. */
+function fungibleFromLink(params: URLSearchParams): MintToken {
+  const token = newFungible(params.get("name")?.slice(0, 64) || "Token");
+  const digits = (key: string) => (/^\d{1,19}$/.test(params.get(key) ?? "") ? params.get(key)! : "");
+  return {
+    ...token,
+    amount: digits("amount") || token.amount,
+    decimals: digits("decimals"),
+    ticker: params.get("ticker")?.slice(0, 9) ?? "",
+    description: params.get("description")?.slice(0, 500) ?? "",
+    url: params.get("url")?.slice(0, 200) ?? "",
+  };
+}
 
 function newFungible(name: string): MintToken {
   return {
@@ -341,7 +356,8 @@ function Nfts({ wallet }: { wallet: ConnectedWallet }) {
  * order of the NFT form: the policy first, then the tokens, then the mint.
  */
 function Fungible({ wallet }: { wallet: ConnectedWallet }) {
-  const [tokens, setTokens] = useState<MintToken[]>(() => [newFungible("Token")]);
+  const params = useSearchParams();
+  const [tokens, setTokens] = useState<MintToken[]>(() => [params.get("kind") === "fungible" ? fungibleFromLink(params) : newFungible("Token")]);
   const [editing, setEditing] = useState(false);
   const [result, setResult] = useState<MintResult | null>(null);
   const selection = usePolicies(wallet);
@@ -402,7 +418,7 @@ function Fungible({ wallet }: { wallet: ConnectedWallet }) {
 }
 
 function Mint({ wallet }: { wallet: ConnectedWallet }) {
-  const [kind, setKind] = useState<"nft" | "fungible">("nft");
+  const [kind, setKind] = useState<"nft" | "fungible">(useSearchParams().get("kind") === "fungible" ? "fungible" : "nft");
   return (
     <div className="flex flex-col gap-6">
       <div className="join">
@@ -418,5 +434,9 @@ function Mint({ wallet }: { wallet: ConnectedWallet }) {
 }
 
 export default function MintForm() {
-  return <ConnectWallet message="Connect a wallet to mint tokens or to sell them as a drop.">{(wallet) => <Mint wallet={wallet} />}</ConnectWallet>;
+  return <ConnectWallet message="Connect a wallet to mint tokens or to sell them as a drop.">{(wallet) => (
+        <Suspense>
+          <Mint wallet={wallet} />
+        </Suspense>
+      )}</ConnectWallet>;
 }

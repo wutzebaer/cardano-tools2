@@ -7,13 +7,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ReactNode } from "react";
-import { paymentSettings } from "./payment";
+import { facilitatorUrl, paymentSettings, reportPriceLovelace } from "./payment";
 import { REQUESTS_PER_MINUTE } from "./rateLimit";
 
 export const metadata: Metadata = {
   title: "MCP server for AI agents",
   description:
-    "A free MCP server with Cardano chain data for Claude, ChatGPT, Cursor and other AI agents: staking check, stake pools, governance votes, tokens and transactions. A rewards report for taxes is paid per call in ADA with x402.",
+    "A free MCP server with Cardano chain data for Claude, ChatGPT, Cursor and other AI agents: staking check, stake pools, governance votes, tokens, transactions, account statement, rewards report and links to mint, airdrop and lock with your own wallet.",
   alternates: { canonical: "/mcp" },
 };
 
@@ -23,7 +23,7 @@ const CLAUDE_CODE = `claude mcp add --transport http cardano-tools ${MCP_URL}`;
 const CURSOR = JSON.stringify({ mcpServers: { "cardano-tools": { url: MCP_URL } } }, null, 2);
 const VS_CODE = JSON.stringify({ servers: { "cardano-tools": { type: "http", url: MCP_URL } } }, null, 2);
 
-const TOOLS: { name: string; text: string; paid?: boolean }[] = [
+const TOOLS: { name: string; text: string; paid?: boolean; link?: boolean }[] = [
   { name: "check_staking", text: "Where an address or $handle stakes and whether that is fine: pool, fees, saturation, retirement, returns, DRep, and better pools if there is a problem." },
   { name: "pool_info", text: "A stake pool by ticker or pool id: fees, pledge, stake, delegators, blocks and returns of the last epochs, what stands out." },
   { name: "governance_votes", text: "What Cardano is voting on, in plain words, and how the DRep and the pool of an address voted." },
@@ -31,6 +31,13 @@ const TOOLS: { name: string; text: string; paid?: boolean }[] = [
   { name: "token_details", text: "One token or NFT: name, supply, standard, metadata and its policy script." },
   { name: "explain_transaction", text: "A transaction by its hash: confirmed or not, who got how much ADA, its metadata and message." },
   { name: "staking_rewards_report", text: "Staking rewards of one calendar year, each payout with its EUR or USD value on the payout day, per month and year.", paid: true },
+  { name: "account_statement", text: "Transactions and rewards of an address in one year, with their value at the time if asked. No balance." },
+  { name: "cardano_wrapped", text: "The year of an address in a few numbers to share: rewards, transactions, pool, DRep and a persona." },
+  { name: "recent_mints", text: "The NFTs and tokens minted most recently." },
+  { name: "mint_token_link", text: "A link to the mint page, filled in with a fungible token.", link: true },
+  { name: "reward_delegators_link", text: "A link to the page that sends ADA to the delegators of a pool, filled in with pool, amount and message.", link: true },
+  { name: "timelock_link", text: "A link to the timelock page, filled in with an amount and a date.", link: true },
+  { name: "wallet_page_link", text: "A link to burning tokens, the NFT drops, closing a wallet or the wallet viewer.", link: true },
 ];
 
 const QUESTIONS = [
@@ -39,6 +46,8 @@ const QUESTIONS = [
   "Which governance actions are open right now, and how did my DRep vote?",
   "What happened in transaction 1a2b…?",
   "Make my staking rewards report for 2025 in EUR.",
+  "Show me my Cardano Wrapped for this year.",
+  "I want to mint 1,000,000 MYCOIN, give me the link.",
 ];
 
 function Code({ children }: { children: ReactNode }) {
@@ -69,6 +78,8 @@ export default async function Page() {
   await connection();
   const payments = paymentSettings();
   const price = payments ? formatLovelace(payments.priceLovelace, { unit: " ADA" }) : null;
+  const free = !reportPriceLovelace();
+  const facilitator = facilitatorUrl();
 
   return (
     <>
@@ -114,29 +125,27 @@ export default async function Page() {
 
         <Section title="Tools">
           <dl className="flex flex-col gap-3">
-            {TOOLS.filter((tool) => !tool.paid || payments).map((tool) => (
+            {TOOLS.filter((tool) => !tool.paid || free || payments).map((tool) => (
               <div key={tool.name} className="flex flex-col gap-0.5 sm:flex-row sm:gap-4">
                 <dt className="shrink-0 font-mono text-[13px] font-semibold text-base-content/80 sm:w-52">{tool.name}</dt>
                 <dd>
-                  {tool.text} <span className={tool.paid ? "font-medium text-warning" : "text-success"}>{tool.paid ? `${price} per call.` : "Free."}</span>
+                  {tool.text} <span className={tool.paid && !free ? "font-medium text-warning" : "text-success"}>{tool.paid && !free ? `${price} per call.` : "Free."}</span>
                 </dd>
               </div>
             ))}
           </dl>
+          <p>
+            The tools ending in <Code>_link</Code> change nothing themselves. They give back a link to a page of this site, filled in where that helps; you open it, connect your wallet, check everything and sign there.
+            No agent gets a key or signs for you. Closing a wallet is never filled in with an address, so that nobody can send you there with theirs.
+          </p>
           <p className="text-base-content/50">Questions to try: {QUESTIONS.map((question) => `“${question}”`).join(" ")}</p>
         </Section>
 
+        {free || !payments ? null : (
         <Section title="Prices">
           <p>
-            Everything on this website stays free, and so do all tools of the server but one.
-            {payments ? (
-              <>
-                {" "}
-                The rewards report for a year costs {price} per call, paid in ADA on Cardano mainnet with <ExternalLinkText href="https://www.x402.org/">x402</ExternalLinkText>, the open standard for payments by agents.
-              </>
-            ) : (
-              <> A rewards report for a year, paid per call in ADA with x402, follows soon. Until then the same report is free on the page <Link href="/tax" className="text-primary hover:underline">Rewards report</Link>.</>
-            )}
+            Everything on this website stays free, and so do all tools of the server but one. The rewards report for a year costs {price} per call, paid in ADA on Cardano mainnet with{" "}
+            <ExternalLinkText href="https://www.x402.org/">x402</ExternalLinkText>, the open standard for payments by agents.
           </p>
           {payments ? (
             <p>
@@ -153,11 +162,20 @@ Payments are checked and sent by the pool&apos;s own x402 facilitator at{" "}
             </p>
           ) : null}
         </Section>
+        )}
 
         <p>
-          Per IP address up to {REQUESTS_PER_MINUTE} requests per minute are answered. The server counts how often each tool is called, nothing about what was asked. Answers are information from the chain, not financial or
+          All tools are free{free ? "" : " but the rewards report"}, without an account or a key, paid for by the stake pool [{POOL_TICKER}]. Per IP address up to {REQUESTS_PER_MINUTE} requests per minute are answered. The server counts how often each tool is called, nothing about what was asked. Answers are information from the chain, not financial or
           tax advice.
         </p>
+
+        {free && facilitator ? (
+          <p>
+            For developers who want to take payments in ADA from agents: the pool also runs a public{" "}
+            <ExternalLinkText href="https://www.x402.org/">x402</ExternalLinkText> facilitator for Cardano mainnet at{" "}
+            <ExternalLinkText href={facilitator}>{facilitator.replace(/^https?:\/\//, "")}</ExternalLinkText>, on its own node and free to use. This server does not charge for anything with it at the moment.
+          </p>
+        ) : null}
 
         <div className="flex flex-wrap gap-2">
           <ExternalLink href="https://modelcontextprotocol.io/">About MCP</ExternalLink>

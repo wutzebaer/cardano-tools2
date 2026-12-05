@@ -32,7 +32,8 @@ import { ExternalLink, Field, inputClass, Notice, secondaryButtonClass } from "@
 import { ConnectedWallet } from "@components/useWallet";
 import { Address } from "@emurgo/cardano-serialization-lib-browser";
 import { BellAlertIcon, LockClosedIcon, LockOpenIcon, PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 interface TokenRow {
   key: string;
@@ -53,8 +54,13 @@ function tokenLabel(token: LockedToken) {
 function Timelocks({ wallet }: { wallet: ConnectedWallet }) {
   useBrowserFormat();
   const [now, setNow] = useState(() => Date.now() / 1000);
-  const [when, setWhen] = useState("");
-  const [ada, setAda] = useState("");
+  // a link, e.g. of an AI agent, can fill the form in: /timelock?ada=100&until=2027-06-01T00:00:00Z, shown in the browser's time zone
+  const params = useSearchParams();
+  const [when, setWhen] = useState(() => {
+    const until = Date.parse(params.get("until") ?? "");
+    return Number.isFinite(until) ? toLocalInput(Math.floor(until / 1000)) : "";
+  });
+  const [ada, setAda] = useState(/^\d+(\.\d+)?$/.test(params.get("ada") ?? "") ? params.get("ada")! : "");
   const [tokenRows, setTokenRows] = useState<TokenRow[]>([]);
   const [funds, setFunds] = useState<{ wallet: ConnectedWallet; lovelace: bigint; assets: WalletAsset[]; changeAddress: Address } | null>(null);
   const [loaded, setLoaded] = useState<{ wallet: ConnectedWallet; locks: Timelock[] } | null>(null);
@@ -331,5 +337,9 @@ function Timelocks({ wallet }: { wallet: ConnectedWallet }) {
 }
 
 export default function TimelockForm() {
-  return <ConnectWallet message="Connect a wallet to lock ADA and tokens or to take back what you have locked.">{(wallet) => <Timelocks wallet={wallet} />}</ConnectWallet>;
+  return <ConnectWallet message="Connect a wallet to lock ADA and tokens or to take back what you have locked.">{(wallet) => (
+        <Suspense>
+          <Timelocks wallet={wallet} />
+        </Suspense>
+      )}</ConnectWallet>;
 }

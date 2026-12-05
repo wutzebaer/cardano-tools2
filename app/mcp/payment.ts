@@ -4,7 +4,8 @@
  * The agent signs a transaction that pays the price to MCP_PAY_TO and hands it over unsent. The server checks it,
  * runs the tool and only then sends the transaction to the chain; a tool that fails costs nothing. Checking and
  * sending is done by the pool's own x402 facilitator at X402_FACILITATOR_URL, no outside service is involved.
- * Without MCP_PAY_TO and X402_FACILITATOR_URL the paid tools are not offered at all. Server only.
+ * The rewards report is free while MCP_REPORT_PRICE_LOVELACE is not set or 0. With a price it is paid, and without
+ * MCP_PAY_TO and X402_FACILITATOR_URL it is not offered at all. Server only.
  */
 import { NETWORK } from "@cardano/network";
 import { SITE_URL } from "@cardano/site";
@@ -19,7 +20,19 @@ import path from "node:path";
 export const X402_NETWORK = `cardano:${NETWORK.name}` as const;
 
 /** One ADA: about what an output must hold at least on Cardano, so a payment cannot be smaller. */
-const DEFAULT_PRICE_LOVELACE = 1_000_000;
+const MIN_PRICE_LOVELACE = 1_000_000;
+
+/** Price of the rewards report in lovelace, 0 while it is free; a price above 0 is at least one ADA. */
+export function reportPriceLovelace() {
+  const price = Number(process.env.MCP_REPORT_PRICE_LOVELACE?.trim() || 0);
+  if (!Number.isSafeInteger(price) || price <= 0) return 0;
+  return Math.max(price, MIN_PRICE_LOVELACE);
+}
+
+/** The public x402 facilitator of the pool, if one is set up. */
+export function facilitatorUrl() {
+  return process.env.X402_FACILITATOR_URL?.trim() || null;
+}
 
 /** The chain has to hold the payment, a block is enough for an amount this small. */
 const CONFIRMATIONS = 0;
@@ -31,17 +44,13 @@ export interface PaymentSettings {
   facilitatorUrl: string;
 }
 
-/** What the environment sets up for payments, null while the paid tools are off. */
+/** What the environment sets up for payments, null while the report is free or payments are not set up. */
 export function paymentSettings(): PaymentSettings | null {
   const payTo = process.env.MCP_PAY_TO?.trim();
-  const facilitatorUrl = process.env.X402_FACILITATOR_URL?.trim();
-  if (!payTo || !facilitatorUrl) return null;
-  const price = Number(process.env.MCP_REPORT_PRICE_LOVELACE);
-  return {
-    payTo,
-    priceLovelace: Number.isSafeInteger(price) && price >= DEFAULT_PRICE_LOVELACE ? price : DEFAULT_PRICE_LOVELACE,
-    facilitatorUrl,
-  };
+  const facilitator = facilitatorUrl();
+  const priceLovelace = reportPriceLovelace();
+  if (!payTo || !facilitator || !priceLovelace) return null;
+  return { payTo, priceLovelace, facilitatorUrl: facilitator };
 }
 
 // the routes of the site are built apart, the payment state has to be the same object for all of them

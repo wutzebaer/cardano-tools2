@@ -87,7 +87,11 @@ function Test({ wallet }: { wallet: ConnectedWallet }) {
       setLog("");
       const result = await callTool(args());
       const payment = result.structuredContent;
-      if (!payment?.accepts?.length) throw new Error(`No price in the answer: ${result.content?.[0]?.text ?? ""}`);
+      if (!payment?.accepts?.length) {
+        // without a price the tool answers right away
+        say(`${result.isError ? "Error" : "No price: the tool is free right now. The report"}:\n${(result.content?.[0]?.text ?? "").slice(0, 6000)}`);
+        return;
+      }
       setRequired(payment);
       const accepted = payment.accepts[0];
       say(`Price: ${Number(accepted.amount) / 1e6} ADA to ${accepted.payTo} on ${accepted.network}`);

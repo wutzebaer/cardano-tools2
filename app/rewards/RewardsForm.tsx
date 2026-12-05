@@ -18,7 +18,8 @@ import { ExternalLink, Field, inputClass, Notice, secondaryButtonClass, StepNumb
 import { ConnectedWallet } from "@components/useWallet";
 import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useHandles } from "@components/useHandles";
-import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { LoadedStakers, loadStakers } from "./loadStakers";
 import { Pool, resolvePool } from "./rewardsFormLogic";
 
@@ -46,13 +47,16 @@ interface Run {
 function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) {
   useBrowserFormat();
   // null until the user types: until then the field shows the pool whose pledge this wallet is, if it is one
-  const [typedPool, setPoolInput] = useState<string | null>(null);
+  // a link, e.g. of an AI agent, can fill the form in: /rewards?pool=TOOLS&ada=500&message=Thanks
+  const params = useSearchParams();
+  const number = (key: string) => (/^\d+(\.\d+)?$/.test(params.get(key) ?? "") ? params.get(key)! : null);
+  const [typedPool, setPoolInput] = useState<string | null>(params.get("pool")?.trim().slice(0, 64) || null);
   const [owned, setOwned] = useState<{ wallet: ConnectedWallet; pools: string[] } | null>(null);
-  const [epoch, setEpoch] = useState(() => `${currentEpoch()}`);
-  const [minStake, setMinStake] = useState("1000");
-  const [ada, setAda] = useState("");
+  const [epoch, setEpoch] = useState(() => number("epoch") ?? `${currentEpoch()}`);
+  const [minStake, setMinStake] = useState(number("minStake") ?? "1000");
+  const [ada, setAda] = useState(number("ada") ?? "");
   const [tokenRows, setTokenRows] = useState<TokenRow[]>([]);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(params.get("message")?.slice(0, MESSAGE_MAX_BYTES) ?? "");
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [loaded, setLoaded] = useState<{ pool: string; epoch: number; data: LoadedStakers } | null>(null);
   /** The read that failed last, and how often the user asked to try again */
@@ -444,5 +448,9 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
 }
 
 export default function RewardsForm({ pools }: { pools: Pool[] }) {
-  return <ConnectWallet message="Connect the wallet that holds the ADA and tokens you want to distribute.">{(wallet) => <Rewards wallet={wallet} pools={pools} />}</ConnectWallet>;
+  return <ConnectWallet message="Connect the wallet that holds the ADA and tokens you want to distribute.">{(wallet) => (
+        <Suspense>
+          <Rewards wallet={wallet} pools={pools} />
+        </Suspense>
+      )}</ConnectWallet>;
 }

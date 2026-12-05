@@ -145,7 +145,7 @@ export async function governance(address: string | undefined, includeClosed: boo
 
 type TokenListItem = components["schemas"]["TokenListItem"];
 
-const tokenItem = (token: TokenListItem) => ({
+export const tokenItem = (token: TokenListItem) => ({
   name: token.name ?? assetNameText(token.maName) ?? null,
   fingerprint: token.maFingerprint,
   policyId: token.maPolicyId,
