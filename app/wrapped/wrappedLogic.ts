@@ -2,7 +2,8 @@ import { getStatement } from "@cardano/dbsync";
 import { shortenId } from "@cardano/format";
 import { cache } from "react";
 import { load as loadCheck } from "../check/summary";
-import { loadPrices, PricePoint, StatementRow } from "../statement/loadStatement";
+import { loadPrices, PricePoint } from "../statement/loadStatement";
+import { isReward, isTransaction, YearStats, yearStats } from "./wrappedStats";
 
 const LOVELACE = 1_000_000;
 
@@ -27,9 +28,10 @@ export interface Wrapped {
   /** "DRep name", "abstain", "no confidence" or null when the choice is still open */
   vote: string | null;
   persona: Persona;
+  stats: YearStats;
+  /** Percent per year delegators earned across the network lately, null if unknown */
+  networkReturn: number | null;
 }
-
-const isReward = (row: StatementRow) => row.operations.some((op) => op.startsWith("REWARD"));
 
 /** Price of one ADA at the given time: the last close at or before it. Prices are ascending. */
 function priceAt(prices: PricePoint[], unixSeconds: number) {
@@ -44,8 +46,10 @@ function priceAt(prices: PricePoint[], unixSeconds: number) {
   return prices[low][1];
 }
 
+type Base = Omit<Wrapped, "persona" | "stats" | "networkReturn">;
+
 /** One title per address, the first rule that fits. Light-hearted, never about how much someone holds. */
-function personaOf(w: Omit<Wrapped, "persona">): Persona {
+function personaOf(w: Base): Persona {
   if (w.transactions === 0 && w.rewardEpochs > 0) return { title: "The Diamond Hand", text: "Not a single transaction all year. Just staking and letting the rewards pile up." };
   if (w.transactions >= 100) return { title: "The Power User", text: `${w.transactions} transactions in one year. The chain knows your name.` };
   if (w.vote && w.vote !== "abstain" && w.rewardEpochs > 0) return { title: "The Citizen", text: "Staking and a say in governance. This is how Cardano is meant to be used." };
@@ -80,12 +84,12 @@ export const loadWrapped = cache(async (input: string, year: number): Promise<Wr
   });
 
   const rewards = inYear.filter(isReward);
-  const transactions = inYear.filter((row) => row.txHash && row.operations.some((op) => op === "IN" || op === "OUT"));
+  const transactions = inYear.filter(isTransaction);
   const rewardsUsd = prices.ok
     ? rewards.reduce((sum, row) => sum + (row.rewards / LOVELACE) * (priceAt(prices.value, Date.parse(row.timestamp) / 1000) ?? 0), 0)
     : null;
 
-  const base: Omit<Wrapped, "persona"> = {
+  const base: Base = {
     year,
     name: check.label.startsWith("$") ? check.label : shortenId(stakeAddress, 8),
     stakeAddress,
@@ -97,7 +101,8 @@ export const loadWrapped = cache(async (input: string, year: number): Promise<Wr
     poolTicker: check.check.pool?.ticker ?? (check.check.pool ? "a pool without a name" : null),
     vote: voteOf(check.check.drepId, check.drepName),
   };
-  return { ...base, persona: personaOf(base) };
+  const networkReturn = check.performance?.networkRoa;
+  return { ...base, persona: personaOf(base), stats: yearStats(inYear), networkReturn: networkReturn && networkReturn > 0 ? networkReturn : null };
 });
 
 /** The year that is shown: the running one, and in the first half of January still the one that just ended. */

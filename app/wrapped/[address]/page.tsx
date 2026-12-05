@@ -8,6 +8,7 @@ import { ReactNode, Suspense } from "react";
 import { AddressProps, inputOf } from "../../check/addressParam";
 import CheckForm from "../../check/CheckForm";
 import { loadWrapped, Wrapped, wrappedYear } from "../wrappedLogic";
+import { returnVerdict } from "../wrappedStats";
 
 export async function generateMetadata({ params }: AddressProps): Promise<Metadata> {
   const year = wrappedYear();
@@ -30,6 +31,113 @@ function Stat({ value, label, detail, small }: { value: ReactNode; label: string
       <p className={`text-brand font-semibold tracking-tight break-words ${small ? "text-xl sm:text-2xl" : "text-3xl sm:text-4xl"}`}>{value}</p>
       <p className="text-sm font-medium">{label}</p>
       {detail ? <p className="text-xs text-base-content/50">{detail}</p> : null}
+    </div>
+  );
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** Rewards month by month as bars, the best month in the brand colours. */
+function Months({ data }: { data: Wrapped }) {
+  const { monthsAda, bestMonth } = data.stats;
+  const highest = Math.max(...monthsAda, 1);
+  return (
+    <section className="surface flex flex-col gap-4 p-5 sm:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-lg font-semibold">Rewards month by month</h3>
+        {bestMonth != null ? (
+          <p className="text-sm text-base-content/60">
+            Best month: <span className="text-brand font-semibold">{MONTH_NAMES[bestMonth]}</span>, <LocalNumber value={Math.round(monthsAda[bestMonth])} /> ₳
+          </p>
+        ) : null}
+      </div>
+      <div className="flex h-40 items-end gap-1.5 sm:gap-3">
+        {monthsAda.map((ada, month) => (
+          <div key={MONTHS[month]} className="flex h-full flex-1 flex-col items-center justify-end gap-2" title={`${MONTH_NAMES[month]}: ${Math.round(ada)} ADA`}>
+            <div
+              className={`w-full rounded-t-md ${month === bestMonth ? "bg-linear-to-t from-primary to-accent" : ada > 0 ? "bg-primary/35" : "bg-base-300"}`}
+              style={{ height: `${Math.max((ada / highest) * 100, ada > 0 ? 4 : 2)}%` }}
+            />
+            <span className={`text-[10px] sm:text-xs ${month === bestMonth ? "font-semibold text-accent" : "text-base-content/50"}`}>{MONTHS[month]}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** The return on the stake next to the network, as two bars. No balance is shown, only percent. */
+function ReturnCompare({ own, network, input }: { own: number; network: number; input: string }) {
+  const top = Math.max(own, network) * 1.15;
+  const rows = [
+    { label: "Your stake", value: own, bar: "bg-linear-to-r from-primary to-accent" },
+    { label: "Network average", value: network, bar: "bg-base-content/30" },
+  ];
+  return (
+    <div className="surface flex flex-col gap-4 p-5 sm:p-6">
+      <h3 className="text-lg font-semibold">Your return</h3>
+      <div className="flex flex-col gap-3">
+        {rows.map((row) => (
+          <div key={row.label} className="flex flex-col gap-1">
+            <div className="flex justify-between text-sm">
+              <span className="text-base-content/70">{row.label}</span>
+              <span className="font-semibold">{row.value.toFixed(2)} % per year</span>
+            </div>
+            <div className="h-3 rounded-full bg-base-300">
+              <div className={`h-3 rounded-full ${row.bar}`} style={{ width: `${(row.value / top) * 100}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="text-sm text-base-content/65">
+        Your rewards were {returnVerdict(own, network)}.{" "}
+        <Link href={`/check/${encodeURIComponent(input)}`} className="text-primary hover:underline">
+          The staking check
+        </Link>{" "}
+        shows what decides it: fees, pool size and blocks.
+      </p>
+    </div>
+  );
+}
+
+const hourText = (hour: number) => `${String(hour).padStart(2, "0")}:00 UTC`;
+
+/** A few personal highlights, each only when there is something to say. */
+function Facts({ data, wide }: { data: Wrapped; wide?: boolean }) {
+  const { biggestReward, longestStreak, busiestMonth, usualHour } = data.stats;
+  const facts: { label: string; value: ReactNode; detail?: ReactNode }[] = [];
+  if (biggestReward)
+    facts.push({
+      label: "Biggest single reward",
+      value: (
+        <>
+          <LocalNumber value={Math.round(biggestReward.ada * 10) / 10} /> ₳
+        </>
+      ),
+      detail: new Date(biggestReward.timestamp).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }),
+    });
+  if (longestStreak > 1) facts.push({ label: "Longest run of rewards", value: `${longestStreak} epochs`, detail: `${longestStreak * 5} days without a gap` });
+  if (busiestMonth) facts.push({ label: "Busiest month", value: MONTH_NAMES[busiestMonth.month], detail: `${busiestMonth.transactions} transactions` });
+  if (usualHour != null)
+    facts.push({
+      label: usualHour >= 22 || usualHour < 5 ? "Night owl" : usualHour < 10 ? "Early bird" : "Usual time",
+      value: hourText(usualHour),
+      detail: "when most of your transactions went out",
+    });
+  if (!facts.length) return null;
+  return (
+    <div className="surface flex flex-col gap-4 p-5 sm:p-6">
+      <h3 className="text-lg font-semibold">Highlights</h3>
+      <dl className={`grid grid-cols-2 gap-4 ${wide ? "lg:grid-cols-4" : ""}`}>
+        {facts.map((fact) => (
+          <div key={fact.label} className="flex flex-col gap-0.5">
+            <dt className="text-xs tracking-wide text-base-content/50 uppercase">{fact.label}</dt>
+            <dd className="text-brand text-xl font-semibold">{fact.value}</dd>
+            {fact.detail ? <dd className="text-xs text-base-content/50">{fact.detail}</dd> : null}
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }
@@ -72,6 +180,20 @@ function Result({ data, input }: { data: Wrapped; input: string }) {
         <Stat value={<LocalNumber value={data.rewardEpochs} />} label="Epochs with rewards" detail="An epoch lasts 5 days, a year has about 73" />
         <Stat value={<LocalNumber value={data.transactions} />} label="Transactions" />
         <Stat value={data.firstYear ?? "–"} label="On chain since" />
+      </section>
+
+      {data.stats.bestMonth != null ? <Months data={data} /> : null}
+
+      {data.stats.ownReturn != null && data.networkReturn != null ? (
+        <section className="grid gap-3 lg:grid-cols-2">
+          <ReturnCompare own={data.stats.ownReturn} network={data.networkReturn} input={input} />
+          <Facts data={data} />
+        </section>
+      ) : (
+        <Facts data={data} wide />
+      )}
+
+      <section className="grid grid-cols-2 gap-3">
         <Stat value={data.poolTicker ? `[${data.poolTicker}]` : "none"} label="Stake pool" detail={data.poolTicker ? "where the stake is now" : "not staking right now"} />
         <Stat small={(data.vote?.length ?? 0) > 12} value={data.vote ?? "open"} label="Vote" detail={data.vote ? "where the voting rights go" : "no choice yet: rewards cannot be withdrawn"} />
       </section>
