@@ -61,10 +61,11 @@ export default function RootLayout({
             <div className="drawer-side z-40 print:hidden">
               <label htmlFor="my-drawer-2" aria-label="close sidebar" className="drawer-overlay"></label>
 
-              <aside className="flex min-h-full w-72 flex-col gap-8 border-r border-line bg-base-100 p-4">
+              {/* as high as the window: the logo above and the stake button and footer below always stay in sight, only the menu between them scrolls */}
+              <aside className="flex h-dvh w-72 flex-col gap-4 border-r border-line bg-base-100 p-4">
                 <SidebarHeader />
 
-                <nav className="flex flex-col gap-1">
+                <nav className="-mr-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-2 [scrollbar-width:thin]">
                   {/* grouped by who a tool is for: everybody who holds ADA, collectors, token creators, pool operators */}
                   <p className="section-label mb-1 px-3">Your ADA</p>
                   <NavLink href="/check" icon={<ShieldCheckIcon className="size-5" />}>
@@ -145,9 +146,7 @@ export default function RootLayout({
                   </NavLink>
                 </nav>
 
-                <div className="grow"></div>
-
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-3 border-t border-line pt-4">
                   {IS_MAINNET ? (
                     <StakeNow />
                   ) : (
