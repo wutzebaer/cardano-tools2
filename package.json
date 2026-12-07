@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@emurgo/cardano-serialization-lib-browser": "^17",
+    "@emurgo/cardano-serialization-lib-nodejs": "^17.0.0",
     "@heroicons/react": "^2",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@noble/hashes": "^2.4.0",

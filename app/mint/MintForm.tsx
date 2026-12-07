@@ -22,7 +22,8 @@ import PolicySelector from "./PolicySelector";
 import RoyaltyPrompt, { RoyaltyStatus } from "./RoyaltyPrompt";
 import TokenForm, { tokenErrors } from "./TokenForm";
 import { usePolicies } from "./usePolicies";
-import { prepareWrappedNft } from "../wrapped/wrappedNft";
+import { buildWrappedMint, prepareWrappedNft } from "../wrapped/wrappedNft";
+import { signAndSubmitPrepared } from "@cardano/transaction";
 
 interface MintResult {
   txHashes: string[];
@@ -418,18 +419,21 @@ function Fungible({ wallet }: { wallet: ConnectedWallet }) {
   );
 }
 
-/** The year of an address from Cardano Wrapped as one NFT, made ready by the server: pick a policy and mint. */
+/**
+ * The year of an address from Cardano Wrapped as one NFT under the official policy of Cardano Tools. The server
+ * builds and signs the mint, the wallet only adds its signature: nobody can mint a Wrapped with made-up numbers.
+ */
 function WrappedMint({ wallet, input }: { wallet: ConnectedWallet; input: string }) {
-  const [token, setToken] = useState<MintToken | null>(null);
+  const [nft, setNft] = useState<{ token: MintToken; policyId: string; minted: boolean } | null>(null);
   const [error, setError] = useState<string>();
-  const [result, setResult] = useState<MintResult | null>(null);
-  const selection = usePolicies(wallet);
+  const [minting, setMinting] = useState(false);
+  const [txHash, setTxHash] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     prepareWrappedNft(input).then((answer) => {
       if (cancelled) return;
-      if (answer.ok) setToken(answer.value);
+      if (answer.ok) setNft(answer.value);
       else setError(answer.error);
     });
     return () => {
@@ -437,46 +441,71 @@ function WrappedMint({ wallet, input }: { wallet: ConnectedWallet; input: string
     };
   }, [input]);
 
-  if (result) return <Minted result={result} onReset={() => setResult(null)} />;
+  const mint = async () => {
+    setMinting(true);
+    setError(undefined);
+    try {
+      const [changeAddress, utxos] = await Promise.all([wallet.connection.getChangeAddress(), wallet.connection.getUtxos()]);
+      const built = await buildWrappedMint(input, changeAddress, utxos ?? []);
+      if (!built.ok) throw new Error(built.error);
+      setTxHash(await signAndSubmitPrepared(wallet.connection, built.value));
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      setMinting(false);
+    }
+  };
+
+  if (txHash && nft)
+    return (
+      <TxResult title="Your Cardano Wrapped is on its way" txHashes={[txHash]} onReset={() => setTxHash(null)} resetLabel="Back">
+        <p className="text-sm text-base-content/65">
+          Once it is on chain, &quot;{nft.token.name}&quot; is in your wallet, under the official policy <span className="font-mono text-xs break-all">{nft.policyId}</span>.
+        </p>
+      </TxResult>
+    );
 
   return (
-    <div className="flex flex-col gap-6">
-      <PolicyChoice wallet={wallet} selection={selection} step={1} />
-
-      <div className="surface flex flex-col gap-4 p-5">
-        <h3 className="flex items-center gap-3 text-base font-semibold tracking-tight">
-          <StepNumber>2</StepNumber>
-          Your Cardano Wrapped NFT
-        </h3>
-        {error ? (
-          <Notice tone="warning">{error}</Notice>
-        ) : token ? (
-          <div className="grid gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            {/* eslint-disable-next-line @next/next/no-img-element -- the picture the NFT gets, served by this site */}
-            <img src={`/wrapped/${encodeURIComponent(input)}/opengraph-image`} alt={token.name} className="w-full rounded-box border border-line" />
-            <dl className="flex flex-col gap-2 text-sm">
-              <div>
-                <dt className="text-xs text-base-content/50 uppercase">Name</dt>
-                <dd className="font-semibold">{token.name}</dd>
-              </div>
-              {token.properties.map((property) => (
-                <div key={property.key}>
-                  <dt className="text-xs text-base-content/50 uppercase">{property.key}</dt>
-                  <dd className="break-words">{property.value}</dd>
-                </div>
-              ))}
-              <div>
-                <dt className="text-xs text-base-content/50 uppercase">Image</dt>
-                <dd className="font-mono text-xs break-all">{token.image}</dd>
-              </div>
-            </dl>
-          </div>
-        ) : (
-          <p className="text-sm text-base-content/60">Drawing your year and storing the picture on IPFS…</p>
-        )}
+    <div className="surface flex flex-col gap-5 p-5 sm:p-6">
+      <div>
+        <h3 className="text-lg font-semibold">Mint your Cardano Wrapped</h3>
+        <p className="text-sm text-base-content/60">
+          Minted under the official policy of Cardano Tools: only cardano-tools.io can co-sign it, so a Wrapped NFT always shows the real numbers of its address. One per address and year,
+          free of charge: you only pay the network fee and about 1.5 ADA that stays with the NFT.
+        </p>
       </div>
-
-      <MintButton wallet={wallet} selection={selection} step={3} tokens={token ? [token] : null} summary="Mints your year as one NFT into your wallet." onMinted={setResult} />
+      {nft ? (
+        <div className="grid gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the picture the NFT gets, served by this site */}
+          <img src={`/wrapped/${encodeURIComponent(input)}/opengraph-image`} alt={nft.token.name} className="w-full rounded-box border border-line" />
+          <dl className="flex flex-col gap-2 text-sm">
+            <div>
+              <dt className="text-xs text-base-content/50 uppercase">Name</dt>
+              <dd className="font-semibold">{nft.token.name}</dd>
+            </div>
+            {nft.token.properties.map((property) => (
+              <div key={property.key}>
+                <dt className="text-xs text-base-content/50 uppercase">{property.key}</dt>
+                <dd className="break-words">{property.value}</dd>
+              </div>
+            ))}
+            <div>
+              <dt className="text-xs text-base-content/50 uppercase">Policy</dt>
+              <dd className="font-mono text-xs break-all">{nft.policyId}</dd>
+            </div>
+          </dl>
+        </div>
+      ) : error ? null : (
+        <p className="text-sm text-base-content/60">Drawing your year and storing the picture on IPFS…</p>
+      )}
+      {error ? <Notice tone="warning">{error}</Notice> : null}
+      {nft?.minted ? (
+        <Notice tone="info">This Wrapped is already minted. There is one per address and year.</Notice>
+      ) : nft ? (
+        <button type="button" className="btn btn-primary self-start" disabled={minting} onClick={mint}>
+          {minting ? "Waiting for your wallet…" : "Mint my Wrapped"}
+        </button>
+      ) : null}
     </div>
   );
 }

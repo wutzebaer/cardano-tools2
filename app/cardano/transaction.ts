@@ -271,6 +271,30 @@ export const signAndSubmitTransaction = async (connection: WalletConnection, tx:
   return txHash;
 };
 
+/**
+ * Signs and submits a transaction the server built and already signed, e.g. the mint of a Cardano Wrapped NFT. Its
+ * bytes stay as they came, so the server's signature stays valid; the wallet only adds its own.
+ */
+export const signAndSubmitPrepared = async (connection: WalletConnection, txHex: string) => {
+  const fixedTransaction = FixedTransaction.from_hex(txHex);
+  const walletWitnesses = TransactionWitnessSet.from_hex(await connection.signTx(txHex, true));
+  const vkeys = walletWitnesses.vkeys();
+  for (let i = 0; i < (vkeys?.len() ?? 0); i++) {
+    fixedTransaction.add_vkey_witness(vkeys!.get(i));
+  }
+  const signedTx = fixedTransaction.to_hex();
+  try {
+    await connection.submitTx(signedTx);
+  } catch (walletError) {
+    const reason = rejectionReason(walletErrorText(walletError));
+    throw reason ? new Error(reason) : walletError;
+  }
+  const txHash = fixedTransaction.transaction_hash().to_hex();
+  announceWalletChange(txHash);
+  reportTransaction(Transaction.from_hex(txHex), txHash);
+  return txHash;
+};
+
 /** Sent to the window when a transaction of this page is on chain, so that what shows the wallet reads it again. */
 export const WALLET_CHANGED = "wallet-changed";
 

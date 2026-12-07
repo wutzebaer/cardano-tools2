@@ -11,7 +11,18 @@ import { FormEvent, useEffect, useState } from "react";
  * Takes an address, a handle or the connected wallet to the page for it: `/check/<address>` by default, or the page
  * of another section that shows something per address.
  */
-export default function CheckForm({ initial = "", base = "/check", submitLabel = "Check" }: { initial?: string; base?: string; submitLabel?: string }) {
+export default function CheckForm({
+  initial = "",
+  base = "/check",
+  submitLabel = "Check",
+  autoSubmit = true,
+}: {
+  initial?: string;
+  base?: string;
+  submitLabel?: string;
+  /** Checks a connected wallet right away on an empty page; off on the start page, which only fills in the field */
+  autoSubmit?: boolean;
+}) {
   // a `$handle` reads better in a link than the address behind it
   const checkPath = (address: string) => `${base}/${encodeURIComponent(address)}`;
   const router = useRouter();
@@ -27,8 +38,8 @@ export default function CheckForm({ initial = "", base = "/check", submitLabel =
   // Another address can still be checked from the field of the result page.
   const walletAddress = wallet?.stakeAddress;
   useEffect(() => {
-    if (walletAddress && !initial) router.replace(`${base}/${encodeURIComponent(walletAddress)}`);
-  }, [walletAddress, initial, base, router]);
+    if (autoSubmit && walletAddress && !initial) router.replace(`${base}/${encodeURIComponent(walletAddress)}`);
+  }, [autoSubmit, walletAddress, initial, base, router]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();

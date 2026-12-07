@@ -133,7 +133,7 @@ export default function Page() {
           </p>
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium text-white/85">Start with a free staking check of any address:</p>
-            <CheckForm />
+            <CheckForm autoSubmit={false} />
           </div>
         </div>
       </section>

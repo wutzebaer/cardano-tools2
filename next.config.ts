@@ -4,6 +4,12 @@ const nextConfig: NextConfig = {
   // self contained server in .next/standalone for the Docker image
   output: "standalone",
 
+  // the server builds the Wrapped mint with the Node.js build of the library; its WebAssembly is read from disk
+  serverExternalPackages: ["@emurgo/cardano-serialization-lib-nodejs"],
+  outputFileTracingIncludes: {
+    "/mint": ["./node_modules/@emurgo/cardano-serialization-lib-nodejs/*.wasm"],
+  },
+
   experimental: {
     serverActions: {
       bodySizeLimit: "110mb",
