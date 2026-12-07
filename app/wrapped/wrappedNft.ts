@@ -337,18 +337,23 @@ export async function buildWrappedBurn(changeAddressHex: string, utxosHex: strin
     builder.set_mint_builder(mint);
     const usedKeys = [...new Set(holding.map((held) => held.policyId))].map((policyId) => policies.get(policyId)!.key);
     for (const key of usedKeys) builder.add_required_signer(key.to_public().hash());
-    const rest = TransactionUnspentOutputs.new();
+    // The token UTxOs hold too little ADA for change of their own: alone, the builder would turn what is left into the
+    // fee. So the largest UTxO with only ADA (else the largest one) pays along and the rest comes back as change.
+    const coinOf = (utxo: TransactionUnspentOutput) => BigInt(utxo.output().amount().coin().to_str());
+    const onlyAda = (utxo: TransactionUnspentOutput) => !utxo.output().amount().multiasset()?.len();
+    let extra: TransactionUnspentOutput | undefined;
     for (const hex of utxosHex.slice(0, MAX_UTXOS)) {
       const utxo = TransactionUnspentOutput.from_hex(hex);
-      if (!spent.has(`${utxo.input().transaction_id().to_hex()}#${utxo.input().index()}`)) rest.add(utxo);
+      if (spent.has(`${utxo.input().transaction_id().to_hex()}#${utxo.input().index()}`)) continue;
+      if (!extra || (onlyAda(utxo) && !onlyAda(extra)) || (onlyAda(utxo) === onlyAda(extra) && coinOf(utxo) > coinOf(extra))) extra = utxo;
     }
-    try {
-      if (rest.len() > 0) builder.add_inputs_from(rest, CoinSelectionStrategyCIP2.LargestFirstMultiAsset);
-    } catch {
-      // the spent UTxOs may pay the fee on their own
-    }
+    if (!extra) throw new UserError("Burning needs a few ADA besides the test tokens in this wallet.");
+    builder.add_regular_input(extra.output().address(), extra.input(), extra.output().amount());
     builder.add_change_if_needed(changeAddress);
-    const signed = FixedTransaction.from_bytes(builder.build_tx().to_bytes());
+    const built = builder.build_tx();
+    // a burn has no output but the change: without one, everything left over would be paid as fee
+    if (built.body().outputs().len() === 0) throw new UserError("Burning needs a few ADA besides the test tokens in this wallet.");
+    const signed = FixedTransaction.from_bytes(built.to_bytes());
     for (const key of usedKeys) signed.sign_and_add_vkey_signature(key);
     return signed.to_hex();
   });
