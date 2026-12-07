@@ -1,3 +1,5 @@
+[![mcptry](https://mcptry.com/badge/io.github.wutzebaer/cardano-tools)](https://mcptry.com/servers/io.github.wutzebaer/cardano-tools)
+
 Cardano Tools is a [Next.js](https://nextjs.org) dApp: every transaction is built in the browser and signed by the user's CIP-30 wallet. Chain data comes from [cardano-db-sync-api](https://github.com/wutzebaer/cardano-db-sync-api).
 
 Besides the pages the server does a few things of its own:
