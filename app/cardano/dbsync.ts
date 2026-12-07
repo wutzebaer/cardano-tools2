@@ -193,6 +193,11 @@ export async function getStakeHandles(stakeAddresses: string[]) {
   return handleRequest(client.POST("/handles", { body: stakeAddresses, next: { revalidate: 60 } }));
 }
 
+/** All ADA Handles of a stake address */
+export async function getStakeHandleList(stakeAddress: string) {
+  return handleRequest(client.GET("/{stakeAddress}/handles", { params: { path: { stakeAddress } }, next: { revalidate: 3600 } }));
+}
+
 export async function isTransactionConfirmed(txId: string) {
   return handleRequest(
     client.GET("/transaction/{txId}/confirmed", {

@@ -1,16 +1,18 @@
-import { getStatement } from "@cardano/dbsync";
+import { getAddressTokens, getMints, getStakeHandleList, getStatement } from "@cardano/dbsync";
 import { shortenId } from "@cardano/format";
 import { cache } from "react";
 import { load as loadCheck } from "../check/summary";
 import { loadPrices, PricePoint } from "../statement/loadStatement";
+import { Fact, factsOf, FactInput, Persona, personaOf } from "./wrappedFacts";
 import { isReward, isTransaction, YearStats, yearStats } from "./wrappedStats";
 
-const LOVELACE = 1_000_000;
+export type { Fact, Persona };
 
-export interface Persona {
-  title: string;
-  text: string;
-}
+const LOVELACE = 1_000_000;
+/** Unix ms of a mainnet slot: Shelley began at slot 4492800 on 2020-07-29 21:44:51 UTC, one slot a second */
+/** Policy of the ADA Handles: they are counted as handles, not as NFTs */
+const HANDLE_POLICY = "f0ff48bbb7bbe9d59a40f1ce90e9e9d0ff5002ec48f232b49ca0fb9a";
+const slotTime = (slot: number) => (1596059091 + (slot - 4492800)) * 1000;
 
 export interface Wrapped {
   year: number;
@@ -28,6 +30,10 @@ export interface Wrapped {
   /** "DRep name", "abstain", "no confidence" or null when the choice is still open */
   vote: string | null;
   persona: Persona;
+  /** More titles that also fit, short */
+  badges: string[];
+  /** Fun facts, the most interesting first */
+  facts: Fact[];
   stats: YearStats;
   /** Percent per year delegators earned across the network lately, null if unknown */
   networkReturn: number | null;
@@ -44,19 +50,6 @@ function priceAt(prices: PricePoint[], unixSeconds: number) {
     else high = middle - 1;
   }
   return prices[low][1];
-}
-
-type Base = Omit<Wrapped, "persona" | "stats" | "networkReturn">;
-
-/** One title per address, the first rule that fits. Light-hearted, never about how much someone holds. */
-function personaOf(w: Base): Persona {
-  if (w.transactions === 0 && w.rewardEpochs > 0) return { title: "The Diamond Hand", text: "Not a single transaction all year. Just staking and letting the rewards pile up." };
-  if (w.transactions >= 100) return { title: "The Power User", text: `${w.transactions} transactions in one year. The chain knows your name.` };
-  if (w.vote && w.vote !== "abstain" && w.rewardEpochs > 0) return { title: "The Citizen", text: "Staking and a say in governance. This is how Cardano is meant to be used." };
-  if (w.firstYear === w.year) return { title: "The Newcomer", text: "Your first year on Cardano. Welcome on board." };
-  if (w.firstYear != null && w.year - w.firstYear >= 4) return { title: "The Veteran", text: `On chain since ${w.firstYear}. You have seen a few cycles.` };
-  if (w.rewardEpochs === 0) return { title: "The Free Spirit", text: "No staking this year. Delegating is free and your ADA never leaves your wallet." };
-  return { title: "The Steady Staker", text: "Staked, collected, carried on. Quietly doing it right." };
 }
 
 function voteOf(drepId: string | undefined, drepName: string | null) {
@@ -89,11 +82,30 @@ export const loadWrapped = cache(async (input: string, year: number): Promise<Wr
     ? rewards.reduce((sum, row) => sum + (row.rewards / LOVELACE) * (priceAt(prices.value, Date.parse(row.timestamp) / 1000) ?? 0), 0)
     : null;
 
-  const base: Base = {
+  const priced = prices.ok ? prices.value : [];
+  const inYearPrices = priced.filter(([seconds]) => seconds * 1000 >= start && seconds * 1000 < end);
+  const extreme = (pick: (a: number, b: number) => boolean) => {
+    const found = inYearPrices.reduce<[number, number] | null>((best, point) => (!best || pick(point[1], best[1]) ? point : best), null);
+    return found ? { date: new Date(found[0] * 1000).toISOString().slice(0, 10), price: found[1] } : null;
+  };
+  const today = priced.length ? priced[priced.length - 1][1] : null;
+  const rewardsAda = rewards.reduce((sum, row) => sum + row.rewards, 0) / LOVELACE;
+
+  // a few things around the address; each may fail without taking the page down
+  const [mints, handles, tokens] = await Promise.all([
+    getMints(stakeAddress).catch(() => null),
+    getStakeHandleList(stakeAddress).catch(() => null),
+    getAddressTokens(stakeAddress).catch(() => null),
+  ]);
+  const mintsInYear = mints
+    ? new Set(mints.filter((mint) => { const time = slotTime(mint.slotNo); return time >= start && time < end; }).map((mint) => mint.fingerprint)).size
+    : null;
+
+  const base = {
     year,
     name: check.label.startsWith("$") ? check.label : shortenId(stakeAddress, 8),
     stakeAddress,
-    rewardsAda: rewards.reduce((sum, row) => sum + row.rewards, 0) / LOVELACE,
+    rewardsAda,
     rewardsUsd,
     rewardEpochs: rewards.length,
     transactions: transactions.length,
@@ -101,8 +113,21 @@ export const loadWrapped = cache(async (input: string, year: number): Promise<Wr
     poolTicker: check.check.pool?.ticker ?? (check.check.pool ? "a pool without a name" : null),
     vote: voteOf(check.check.drepId, check.drepName),
   };
+  const stats = yearStats(inYear);
+  const factInput: FactInput = {
+    ...base,
+    rewardsUsdNow: today != null && prices.ok ? rewardsAda * today : null,
+    firstSeen: sorted[0] ? Date.parse(sorted[0].timestamp) : null,
+    mints: mintsInYear,
+    handles: handles ? handles.length : null,
+    nfts: tokens ? tokens.filter((token) => token.quantity === 1 && token.maPolicyId !== HANDLE_POLICY).length : null,
+    priceLow: extreme((a, b) => a < b),
+    priceHigh: extreme((a, b) => a > b),
+    stats,
+  };
+  const { persona, badges } = personaOf(factInput);
   const networkReturn = check.performance?.networkRoa;
-  return { ...base, persona: personaOf(base), stats: yearStats(inYear), networkReturn: networkReturn && networkReturn > 0 ? networkReturn : null };
+  return { ...base, persona, badges, facts: factsOf(factInput), stats, networkReturn: networkReturn && networkReturn > 0 ? networkReturn : null };
 });
 
 /** The year that is shown: the running one, and in the first half of January still the one that just ended. */

@@ -47,6 +47,7 @@ export default async function Image({ params }: { params: Promise<{ address: str
             <div style={{ display: "flex", fontSize: 88, fontWeight: 700, lineHeight: 1.05, backgroundImage: "linear-gradient(90deg, #22d3ee, #6f95ff, #a78bfa)", backgroundClip: "text", color: "transparent" }}>
               {ok ? data.persona.title : "Your year on Cardano"}
             </div>
+            {ok && data.badges.length ? <div style={{ display: "flex", fontSize: 26, color: "#c4c9d6", marginTop: -12 }}>{`also ${data.badges.join(" · ")}`}</div> : null}
             <div style={{ display: "flex", gap: 44 }}>
               {stats.map((stat) => (
                 <div key={stat.label} style={{ display: "flex", flexDirection: "column" }}>

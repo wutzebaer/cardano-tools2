@@ -4,6 +4,7 @@ process.env.TZ = "UTC";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { returnVerdict, yearStats } from "../app/wrapped/wrappedStats.ts";
+import { factsOf, personaOf } from "../app/wrapped/wrappedFacts.ts";
 
 const ADA = 1_000_000;
 const reward = (epoch, timestamp, ada, balanceBefore) => ({ timestamp, epoch, txHash: "", rewards: ada * ADA, change: ada * ADA, sum: (balanceBefore + ada) * ADA, operations: ["REWARD_MEMBER"] });
@@ -61,4 +62,37 @@ test("the verdict compares with the network", () => {
   assert.equal(returnVerdict(2.2, 2.1), "on par with the network or better");
   assert.equal(returnVerdict(1.8, 2.1), "a little below the network");
   assert.equal(returnVerdict(1.2, 2.1), "well below the network");
+});
+
+test("weekday, night share, silence, busiest day and holidays", () => {
+  // 2026-12-25 is a Friday, 2026-12-26 a Saturday
+  const stats = yearStats(["2026-03-01T23:00:00Z", "2026-03-01T23:30:00Z", "2026-03-01T01:00:00Z", "2026-12-25T02:00:00Z", "2026-12-26T03:00:00Z"].map(tx));
+  assert.equal(stats.nightShare, 1);
+  assert.deepEqual(stats.busiestDay, { date: "2026-03-01", transactions: 3 });
+  assert.equal(stats.longestSilence.days, 298);
+  assert.deepEqual(stats.specialDays, ["12-25"]);
+  assert.equal(stats.favouriteDay.day, 0);
+});
+
+const input = (overrides = {}) => ({
+  year: 2026, rewardsAda: 100, rewardsUsd: 50, rewardsUsdNow: 80, rewardEpochs: 60, transactions: 0, firstYear: 2022, firstSeen: Date.UTC(2022, 0, 1),
+  poolTicker: "TOOLS", vote: "Some DRep", mints: 0, handles: 0, nfts: 0, priceLow: null, priceHigh: null,
+  stats: yearStats([600, 601, 602].map((epoch, i) => reward(epoch, `2026-02-0${i + 1}T00:00:00Z`, 10, 10_000))),
+  ...overrides,
+});
+
+test("a voter is only a Citizen when nothing rarer fits", () => {
+  assert.equal(personaOf(input({ transactions: 10, rewardEpochs: 5, firstYear: 2025 })).persona.title, "The Citizen");
+  assert.equal(personaOf(input({ firstYear: 2019 })).persona.title, "The Byron Pioneer");
+  assert.equal(personaOf(input({ mints: 3 })).persona.title, "The Creator");
+  const holiday = personaOf(input({ transactions: 5, stats: yearStats(["2026-12-25T12:00:00Z", "2026-05-02T12:00:00Z", "2026-05-03T12:00:00Z", "2026-06-01T12:00:00Z", "2026-07-01T12:00:00Z"].map(tx)) }));
+  assert.equal(holiday.persona.title, "The Christmas Elf");
+  assert.ok(holiday.badges.length > 0);
+});
+
+test("facts are the most interesting first and say what rewards are worth today", () => {
+  const facts = factsOf(input());
+  assert.equal(facts[0].label, "Your rewards, then and now");
+  assert.equal(facts[0].value, "+60 %");
+  assert.ok(facts.length <= 9);
 });

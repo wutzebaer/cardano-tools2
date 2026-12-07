@@ -42,7 +42,45 @@ export interface YearStats {
   busiestMonth: { month: number; transactions: number } | null;
   /** Hour (UTC) most transactions of the year were made in, null for too few */
   usualHour: number | null;
+  /** Weekday (0 = Sunday) with the most transactions and its share, null for too few */
+  favouriteDay: { day: number; share: number } | null;
+  /** Shares of the transactions on weekends, at night (22–5 UTC) and in the morning (5–10 UTC), null for too few */
+  weekendShare: number | null;
+  nightShare: number | null;
+  morningShare: number | null;
+  /** Share of the transactions that fell into the busiest month, null for too few */
+  busiestMonthShare: number | null;
+  /** Longest stretch without a transaction between two of them, from two weeks on */
+  longestSilence: { days: number; from: string; to: string } | null;
+  firstMove: string | null;
+  lastMove: string | null;
+  /** The day (YYYY-MM-DD, UTC) with the most transactions, from three on */
+  busiestDay: { date: string; transactions: number } | null;
+  withdrawals: number;
+  /** Transactions that only brought ADA in, and ones that sent ADA out */
+  received: number;
+  sent: number;
+  /** Special days (MM-DD) with a transaction: see SPECIAL_DAYS */
+  specialDays: string[];
+  /** Days (YYYY-MM-DD) with a transaction */
+  activeDays: string[];
 }
+
+/** Days worth a mention when something happened on them, MM-DD */
+export const SPECIAL_DAYS: Record<string, { name: string; emoji: string }> = {
+  "01-01": { name: "New Year's Day", emoji: "🎆" },
+  "02-14": { name: "Valentine's Day", emoji: "💘" },
+  "04-01": { name: "April Fools' Day", emoji: "🃏" },
+  "07-29": { name: "the Shelley anniversary", emoji: "🐚" },
+  "09-29": { name: "Cardano's birthday", emoji: "🎂" },
+  "10-31": { name: "Halloween", emoji: "🎃" },
+  "12-24": { name: "Christmas Eve", emoji: "🎄" },
+  "12-25": { name: "Christmas Day", emoji: "🎁" },
+  "12-31": { name: "New Year's Eve", emoji: "🥂" },
+};
+
+const DAY = 24 * 60 * 60 * 1000;
+const dateOf = (timestamp: string) => timestamp.slice(0, 10);
 
 export const isReward = (row: StatsRow) => row.operations.some((op) => op.startsWith("REWARD"));
 export const isTransaction = (row: StatsRow) => Boolean(row.txHash) && row.operations.some((op) => op === "IN" || op === "OUT");
@@ -87,6 +125,34 @@ export function yearStats(rows: StatsRow[]): YearStats {
   }
   const busiest = mostFrequent(txMonths);
 
+  const txDays = Array.from({ length: 7 }, () => 0);
+  let weekend = 0;
+  let night = 0;
+  let morning = 0;
+  const perDate = new Map<string, number>();
+  for (const row of transactions) {
+    const time = new Date(row.timestamp);
+    const day = time.getUTCDay();
+    const hour = time.getUTCHours();
+    txDays[day]++;
+    if (day === 0 || day === 6) weekend++;
+    if (hour >= 22 || hour < 5) night++;
+    else if (hour < 10) morning++;
+    const date = dateOf(time.toISOString());
+    perDate.set(date, (perDate.get(date) ?? 0) + 1);
+  }
+  const favourite = mostFrequent(txDays);
+  const share = (count: number) => (enough ? count / transactions.length : null);
+
+  const times = transactions.map((row) => Date.parse(row.timestamp)).sort((a, b) => a - b);
+  let silence: { days: number; from: string; to: string } | null = null;
+  for (let i = 1; i < times.length; i++) {
+    const days = Math.floor((times[i] - times[i - 1]) / DAY);
+    if (days >= 14 && (!silence || days > silence.days)) silence = { days, from: new Date(times[i - 1]).toISOString(), to: new Date(times[i]).toISOString() };
+  }
+  const [busiestDate, busiestDayCount] = [...perDate.entries()].reduce<[string, number]>((best, entry) => (entry[1] > best[1] ? entry : best), ["", 0]);
+  const activeDays = [...perDate.keys()].sort();
+
   return {
     monthsAda,
     bestMonth,
@@ -95,6 +161,20 @@ export function yearStats(rows: StatsRow[]): YearStats {
     ownReturn,
     busiestMonth: enough ? { month: busiest, transactions: txMonths[busiest] } : null,
     usualHour: enough ? mostFrequent(txHours) : null,
+    favouriteDay: enough ? { day: favourite, share: txDays[favourite] / transactions.length } : null,
+    weekendShare: share(weekend),
+    nightShare: share(night),
+    morningShare: share(morning),
+    busiestMonthShare: share(txMonths[busiest]),
+    longestSilence: silence,
+    firstMove: times.length ? new Date(times[0]).toISOString() : null,
+    lastMove: times.length ? new Date(times[times.length - 1]).toISOString() : null,
+    busiestDay: busiestDayCount >= 3 ? { date: busiestDate, transactions: busiestDayCount } : null,
+    withdrawals: rows.filter((row) => row.operations.includes("WITHDRAW")).length,
+    received: transactions.filter((row) => row.operations.includes("IN") && !row.operations.includes("OUT")).length,
+    sent: transactions.filter((row) => row.operations.includes("OUT")).length,
+    specialDays: [...new Set(activeDays.map((date) => date.slice(5)))].filter((day) => day in SPECIAL_DAYS),
+    activeDays,
   };
 }
 

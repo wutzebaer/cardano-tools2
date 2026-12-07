@@ -101,44 +101,27 @@ function ReturnCompare({ own, network, input }: { own: number; network: number; 
   );
 }
 
-const hourText = (hour: number) => `${String(hour).padStart(2, "0")}:00 UTC`;
-
-/** A few personal highlights, each only when there is something to say. */
-function Facts({ data, wide }: { data: Wrapped; wide?: boolean }) {
-  const { biggestReward, longestStreak, busiestMonth, usualHour } = data.stats;
-  const facts: { label: string; value: ReactNode; detail?: ReactNode }[] = [];
-  if (biggestReward)
-    facts.push({
-      label: "Biggest single reward",
-      value: (
-        <>
-          <LocalNumber value={Math.round(biggestReward.ada * 10) / 10} /> ₳
-        </>
-      ),
-      detail: new Date(biggestReward.timestamp).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }),
-    });
-  if (longestStreak > 1) facts.push({ label: "Longest run of rewards", value: `${longestStreak} epochs`, detail: `${longestStreak * 5} days without a gap` });
-  if (busiestMonth) facts.push({ label: "Busiest month", value: MONTH_NAMES[busiestMonth.month], detail: `${busiestMonth.transactions} transactions` });
-  if (usualHour != null)
-    facts.push({
-      label: usualHour >= 22 || usualHour < 5 ? "Night owl" : usualHour < 10 ? "Early bird" : "Usual time",
-      value: hourText(usualHour),
-      detail: "when most of your transactions went out",
-    });
-  if (!facts.length) return null;
+/** The fun facts of the year, each a small card, the most interesting first. */
+function Facts({ data }: { data: Wrapped }) {
+  if (!data.facts.length) return null;
   return (
-    <div className="surface flex flex-col gap-4 p-5 sm:p-6">
-      <h3 className="text-lg font-semibold">Highlights</h3>
-      <dl className={`grid grid-cols-2 gap-4 ${wide ? "lg:grid-cols-4" : ""}`}>
-        {facts.map((fact) => (
-          <div key={fact.label} className="flex flex-col gap-0.5">
-            <dt className="text-xs tracking-wide text-base-content/50 uppercase">{fact.label}</dt>
-            <dd className="text-brand text-xl font-semibold">{fact.value}</dd>
-            {fact.detail ? <dd className="text-xs text-base-content/50">{fact.detail}</dd> : null}
+    <section className="flex flex-col gap-3">
+      <h3 className="text-lg font-semibold">Fun facts</h3>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {data.facts.map((fact) => (
+          <div key={fact.label + fact.value} className="surface flex gap-4 p-5">
+            <span className="text-3xl leading-none" aria-hidden>
+              {fact.emoji}
+            </span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p className="text-xs tracking-wide text-base-content/50 uppercase">{fact.label}</p>
+              <p className="text-brand text-xl font-semibold break-words">{fact.value}</p>
+              {fact.detail ? <p className="text-xs text-base-content/55">{fact.detail}</p> : null}
+            </div>
           </div>
         ))}
-      </dl>
-    </div>
+      </div>
+    </section>
   );
 }
 
@@ -159,6 +142,16 @@ function Result({ data, input }: { data: Wrapped; input: string }) {
           </p>
           <h2 className="bg-linear-to-r from-accent via-primary to-[#a78bfa] bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-6xl">{data.persona.title}</h2>
           <p className="max-w-xl text-base leading-relaxed text-white/75">{data.persona.text}</p>
+          {data.badges.length ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-white/50">Also:</span>
+              {data.badges.map((badge) => (
+                <span key={badge} className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-white/80">
+                  {badge}
+                </span>
+              ))}
+            </div>
+          ) : null}
           <div className="mt-2 flex flex-wrap gap-2">
             <a href={intent} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">
               Share on X
@@ -184,14 +177,9 @@ function Result({ data, input }: { data: Wrapped; input: string }) {
 
       {data.stats.bestMonth != null ? <Months data={data} /> : null}
 
-      {data.stats.ownReturn != null && data.networkReturn != null ? (
-        <section className="grid gap-3 lg:grid-cols-2">
-          <ReturnCompare own={data.stats.ownReturn} network={data.networkReturn} input={input} />
-          <Facts data={data} />
-        </section>
-      ) : (
-        <Facts data={data} wide />
-      )}
+      <Facts data={data} />
+
+      {data.stats.ownReturn != null && data.networkReturn != null ? <ReturnCompare own={data.stats.ownReturn} network={data.networkReturn} input={input} /> : null}
 
       <section className="grid grid-cols-2 gap-3">
         <Stat value={data.poolTicker ? `[${data.poolTicker}]` : "none"} label="Stake pool" detail={data.poolTicker ? "where the stake is now" : "not staking right now"} />
