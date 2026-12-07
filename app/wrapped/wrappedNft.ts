@@ -1,6 +1,7 @@
 "use server";
 
 import { answer, Answer, UserError } from "@cardano/answer";
+import { addChangeOrThrow } from "@cardano/change";
 import { cip25Metadata } from "@cardano/metadata";
 import { unixToSlot } from "@cardano/network";
 import { protocol } from "@cardano/protocol";
@@ -256,7 +257,7 @@ async function buildAndSign({ changeAddressHex, utxosHex, ttl, script, name, met
   assets.set_asset(script.hash(), name, BigNum.one());
 
   let failure: unknown;
-  for (const strategy of [CoinSelectionStrategyCIP2.RandomImproveMultiAsset, CoinSelectionStrategyCIP2.LargestFirstMultiAsset]) {
+  for (const strategy of [CoinSelectionStrategyCIP2.RandomImproveMultiAsset, CoinSelectionStrategyCIP2.LargestFirstMultiAsset, "all" as const]) {
     try {
       const builder = TransactionBuilder.new(config);
       builder.set_ttl_bignum(BigNum.from_str(`${ttl}`));
@@ -274,8 +275,13 @@ async function buildAndSign({ changeAddressHex, utxosHex, ttl, script, name, met
           .with_asset_and_min_required_coin_by_utxo_cost(assets, DataCost.new_coins_per_byte(BigNum.from_str(`${params.coinsPerUtxoByte}`)))
           .build()
       );
-      builder.add_inputs_from(utxos, strategy);
-      builder.add_change_if_needed(changeAddress);
+      if (strategy === "all") {
+        // the selections may leave too little for change: spending every UTxO leaves enough
+        for (let i = 0; i < utxos.len(); i++) builder.add_regular_input(utxos.get(i).output().address(), utxos.get(i).input(), utxos.get(i).output().amount());
+      } else {
+        builder.add_inputs_from(utxos, strategy);
+      }
+      addChangeOrThrow(builder, changeAddress);
       const signed = FixedTransaction.from_bytes(builder.build_tx().to_bytes());
       signed.sign_and_add_vkey_signature(policyKey());
       return signed.to_hex();
@@ -349,10 +355,12 @@ export async function buildWrappedBurn(changeAddressHex: string, utxosHex: strin
     }
     if (!extra) throw new UserError("Burning needs a few ADA besides the test tokens in this wallet.");
     builder.add_regular_input(extra.output().address(), extra.input(), extra.output().amount());
-    builder.add_change_if_needed(changeAddress);
+    try {
+      addChangeOrThrow(builder, changeAddress);
+    } catch {
+      throw new UserError("Burning needs a few ADA besides the test tokens in this wallet.");
+    }
     const built = builder.build_tx();
-    // a burn has no output but the change: without one, everything left over would be paid as fee
-    if (built.body().outputs().len() === 0) throw new UserError("Burning needs a few ADA besides the test tokens in this wallet.");
     const signed = FixedTransaction.from_bytes(built.to_bytes());
     for (const key of usedKeys) signed.sign_and_add_vkey_signature(key);
     return signed.to_hex();

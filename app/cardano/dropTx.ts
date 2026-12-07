@@ -2,6 +2,7 @@
  * The transactions of an NFT drop: create it, buy a token, burn one, close it. Nothing here talks to a wallet or
  * to the chain, each function takes what it needs and returns the unsigned transaction.
  */
+import { addChangeOrThrow } from "@cardano/change";
 import { DROP_CODE, DROP_TERM_BITS } from "@cardano/dropBlueprint";
 import { type AddressParts, applyDropParams, type DropConfig, type DropToken, freshSold, groupDatum, groupOfToken, type GroupState, isSold, markerName, merkleProof, merkleRoot, merkleTree, metadataDatum, type OutputReference, positionOfToken, REDEEMER, REFERENCE_LABEL, scriptHash, tickSold, USER_LABEL } from "@cardano/dropScript";
 import { hexToBytes, utf8Hex } from "@cardano/hex";
@@ -307,8 +308,13 @@ function build(context: DropTxContext, parts: Parts): Transaction {
       // what is left of the collateral comes back in an output of its own
       if (collateral.withReturn) txBuilder.set_total_collateral_and_return(big(amount), context.changeAddress);
       txBuilder.calc_script_data_hash(costModels(context.costModel));
-      const hasChange = txBuilder.add_change_if_needed(context.changeAddress);
-      if (!hasChange && count < most) continue;
+      try {
+        addChangeOrThrow(txBuilder, context.changeAddress);
+      } catch (error) {
+        // what is left does not make an output of its own: with more inputs it does
+        if (count < most) continue;
+        throw error;
+      }
       return txBuilder.build_tx();
     } catch (error) {
       lastError = error;

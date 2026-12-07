@@ -1,3 +1,4 @@
+import { addChangeOrThrow } from "@cardano/change";
 import { watchConfirmation } from "@cardano/confirmation";
 import { answered } from "@cardano/answer";
 import { isStakeRegistered } from "@cardano/dbsync";
@@ -134,7 +135,7 @@ export const buildTransaction = async (
         }
         txBuilder.add_inputs_from(transactionUnspentOutputs, strategy);
       }
-      txBuilder.add_change_if_needed(changeAddress);
+      addChangeOrThrow(txBuilder, changeAddress);
 
       return txBuilder.build_tx();
     } catch (error) {
