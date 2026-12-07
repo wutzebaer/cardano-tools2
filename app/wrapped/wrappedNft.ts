@@ -162,6 +162,8 @@ async function tokenOf(input: string, number?: number): Promise<{ data: Wrapped;
     { key: "title", value: data.persona.title },
     { key: "badges", value: data.badges.join(", ") },
     { key: "address", value: data.name },
+    // the handle can change hands, the stake address says for good whose year this is
+    { key: "stake", value: data.stakeAddress },
     ...data.facts.slice(0, 5).map((fact) => ({ key: fact.label.toLowerCase(), value: fact.value })),
     { key: "minted by", value: "cardano-tools.io/wrapped" },
   ].filter((property) => property.value);
@@ -191,6 +193,14 @@ async function alreadyMinted(policyId: string, assetName: string) {
   return getTokenDetails(policyId, assetHex)
     .then((details) => Boolean(details))
     .catch(() => false);
+}
+
+/** How many of the token are out there: 0 once it is burned, so its owner may mint it again */
+async function supplyOf(policyId: string, assetName: string) {
+  const assetHex = Buffer.from(assetName, "utf8").toString("hex");
+  return getTokenDetails(policyId, assetHex)
+    .then((details) => details?.totalSupply ?? 0)
+    .catch(() => 0);
 }
 
 const nftName = (year: number, number: number | undefined, title: string) => `Cardano Wrapped ${year}${number ? ` #${String(number).padStart(4, "0")}` : ""}: ${title}`;
@@ -293,9 +303,13 @@ async function buildAndSign({ changeAddressHex, utxosHex, ttl, script, name, met
   throw new UserError("Your wallet holds too little ADA for the mint: it needs about 2 ADA.");
 }
 
-/** The tokens of the retired test policies in the given UTxOs, with the key and script of their policy */
-function retiredHoldings(utxosHex: string[], year: number) {
-  const policies = new Map(retiredKeys().map((key) => [policyScript(year, key).hash().to_hex(), { key, script: policyScript(year, key) }]));
+/**
+ * The tokens of the retired test policies in the given UTxOs, with the key and script of their policy. With `own`, the
+ * Wrapped of the current policy instead, so its owner can burn and mint it again; never the royalty token of the collection.
+ */
+function burnableHoldings(utxosHex: string[], year: number, own = false) {
+  const keys = own ? [policyKey()] : retiredKeys();
+  const policies = new Map(keys.map((key) => [policyScript(year, key).hash().to_hex(), { key, script: policyScript(year, key) }]));
   const holding: { utxo: TransactionUnspentOutput; policyId: string; name: AssetName; amount: BigNum }[] = [];
   for (const hex of utxosHex.slice(0, MAX_UTXOS)) {
     const utxo = TransactionUnspentOutput.from_hex(hex);
@@ -306,23 +320,35 @@ function retiredHoldings(utxosHex: string[], year: number) {
       if (!policies.has(policy.to_hex())) continue;
       const names = assets!.get(policy)!;
       const keys = names.keys();
-      for (let j = 0; j < keys.len(); j++) holding.push({ utxo, policyId: policy.to_hex(), name: keys.get(j), amount: names.get(keys.get(j))! });
+      for (let j = 0; j < keys.len(); j++) {
+        if (own && keys.get(j).name().length === 0) continue;
+        holding.push({ utxo, policyId: policy.to_hex(), name: keys.get(j), amount: names.get(keys.get(j))! });
+      }
     }
   }
   return { policies, holding };
 }
 
-/** How many tokens of the retired test policies the wallet holds, so the page offers to burn them */
-export async function retiredTokenCount(utxosHex: string[]): Promise<Answer<number>> {
-  return answer(async () => (Array.isArray(utxosHex) ? retiredHoldings(utxosHex, wrappedYear()).holding.length : 0));
+/** How many test tokens of retired policies and Wrapped of the current one the wallet holds, so the page offers to burn them */
+export async function burnableTokenCount(utxosHex: string[]): Promise<Answer<{ retired: number; own: number }>> {
+  return answer(async () => {
+    if (!Array.isArray(utxosHex)) return { retired: 0, own: 0 };
+    const year = wrappedYear();
+    return { retired: burnableHoldings(utxosHex, year).holding.length, own: burnableHoldings(utxosHex, year, true).holding.length };
+  });
 }
 
-/** Burns every token of the retired test policies the wallet holds; the server signs with their old keys. */
-export async function buildWrappedBurn(changeAddressHex: string, utxosHex: string[]): Promise<Answer<string>> {
+/**
+ * Burns every token of the retired test policies the wallet holds, the server signs with their old keys. With `own`,
+ * the Wrapped of the current policy instead, so its owner can mint it again with the numbers of today.
+ */
+export async function buildWrappedBurn(changeAddressHex: string, utxosHex: string[], own = false): Promise<Answer<string>> {
   return answer(async () => {
     const year = wrappedYear();
-    const { policies, holding } = retiredHoldings(utxosHex, year);
-    if (!holding.length) throw new UserError("This wallet holds no test tokens to burn.");
+    const { policies, holding } = burnableHoldings(utxosHex, year, own);
+    if (!holding.length) throw new UserError(own ? "This wallet holds no Wrapped to burn." : "This wallet holds no test tokens to burn.");
+    // a mint built before is spent or stale once this burn is through
+    pending.delete(walletStakeHashOf(Address.from_hex(changeAddressHex)) ?? "");
     const { config } = await txConfig();
     const changeAddress = Address.from_hex(changeAddressHex);
     const now = unixToSlot(Math.floor(Date.now() / 1000));
@@ -433,7 +459,7 @@ export async function prepareWrappedNft(
     return {
       token,
       policyId,
-      minted: number ? await alreadyMinted(policyId, assetNameOf(year, number)) : false,
+      minted: number ? (await supplyOf(policyId, assetNameOf(year, number))) > 0 : false,
       collectionReady: await collectionReady(policyId),
       owner: Boolean(walletStakeAddress) && ownerStakeHash() === stakeKeyHashOrNull(walletStakeAddress!),
     };
@@ -463,8 +489,8 @@ export async function buildWrappedMint(input: string, changeAddressHex: string, 
     if (!(await collectionReady(policyId))) throw new UserError("The collection is being set up. Please try again in a little while.");
     const stakeHash = stakeKeyHash(data.stakeAddress);
     const known = await knownNumber(policyId, stakeHash);
-    if (known && (await alreadyMinted(policyId, assetNameOf(year, known)))) throw new UserError(`The Wrapped ${year} of ${data.name} is already minted.`);
-    const last = pending.get(data.stakeAddress);
+    if (known && (await supplyOf(policyId, assetNameOf(year, known))) > 0) throw new UserError(`The Wrapped ${year} of ${data.name} is already minted.`);
+    const last = pending.get(stakeHash);
     // a minute of margin, so the wallet has time to sign before the transaction runs out
     if (last && last.changeAddress === changeAddressHex && last.validUntil - 60 > now) return last.txHex;
 
@@ -478,7 +504,7 @@ export async function buildWrappedMint(input: string, changeAddressHex: string, 
       name: AssetName.new(Buffer.from(token.assetName, "utf8")),
       metadata: [{ label: CIP25_LABEL, json: cip25Metadata(policyId, [token]) }],
     });
-    pending.set(data.stakeAddress, { txHex, changeAddress: changeAddressHex, validUntil: ttl });
+    pending.set(stakeHash, { txHex, changeAddress: changeAddressHex, validUntil: ttl });
     return txHex;
   });
 }

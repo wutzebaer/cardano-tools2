@@ -22,7 +22,7 @@ import PolicySelector from "./PolicySelector";
 import RoyaltyPrompt, { RoyaltyStatus } from "./RoyaltyPrompt";
 import TokenForm, { tokenErrors } from "./TokenForm";
 import { usePolicies } from "./usePolicies";
-import { buildWrappedBurn, buildWrappedCollection, buildWrappedMint, prepareWrappedNft, retiredTokenCount } from "../wrapped/wrappedNft";
+import { buildWrappedBurn, buildWrappedCollection, buildWrappedMint, burnableTokenCount, prepareWrappedNft } from "../wrapped/wrappedNft";
 import { signAndSubmitPrepared } from "@cardano/transaction";
 
 interface MintResult {
@@ -441,14 +441,14 @@ function WrappedMint({ wallet, input }: { wallet: ConnectedWallet; input: string
     };
   }, [input, wallet.stakeAddress]);
 
-  // tokens of earlier test policies in this wallet, offered for burning
-  const [retired, setRetired] = useState(0);
+  // tokens of earlier test policies and the own Wrapped in this wallet, offered for burning
+  const [burnable, setBurnable] = useState({ retired: 0, own: 0 });
   useEffect(() => {
     let cancelled = false;
     Promise.resolve(wallet.connection.getUtxos())
-      .then((utxos) => retiredTokenCount(utxos ?? []))
+      .then((utxos) => burnableTokenCount(utxos ?? []))
       .then((answer) => {
-        if (!cancelled && answer.ok) setRetired(answer.value);
+        if (!cancelled && answer.ok) setBurnable(answer.value);
       })
       .catch(() => undefined);
     return () => {
@@ -456,16 +456,20 @@ function WrappedMint({ wallet, input }: { wallet: ConnectedWallet; input: string
     };
   }, [wallet.connection]);
 
-  const burnRetired = async () => {
+  const burn = async (own: boolean) => {
     setMinting(true);
     setError(undefined);
     try {
       const [changeAddress, utxos] = await Promise.all([wallet.connection.getChangeAddress(), wallet.connection.getUtxos()]);
-      const built = await buildWrappedBurn(changeAddress, utxos ?? []);
+      const built = await buildWrappedBurn(changeAddress, utxos ?? [], own);
       if (!built.ok) throw new Error(built.error);
       await signAndSubmitPrepared(wallet.connection, built.value);
-      setRetired(0);
-      setError("The test tokens are being burned. It takes about a minute until the transaction is on chain.");
+      setBurnable((count) => (own ? { ...count, own: 0 } : { ...count, retired: 0 }));
+      setError(
+        own
+          ? "Your Wrapped is being burned. Once the transaction is on chain (about a minute), reload this page and mint it again: it keeps its number."
+          : "The test tokens are being burned. It takes about a minute until the transaction is on chain."
+      );
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
     } finally {
@@ -548,9 +552,9 @@ function WrappedMint({ wallet, input }: { wallet: ConnectedWallet; input: string
         <p className="text-sm text-base-content/60">Drawing your year and storing the picture on IPFS…</p>
       )}
       {error ? <Notice tone="warning">{error}</Notice> : null}
-      {retired > 0 ? (
-        <button type="button" className={`${secondaryButtonClass} self-start`} disabled={minting} onClick={burnRetired}>
-          Burn {retired} test token{retired === 1 ? "" : "s"} of an earlier Wrapped policy
+      {burnable.retired > 0 ? (
+        <button type="button" className={`${secondaryButtonClass} self-start`} disabled={minting} onClick={() => burn(false)}>
+          Burn {burnable.retired} test token{burnable.retired === 1 ? "" : "s"} of an earlier Wrapped policy
         </button>
       ) : null}
       {nft && !nft.collectionReady ? (
@@ -562,7 +566,17 @@ function WrappedMint({ wallet, input }: { wallet: ConnectedWallet; input: string
           <Notice tone="info">The collection is being set up. Minting opens in a little while.</Notice>
         )
       ) : nft?.minted ? (
-        <Notice tone="info">This Wrapped is already minted. There is one per address and year.</Notice>
+        <div className="flex flex-col gap-3">
+          <Notice tone="info">
+            This Wrapped is already minted. There is one per address and year. To get one with the numbers of today, burn it and mint it again: it keeps its number, you get
+            back the ADA it holds less the fee.
+          </Notice>
+          {burnable.own > 0 ? (
+            <button type="button" className={`${secondaryButtonClass} self-start`} disabled={minting} onClick={() => burn(true)}>
+              {minting ? "Waiting for your wallet…" : "Burn my Wrapped to mint it again"}
+            </button>
+          ) : null}
+        </div>
       ) : nft ? (
         <button type="button" className="btn btn-primary self-start" disabled={minting} onClick={mint}>
           {minting ? "Waiting for your wallet…" : "Mint my Wrapped"}
