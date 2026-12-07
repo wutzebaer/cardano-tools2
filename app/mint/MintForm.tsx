@@ -22,7 +22,7 @@ import PolicySelector from "./PolicySelector";
 import RoyaltyPrompt, { RoyaltyStatus } from "./RoyaltyPrompt";
 import TokenForm, { tokenErrors } from "./TokenForm";
 import { usePolicies } from "./usePolicies";
-import { buildWrappedMint, prepareWrappedNft } from "../wrapped/wrappedNft";
+import { buildWrappedCollection, buildWrappedMint, prepareWrappedNft } from "../wrapped/wrappedNft";
 import { signAndSubmitPrepared } from "@cardano/transaction";
 
 interface MintResult {
@@ -424,14 +424,14 @@ function Fungible({ wallet }: { wallet: ConnectedWallet }) {
  * builds and signs the mint, the wallet only adds its signature: nobody can mint a Wrapped with made-up numbers.
  */
 function WrappedMint({ wallet, input }: { wallet: ConnectedWallet; input: string }) {
-  const [nft, setNft] = useState<{ token: MintToken; policyId: string; minted: boolean } | null>(null);
+  const [nft, setNft] = useState<{ token: MintToken; policyId: string; minted: boolean; collectionReady: boolean; owner: boolean } | null>(null);
   const [error, setError] = useState<string>();
   const [minting, setMinting] = useState(false);
   const [txHash, setTxHash] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    prepareWrappedNft(input).then((answer) => {
+    prepareWrappedNft(input, wallet.stakeAddress).then((answer) => {
       if (cancelled) return;
       if (answer.ok) setNft(answer.value);
       else setError(answer.error);
@@ -439,7 +439,24 @@ function WrappedMint({ wallet, input }: { wallet: ConnectedWallet; input: string
     return () => {
       cancelled = true;
     };
-  }, [input]);
+  }, [input, wallet.stakeAddress]);
+
+  /** Once, by the wallet of the pool: the first token of the policy, with the name of the collection */
+  const setUpCollection = async () => {
+    setMinting(true);
+    setError(undefined);
+    try {
+      const [changeAddress, utxos] = await Promise.all([wallet.connection.getChangeAddress(), wallet.connection.getUtxos()]);
+      const built = await buildWrappedCollection(changeAddress, utxos ?? []);
+      if (!built.ok) throw new Error(built.error);
+      await signAndSubmitPrepared(wallet.connection, built.value);
+      setError("The collection is being set up. Once the transaction is on chain (about a minute), reload this page and mint.");
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      setMinting(false);
+    }
+  };
 
   const mint = async () => {
     setMinting(true);
@@ -475,9 +492,9 @@ function WrappedMint({ wallet, input }: { wallet: ConnectedWallet; input: string
         </p>
       </div>
       {nft ? (
-        <div className="grid gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           {/* eslint-disable-next-line @next/next/no-img-element -- the picture the NFT gets, served by this site */}
-          <img src={`/wrapped/${encodeURIComponent(input)}/opengraph-image`} alt={nft.token.name} className="w-full rounded-box border border-line" />
+          <img src={`/wrapped/${encodeURIComponent(input)}/nft-image`} alt={nft.token.name} className="aspect-square w-full rounded-box border border-line" />
           <dl className="flex flex-col gap-2 text-sm">
             <div>
               <dt className="text-xs text-base-content/50 uppercase">Name</dt>
@@ -499,7 +516,15 @@ function WrappedMint({ wallet, input }: { wallet: ConnectedWallet; input: string
         <p className="text-sm text-base-content/60">Drawing your year and storing the picture on IPFS…</p>
       )}
       {error ? <Notice tone="warning">{error}</Notice> : null}
-      {nft?.minted ? (
+      {nft && !nft.collectionReady ? (
+        nft.owner ? (
+          <button type="button" className="btn btn-primary self-start" disabled={minting} onClick={setUpCollection}>
+            {minting ? "Waiting for your wallet…" : "Set up the collection (once)"}
+          </button>
+        ) : (
+          <Notice tone="info">The collection is being set up. Minting opens in a little while.</Notice>
+        )
+      ) : nft?.minted ? (
         <Notice tone="info">This Wrapped is already minted. There is one per address and year.</Notice>
       ) : nft ? (
         <button type="button" className="btn btn-primary self-start" disabled={minting} onClick={mint}>

@@ -35,11 +35,12 @@ import {
   TransactionUnspentOutput,
   TransactionUnspentOutputs,
 } from "@emurgo/cardano-serialization-lib-nodejs";
-import { getTokenDetails } from "@cardano/dbsync";
+import { getPolicyCollection, getTokenDetails } from "@cardano/dbsync";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { uploadToIpfs } from "../mint/uploadToIpfs";
-import Image from "./[address]/opengraph-image";
+import { nftImage } from "./nftImage";
+import { policyRegistration, REGISTRATION_LABEL } from "@cardano/registration";
 import { loadWrapped, Wrapped, wrappedYear } from "./wrappedLogic";
 
 /**
@@ -90,7 +91,7 @@ function stakeKeyHash(stakeAddress: string) {
 /** Asset name of the NFT with a number, e.g. CardanoWrapped2026_0007 */
 const assetNameOf = (year: number, number: number) => `CardanoWrapped${year}_${String(number).padStart(4, "0")}`;
 
-// in the data directory of the server, next to the statistics: the number each stake key got, per year
+// in the data directory of the server, next to the statistics: the number each stake key got, per policy
 const NUMBERS_FILE = path.join(process.env.ALERTS_DIR || "/data", "wrapped-numbers.json");
 type Numbers = Record<string, Record<string, number>>;
 let numbers: Promise<Numbers> | undefined;
@@ -103,9 +104,9 @@ const loadNumbers = () =>
     .then((text) => JSON.parse(text) as Numbers)
     .catch((): Numbers => ({})));
 
-/** The number a stake key already has for the year, if any */
-async function knownNumber(year: number, stakeHash: string) {
-  return (await loadNumbers())[year]?.[stakeHash];
+/** The number a stake key already has under the policy, if any */
+async function knownNumber(policyId: string, stakeHash: string) {
+  return (await loadNumbers())[policyId]?.[stakeHash];
 }
 
 /**
@@ -115,7 +116,7 @@ async function knownNumber(year: number, stakeHash: string) {
 function numberFor(year: number, stakeHash: string, policyId: string): Promise<number> {
   const next = numbering.then(async () => {
     const all = await loadNumbers();
-    const ofYear = (all[year] ??= {});
+    const ofYear = (all[policyId] ??= {});
     if (ofYear[stakeHash]) return ofYear[stakeHash];
     let number = Math.max(0, ...Object.values(ofYear)) + 1;
     while (await alreadyMinted(policyId, assetNameOf(year, number))) number++;
@@ -134,10 +135,11 @@ async function tokenOf(input: string, number?: number): Promise<{ data: Wrapped;
   const data = await loadWrapped(input, year);
   if ("error" in data) throw new UserError(data.error);
 
-  const key = `${data.stakeAddress}:${year}:${data.persona.title}:${data.badges.join(",")}`;
-  let hash = stored.get(key);
-  if (!hash) {
-    const picture = await Image({ params: Promise.resolve({ address: encodeURIComponent(input) }) });
+  // the picture with its number is only made for the mint, the preview shows the one without
+  const key = `${data.stakeAddress}:${year}:${number ?? 0}:${data.persona.title}:${data.badges.join(",")}`;
+  let hash = number ? stored.get(key) : "";
+  if (number && !hash) {
+    const picture = nftImage(data, number);
     const file = new File([await picture.arrayBuffer()], `cardano-wrapped-${year}.png`, { type: "image/png" });
     const uploaded = await uploadToIpfs(file);
     if (!uploaded.ok) throw new UserError(uploaded.error);
@@ -160,9 +162,9 @@ async function tokenOf(input: string, number?: number): Promise<{ data: Wrapped;
       standard: 222,
       assetName: number ? assetNameOf(year, number) : "",
       amount: "1",
-      name: `Cardano Wrapped ${year}${number ? ` #${String(number).padStart(4, "0")}` : ""}: ${data.persona.title}`,
+      name: nftName(year, number, data.persona.title),
       description: data.persona.text,
-      image: `ipfs://${hash}`,
+      image: hash ? `ipfs://${hash}` : "",
       mediaType: "image/png",
       ticker: "",
       url: "",
@@ -181,16 +183,156 @@ async function alreadyMinted(policyId: string, assetName: string) {
     .catch(() => false);
 }
 
-/** The NFT as it would be minted, for the preview, and the policy it is minted under. */
-export async function prepareWrappedNft(input: string): Promise<Answer<{ token: MintToken; policyId: string; minted: boolean }>> {
+const nftName = (year: number, number: number | undefined, title: string) => `Cardano Wrapped ${year}${number ? ` #${String(number).padStart(4, "0")}` : ""}: ${title}`;
+
+/** Whether the collection is set up: its royalty token with the name was minted first, as marketplaces want it */
+async function collectionReady(policyId: string) {
+  return (await getPolicyCollection(policyId)) != null;
+}
+
+function stakeKeyHashOrNull(stakeAddress: string) {
+  try {
+    return stakeKeyHash(stakeAddress);
+  } catch {
+    return null;
+  }
+}
+
+/** Stake key of the pool's own address (MCP_PAY_TO): only its wallet sets up the collection */
+function ownerStakeHash() {
+  try {
+    const stake = BaseAddress.from_address(Address.from_bech32(process.env.MCP_PAY_TO ?? ""))?.stake_cred();
+    return stake?.to_keyhash()?.to_hex() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const walletStakeHashOf = (changeAddress: Address) => {
+  const stake = BaseAddress.from_address(changeAddress)?.stake_cred();
+  return stake?.to_keyhash()?.to_hex() ?? stake?.to_scripthash()?.to_hex();
+};
+
+interface Minting {
+  changeAddressHex: string;
+  utxosHex: string[];
+  ttl: number;
+  script: NativeScript;
+  name: AssetName;
+  /** label and JSON of each metadatum, with the schema it is written in */
+  metadata: { label: number; json: unknown; detailed?: boolean }[];
+}
+
+/** One token minted into the wallet, paid by the wallet, signed with the policy key: the wallet adds its signature. */
+async function buildAndSign({ changeAddressHex, utxosHex, ttl, script, name, metadata }: Minting) {
+  await refreshProtocol();
+  const params = protocol();
+  const config = TransactionBuilderConfigBuilder.new()
+    .fee_algo(LinearFee.new(BigNum.from_str(`${params.minFeeA}`), BigNum.from_str(`${params.minFeeB}`)))
+    .coins_per_utxo_byte(BigNum.from_str(`${params.coinsPerUtxoByte}`))
+    .pool_deposit(BigNum.from_str(`${params.poolDeposit}`))
+    .key_deposit(BigNum.from_str(`${params.keyDeposit}`))
+    .max_value_size(params.maxValueSize)
+    .max_tx_size(params.maxTxSize)
+    .build();
+  const changeAddress = Address.from_hex(changeAddressHex);
+  const utxos = TransactionUnspentOutputs.new();
+  for (const hex of utxosHex.slice(0, MAX_UTXOS)) utxos.add(TransactionUnspentOutput.from_hex(hex));
+  const assets = MultiAsset.new();
+  assets.set_asset(script.hash(), name, BigNum.one());
+
+  let failure: unknown;
+  for (const strategy of [CoinSelectionStrategyCIP2.RandomImproveMultiAsset, CoinSelectionStrategyCIP2.LargestFirstMultiAsset]) {
+    try {
+      const builder = TransactionBuilder.new(config);
+      builder.set_ttl_bignum(BigNum.from_str(`${ttl}`));
+      const mint = MintBuilder.new();
+      mint.add_asset(MintWitness.new_native_script(NativeScriptSource.new(script)), name, Int.new_i32(1));
+      builder.set_mint_builder(mint);
+      for (const { label, json, detailed } of metadata) {
+        builder.add_json_metadatum_with_schema(BigNum.from_str(`${label}`), JSON.stringify(json), detailed ? MetadataJsonSchema.DetailedSchema : MetadataJsonSchema.NoConversions);
+      }
+      builder.add_required_signer(Ed25519KeyHash.from_hex(policyKey().to_public().hash().to_hex()));
+      builder.add_output(
+        TransactionOutputBuilder.new()
+          .with_address(changeAddress)
+          .next()
+          .with_asset_and_min_required_coin_by_utxo_cost(assets, DataCost.new_coins_per_byte(BigNum.from_str(`${params.coinsPerUtxoByte}`)))
+          .build()
+      );
+      builder.add_inputs_from(utxos, strategy);
+      builder.add_change_if_needed(changeAddress);
+      const signed = FixedTransaction.from_bytes(builder.build_tx().to_bytes());
+      signed.sign_and_add_vkey_signature(policyKey());
+      return signed.to_hex();
+    } catch (error) {
+      failure ??= error;
+    }
+  }
+  console.error("Wrapped mint could not be built", failure);
+  throw new UserError("Your wallet holds too little ADA for the mint: it needs about 2 ADA.");
+}
+
+const COLLECTION_DESCRIPTION = "Your year on Cardano in one picture, minted from the real numbers of the chain. One per address.";
+/** CIP-27 wants the address in pieces of at most 64 characters */
+const addressPieces = (address: string) => {
+  const pieces = address.match(/.{1,64}/g) ?? [];
+  return pieces.length === 1 ? pieces[0] : pieces;
+};
+
+/**
+ * The first token of the policy: the royalty token of CIP-27 (no royalties, 0 %) with the name of the collection
+ * registered by CIP-88, so wallets and marketplaces show "Cardano Wrapped 2026". Only the wallet of the pool sets it up.
+ */
+export async function buildWrappedCollection(changeAddressHex: string, utxosHex: string[]): Promise<Answer<string>> {
   return answer(async () => {
     const year = wrappedYear();
-    const preview = await tokenOf(input);
+    const owner = ownerStakeHash();
+    if (!owner || walletStakeHashOf(Address.from_hex(changeAddressHex)) !== owner) throw new UserError("Only the wallet of the [TOOLS] pool sets up the collection.");
+    const script = policyScript(year);
+    const policyId = script.hash().to_hex();
+    if (await collectionReady(policyId)) throw new UserError("The collection is already set up.");
+    if (!Array.isArray(utxosHex) || utxosHex.length === 0) throw new UserError("Your wallet has no ADA to pay the fee.");
+
+    const now = unixToSlot(Math.floor(Date.now() / 1000));
+    const royalty = { rate: "0", addr: addressPieces(process.env.MCP_PAY_TO ?? "") };
+    const registration = policyRegistration({ policyId, scriptCbor: script.to_hex(), name: `Cardano Wrapped ${year}`, description: COLLECTION_DESCRIPTION, royalty, nonce: now });
+    return buildAndSign({
+      changeAddressHex,
+      utxosHex,
+      ttl: Math.min(now + TTL_SECONDS, lockSlot(year) - 1),
+      script,
+      name: AssetName.new(new Uint8Array()),
+      metadata: [
+        { label: 777, json: royalty },
+        { label: REGISTRATION_LABEL, json: registration, detailed: true },
+      ],
+    });
+  });
+}
+
+/** The NFT as it would be minted, for the preview, and the policy it is minted under. */
+export async function prepareWrappedNft(
+  input: string,
+  walletStakeAddress?: string
+): Promise<Answer<{ token: MintToken; policyId: string; minted: boolean; collectionReady: boolean; owner: boolean }>> {
+  return answer(async () => {
+    const year = wrappedYear();
+    const { data, token } = await tokenOf(input);
     const policyId = policyScript(year).hash().to_hex();
     // a number is only given when the mint is built; whoever has one sees it already
-    const number = await knownNumber(year, stakeKeyHash(preview.data.stakeAddress));
-    const { token } = number ? await tokenOf(input, number) : preview;
-    return { token, policyId, minted: number ? await alreadyMinted(policyId, assetNameOf(year, number)) : false };
+    const number = await knownNumber(policyId, stakeKeyHash(data.stakeAddress));
+    if (number) {
+      token.assetName = assetNameOf(year, number);
+      token.name = nftName(year, number, data.persona.title);
+    }
+    return {
+      token,
+      policyId,
+      minted: number ? await alreadyMinted(policyId, assetNameOf(year, number)) : false,
+      collectionReady: await collectionReady(policyId),
+      owner: Boolean(walletStakeAddress) && ownerStakeHash() === stakeKeyHashOrNull(walletStakeAddress!),
+    };
   });
 }
 
@@ -204,80 +346,34 @@ export async function buildWrappedMint(input: string, changeAddressHex: string, 
     const year = wrappedYear();
     const { data } = await tokenOf(input);
 
-    const changeAddress = Address.from_hex(changeAddressHex);
-    const walletStake = BaseAddress.from_address(changeAddress)?.stake_cred();
-    const walletStakeHash = walletStake?.to_keyhash()?.to_hex() ?? walletStake?.to_scripthash()?.to_hex();
-    if (walletStakeHash !== stakeKeyHash(data.stakeAddress)) {
+    if (walletStakeHashOf(Address.from_hex(changeAddressHex)) !== stakeKeyHash(data.stakeAddress)) {
       throw new UserError(`Connect the wallet of ${data.name}: only its owner can mint this Wrapped.`);
     }
 
-    const now = Math.floor(Date.now() / 1000);
-    const ttl = Math.min(unixToSlot(now) + TTL_SECONDS, lockSlot(year) - 1);
-    if (ttl <= unixToSlot(now)) throw new UserError(`The collection of ${year} is closed.`);
+    const now = unixToSlot(Math.floor(Date.now() / 1000));
+    const ttl = Math.min(now + TTL_SECONDS, lockSlot(year) - 1);
+    if (ttl <= now) throw new UserError(`The collection of ${year} is closed.`);
 
     const script = policyScript(year);
     const policyId = script.hash().to_hex();
-    const known = await knownNumber(year, stakeKeyHash(data.stakeAddress));
+    if (!(await collectionReady(policyId))) throw new UserError("The collection is being set up. Please try again in a little while.");
+    const stakeHash = stakeKeyHash(data.stakeAddress);
+    const known = await knownNumber(policyId, stakeHash);
     if (known && (await alreadyMinted(policyId, assetNameOf(year, known)))) throw new UserError(`The Wrapped ${year} of ${data.name} is already minted.`);
     const last = pending.get(data.stakeAddress);
     // a minute of margin, so the wallet has time to sign before the transaction runs out
-    if (last && last.changeAddress === changeAddressHex && last.validUntil - 60 > unixToSlot(now)) return last.txHex;
+    if (last && last.changeAddress === changeAddressHex && last.validUntil - 60 > now) return last.txHex;
 
-    const number = await numberFor(year, stakeKeyHash(data.stakeAddress), policyId);
+    const number = await numberFor(year, stakeHash, policyId);
     const { token } = await tokenOf(input, number);
-
-    await refreshProtocol();
-    const params = protocol();
-    const config = TransactionBuilderConfigBuilder.new()
-      .fee_algo(LinearFee.new(BigNum.from_str(`${params.minFeeA}`), BigNum.from_str(`${params.minFeeB}`)))
-      .coins_per_utxo_byte(BigNum.from_str(`${params.coinsPerUtxoByte}`))
-      .pool_deposit(BigNum.from_str(`${params.poolDeposit}`))
-      .key_deposit(BigNum.from_str(`${params.keyDeposit}`))
-      .max_value_size(params.maxValueSize)
-      .max_tx_size(params.maxTxSize)
-      .build();
-
-    const utxos = TransactionUnspentOutputs.new();
-    for (const hex of utxosHex.slice(0, MAX_UTXOS)) utxos.add(TransactionUnspentOutput.from_hex(hex));
-
-    const name = AssetName.new(Buffer.from(token.assetName, "utf8"));
-    const assets = MultiAsset.new();
-    assets.set_asset(script.hash(), name, BigNum.one());
-
-    let built: ReturnType<TransactionBuilder["build_tx"]> | undefined;
-    let failure: unknown;
-    for (const strategy of [CoinSelectionStrategyCIP2.RandomImproveMultiAsset, CoinSelectionStrategyCIP2.LargestFirstMultiAsset]) {
-      try {
-        const builder = TransactionBuilder.new(config);
-        builder.set_ttl_bignum(BigNum.from_str(`${ttl}`));
-        const mint = MintBuilder.new();
-        mint.add_asset(MintWitness.new_native_script(NativeScriptSource.new(script)), name, Int.new_i32(1));
-        builder.set_mint_builder(mint);
-        builder.add_json_metadatum_with_schema(BigNum.from_str(`${CIP25_LABEL}`), JSON.stringify(cip25Metadata(policyId, [token])), MetadataJsonSchema.NoConversions);
-        builder.add_required_signer(Ed25519KeyHash.from_hex(policyKey().to_public().hash().to_hex()));
-        builder.add_output(
-          TransactionOutputBuilder.new()
-            .with_address(changeAddress)
-            .next()
-            .with_asset_and_min_required_coin_by_utxo_cost(assets, DataCost.new_coins_per_byte(BigNum.from_str(`${params.coinsPerUtxoByte}`)))
-            .build()
-        );
-        builder.add_inputs_from(utxos, strategy);
-        builder.add_change_if_needed(changeAddress);
-        built = builder.build_tx();
-        break;
-      } catch (error) {
-        failure ??= error;
-      }
-    }
-    if (!built) {
-      console.error("Wrapped mint could not be built", failure);
-      throw new UserError("Your wallet holds too little ADA for the mint: it needs about 2 ADA.");
-    }
-
-    const signed = FixedTransaction.from_bytes(built.to_bytes());
-    signed.sign_and_add_vkey_signature(policyKey());
-    const txHex = signed.to_hex();
+    const txHex = await buildAndSign({
+      changeAddressHex,
+      utxosHex,
+      ttl,
+      script,
+      name: AssetName.new(Buffer.from(token.assetName, "utf8")),
+      metadata: [{ label: CIP25_LABEL, json: cip25Metadata(policyId, [token]) }],
+    });
     pending.set(data.stakeAddress, { txHex, changeAddress: changeAddressHex, validUntil: ttl });
     return txHex;
   });
