@@ -15,6 +15,8 @@ export default function LocalTime({ unix, time = false }: { unix: number; time?:
     () => false
   );
   const date = new Date(unix * 1000);
+  // a missing or broken time shows as a dash instead of taking the whole page down
+  if (!Number.isFinite(date.getTime())) return <span>–</span>;
   const options: Intl.DateTimeFormatOptions = time ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" };
   return <time dateTime={date.toISOString()}>{inBrowser ? date.toLocaleString(undefined, options) : date.toLocaleString("en-GB", { ...options, timeZone: "UTC" })}</time>;
 }

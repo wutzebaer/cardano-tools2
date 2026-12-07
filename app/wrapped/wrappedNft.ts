@@ -55,8 +55,12 @@ const MAX_UTXOS = 300;
 
 /** IPFS hashes of images already stored, by address and title: the same picture is not uploaded twice. */
 const stored = new Map<string, string>();
-/** Stake addresses with a mint built in the last minutes, so one NFT is not built twice at once */
-const pending = new Map<string, number>();
+/**
+ * The last mint built per stake address while it can still go on chain. Asked again, e.g. after the wallet was
+ * closed without signing, the same transaction comes back: it spends the same inputs, so only one of them can ever
+ * be minted, and nobody has to wait.
+ */
+const pending = new Map<string, { txHex: string; changeAddress: string; validUntil: number }>();
 
 function policyKey() {
   const hex = process.env.WRAPPED_POLICY_KEY ?? "";
@@ -170,7 +174,8 @@ export async function buildWrappedMint(input: string, changeAddressHex: string, 
     const policyId = script.hash().to_hex();
     if (await alreadyMinted(policyId, token.assetName)) throw new UserError(`The Wrapped ${year} of ${data.name} is already minted.`);
     const last = pending.get(data.stakeAddress);
-    if (last && Date.now() - last < TTL_SECONDS * 1000) throw new UserError("A mint of this Wrapped is already waiting for its signature. Try again in a few minutes.");
+    // a minute of margin, so the wallet has time to sign before the transaction runs out
+    if (last && last.changeAddress === changeAddressHex && last.validUntil - 60 > unixToSlot(now)) return last.txHex;
 
     await refreshProtocol();
     const params = protocol();
@@ -223,7 +228,8 @@ export async function buildWrappedMint(input: string, changeAddressHex: string, 
 
     const signed = FixedTransaction.from_bytes(built.to_bytes());
     signed.sign_and_add_vkey_signature(policyKey());
-    pending.set(data.stakeAddress, Date.now());
-    return signed.to_hex();
+    const txHex = signed.to_hex();
+    pending.set(data.stakeAddress, { txHex, changeAddress: changeAddressHex, validUntil: ttl });
+    return txHex;
   });
 }
