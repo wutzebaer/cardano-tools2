@@ -156,6 +156,9 @@ function Result({ data, input }: { data: Wrapped; input: string }) {
             <a href={intent} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">
               Share on X
             </a>
+            <Link href={`/mint?wrapped=${encodeURIComponent(input)}`} className="btn btn-sm border-white/20 bg-white/10 text-white hover:bg-white/20">
+              Mint as NFT
+            </Link>
           </div>
         </div>
       </section>

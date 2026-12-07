@@ -22,6 +22,7 @@ import PolicySelector from "./PolicySelector";
 import RoyaltyPrompt, { RoyaltyStatus } from "./RoyaltyPrompt";
 import TokenForm, { tokenErrors } from "./TokenForm";
 import { usePolicies } from "./usePolicies";
+import { prepareWrappedNft } from "../wrapped/wrappedNft";
 
 interface MintResult {
   txHashes: string[];
@@ -417,7 +418,76 @@ function Fungible({ wallet }: { wallet: ConnectedWallet }) {
   );
 }
 
+/** The year of an address from Cardano Wrapped as one NFT, made ready by the server: pick a policy and mint. */
+function WrappedMint({ wallet, input }: { wallet: ConnectedWallet; input: string }) {
+  const [token, setToken] = useState<MintToken | null>(null);
+  const [error, setError] = useState<string>();
+  const [result, setResult] = useState<MintResult | null>(null);
+  const selection = usePolicies(wallet);
+
+  useEffect(() => {
+    let cancelled = false;
+    prepareWrappedNft(input).then((answer) => {
+      if (cancelled) return;
+      if (answer.ok) setToken(answer.value);
+      else setError(answer.error);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [input]);
+
+  if (result) return <Minted result={result} onReset={() => setResult(null)} />;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PolicyChoice wallet={wallet} selection={selection} step={1} />
+
+      <div className="surface flex flex-col gap-4 p-5">
+        <h3 className="flex items-center gap-3 text-base font-semibold tracking-tight">
+          <StepNumber>2</StepNumber>
+          Your Cardano Wrapped NFT
+        </h3>
+        {error ? (
+          <Notice tone="warning">{error}</Notice>
+        ) : token ? (
+          <div className="grid gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- the picture the NFT gets, served by this site */}
+            <img src={`/wrapped/${encodeURIComponent(input)}/opengraph-image`} alt={token.name} className="w-full rounded-box border border-line" />
+            <dl className="flex flex-col gap-2 text-sm">
+              <div>
+                <dt className="text-xs text-base-content/50 uppercase">Name</dt>
+                <dd className="font-semibold">{token.name}</dd>
+              </div>
+              {token.properties.map((property) => (
+                <div key={property.key}>
+                  <dt className="text-xs text-base-content/50 uppercase">{property.key}</dt>
+                  <dd className="break-words">{property.value}</dd>
+                </div>
+              ))}
+              <div>
+                <dt className="text-xs text-base-content/50 uppercase">Image</dt>
+                <dd className="font-mono text-xs break-all">{token.image}</dd>
+              </div>
+            </dl>
+          </div>
+        ) : (
+          <p className="text-sm text-base-content/60">Drawing your year and storing the picture on IPFS…</p>
+        )}
+      </div>
+
+      <MintButton wallet={wallet} selection={selection} step={3} tokens={token ? [token] : null} summary="Mints your year as one NFT into your wallet." onMinted={setResult} />
+    </div>
+  );
+}
+
 function Mint({ wallet }: { wallet: ConnectedWallet }) {
+  const wrapped = useSearchParams().get("wrapped");
+  if (wrapped) return <WrappedMint wallet={wallet} input={wrapped.slice(0, 200)} />;
+  return <MintKinds wallet={wallet} />;
+}
+
+function MintKinds({ wallet }: { wallet: ConnectedWallet }) {
   const [kind, setKind] = useState<"nft" | "fungible">(useSearchParams().get("kind") === "fungible" ? "fungible" : "nft");
   return (
     <div className="flex flex-col gap-6">
