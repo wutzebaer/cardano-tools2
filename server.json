@@ -4,7 +4,31 @@
   "title": "Cardano Tools",
   "description": "Cardano mainnet: staking, pools, governance, tokens, statements; links to mint, airdrop and lock.",
   "websiteUrl": "https://cardano-tools.io/mcp",
-  "repository": { "url": "https://github.com/wutzebaer/cardano-tools2", "source": "github" },
-  "version": "2.47.0",
-  "remotes": [{ "type": "streamable-http", "url": "https://cardano-tools.io/api/mcp" }]
+  "repository": {
+    "url": "https://github.com/wutzebaer/cardano-tools2",
+    "source": "github"
+  },
+  "version": "2.48.2",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://cardano-tools.io/api/mcp"
+    }
+  ],
+  "icons": [
+    {
+      "src": "https://cardano-tools.io/images/cardano-tools-pool-large.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "1024x1024"
+      ]
+    },
+    {
+      "src": "https://cardano-tools.io/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    }
+  ]
 }
