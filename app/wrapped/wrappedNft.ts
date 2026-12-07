@@ -36,6 +36,8 @@ import {
   TransactionUnspentOutputs,
 } from "@emurgo/cardano-serialization-lib-nodejs";
 import { getTokenDetails } from "@cardano/dbsync";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { uploadToIpfs } from "../mint/uploadToIpfs";
 import Image from "./[address]/opengraph-image";
 import { loadWrapped, Wrapped, wrappedYear } from "./wrappedLogic";
@@ -85,10 +87,49 @@ function stakeKeyHash(stakeAddress: string) {
   return hash.to_hex();
 }
 
-/** Asset name of the NFT of one stake address and year, the same every time: a second mint is seen on chain */
-const assetNameOf = (year: number, stakeAddress: string) => `Wrapped${year}${stakeKeyHash(stakeAddress).slice(0, 10)}`;
+/** Asset name of the NFT with a number, e.g. CardanoWrapped2026_0007 */
+const assetNameOf = (year: number, number: number) => `CardanoWrapped${year}_${String(number).padStart(4, "0")}`;
 
-async function tokenOf(input: string): Promise<{ data: Wrapped; token: MintToken }> {
+// in the data directory of the server, next to the statistics: the number each stake key got, per year
+const NUMBERS_FILE = path.join(process.env.ALERTS_DIR || "/data", "wrapped-numbers.json");
+type Numbers = Record<string, Record<string, number>>;
+let numbers: Promise<Numbers> | undefined;
+/** Numbers are given one after the other, so two mints at the same moment never get the same one */
+let numbering: Promise<unknown> = Promise.resolve();
+
+const loadNumbers = () =>
+  (numbers ??= fs
+    .readFile(NUMBERS_FILE, "utf8")
+    .then((text) => JSON.parse(text) as Numbers)
+    .catch((): Numbers => ({})));
+
+/** The number a stake key already has for the year, if any */
+async function knownNumber(year: number, stakeHash: string) {
+  return (await loadNumbers())[year]?.[stakeHash];
+}
+
+/**
+ * The number of a stake key for the year: the one it got before, or the next free one. A number is free only if
+ * no NFT with it is on chain, so even a lost file never hands out a number twice.
+ */
+function numberFor(year: number, stakeHash: string, policyId: string): Promise<number> {
+  const next = numbering.then(async () => {
+    const all = await loadNumbers();
+    const ofYear = (all[year] ??= {});
+    if (ofYear[stakeHash]) return ofYear[stakeHash];
+    let number = Math.max(0, ...Object.values(ofYear)) + 1;
+    while (await alreadyMinted(policyId, assetNameOf(year, number))) number++;
+    ofYear[stakeHash] = number;
+    const temporary = `${NUMBERS_FILE}.tmp`;
+    await fs.writeFile(temporary, JSON.stringify(all));
+    await fs.rename(temporary, NUMBERS_FILE);
+    return number;
+  });
+  numbering = next.catch(() => undefined);
+  return next;
+}
+
+async function tokenOf(input: string, number?: number): Promise<{ data: Wrapped; token: MintToken }> {
   const year = wrappedYear();
   const data = await loadWrapped(input, year);
   if ("error" in data) throw new UserError(data.error);
@@ -117,9 +158,9 @@ async function tokenOf(input: string): Promise<{ data: Wrapped; token: MintToken
     token: {
       id: `wrapped-${year}`,
       standard: 222,
-      assetName: assetNameOf(year, data.stakeAddress),
+      assetName: number ? assetNameOf(year, number) : "",
       amount: "1",
-      name: `Cardano Wrapped ${year}: ${data.persona.title}`,
+      name: `Cardano Wrapped ${year}${number ? ` #${String(number).padStart(4, "0")}` : ""}: ${data.persona.title}`,
       description: data.persona.text,
       image: `ipfs://${hash}`,
       mediaType: "image/png",
@@ -143,9 +184,13 @@ async function alreadyMinted(policyId: string, assetName: string) {
 /** The NFT as it would be minted, for the preview, and the policy it is minted under. */
 export async function prepareWrappedNft(input: string): Promise<Answer<{ token: MintToken; policyId: string; minted: boolean }>> {
   return answer(async () => {
-    const { data, token } = await tokenOf(input);
-    const policyId = policyScript(data.year).hash().to_hex();
-    return { token, policyId, minted: await alreadyMinted(policyId, token.assetName) };
+    const year = wrappedYear();
+    const preview = await tokenOf(input);
+    const policyId = policyScript(year).hash().to_hex();
+    // a number is only given when the mint is built; whoever has one sees it already
+    const number = await knownNumber(year, stakeKeyHash(preview.data.stakeAddress));
+    const { token } = number ? await tokenOf(input, number) : preview;
+    return { token, policyId, minted: number ? await alreadyMinted(policyId, assetNameOf(year, number)) : false };
   });
 }
 
@@ -156,8 +201,8 @@ export async function prepareWrappedNft(input: string): Promise<Answer<{ token: 
 export async function buildWrappedMint(input: string, changeAddressHex: string, utxosHex: string[]): Promise<Answer<string>> {
   return answer(async () => {
     if (!Array.isArray(utxosHex) || utxosHex.length === 0) throw new UserError("Your wallet has no ADA to pay the fee.");
-    const { data, token } = await tokenOf(input);
-    const year = data.year;
+    const year = wrappedYear();
+    const { data } = await tokenOf(input);
 
     const changeAddress = Address.from_hex(changeAddressHex);
     const walletStake = BaseAddress.from_address(changeAddress)?.stake_cred();
@@ -172,10 +217,14 @@ export async function buildWrappedMint(input: string, changeAddressHex: string, 
 
     const script = policyScript(year);
     const policyId = script.hash().to_hex();
-    if (await alreadyMinted(policyId, token.assetName)) throw new UserError(`The Wrapped ${year} of ${data.name} is already minted.`);
+    const known = await knownNumber(year, stakeKeyHash(data.stakeAddress));
+    if (known && (await alreadyMinted(policyId, assetNameOf(year, known)))) throw new UserError(`The Wrapped ${year} of ${data.name} is already minted.`);
     const last = pending.get(data.stakeAddress);
     // a minute of margin, so the wallet has time to sign before the transaction runs out
     if (last && last.changeAddress === changeAddressHex && last.validUntil - 60 > unixToSlot(now)) return last.txHex;
+
+    const number = await numberFor(year, stakeKeyHash(data.stakeAddress), policyId);
+    const { token } = await tokenOf(input, number);
 
     await refreshProtocol();
     const params = protocol();
