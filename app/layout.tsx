@@ -4,7 +4,7 @@ import ErrorToast from "@components/ErrorToast";
 import { IS_MAINNET, NETWORK } from "@cardano/network";
 import { POOL_TICKER, TELEGRAM_URL } from "@cardano/pool";
 import { SITE_URL } from "@cardano/site";
-import { ArrowRightStartOnRectangleIcon, BookOpenIcon, CalculatorIcon, CodeBracketIcon, CpuChipIcon, DocumentTextIcon, FireIcon, GiftIcon, LockClosedIcon, PaperAirplaneIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
+import { ArrowRightStartOnRectangleIcon, BookOpenIcon, CalculatorIcon, CodeBracketIcon, CpuChipIcon, DocumentTextIcon, FireIcon, GiftIcon, NoSymbolIcon, LockClosedIcon, PaperAirplaneIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Image from "next/image";
@@ -112,6 +112,9 @@ export default function RootLayout({
                   <p className="section-label mb-1 mt-4 px-3">For pool operators</p>
                   <NavLink href="/rewards" icon={<GiftIcon className="size-5" />}>
                     Reward stakers
+                  </NavLink>
+                  <NavLink href="/retired-pools" icon={<NoSymbolIcon className="size-5" />}>
+                    Retired pools
                   </NavLink>
 
                   <p className="section-label mb-1 mt-4 px-3">For developers</p>
