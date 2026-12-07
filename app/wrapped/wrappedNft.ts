@@ -514,3 +514,12 @@ export async function buildWrappedMint(input: string, changeAddressHex: string, 
     return txHex;
   });
 }
+
+/** The policy ID of a year, public so anyone can check a Wrapped against it; null where the server has no policy key */
+export async function wrappedPolicyId(year: number): Promise<string | null> {
+  try {
+    return policyScript(year).hash().to_hex();
+  } catch {
+    return null;
+  }
+}

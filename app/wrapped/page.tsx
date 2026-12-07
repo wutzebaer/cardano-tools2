@@ -1,6 +1,8 @@
 import { PageHeader } from "@components/ui";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import CheckForm from "../check/CheckForm";
+import OfficialPolicy from "./OfficialPolicy";
 import { wrappedYear } from "./wrappedLogic";
 
 const year = wrappedYear();
@@ -22,6 +24,9 @@ export default function Page() {
         <p className="text-sm text-base-content/55">
           Only public chain data is used, and balances are left out, so the picture is safe to share.
         </p>
+        <Suspense fallback={null}>
+          <OfficialPolicy year={year} />
+        </Suspense>
       </div>
     </>
   );

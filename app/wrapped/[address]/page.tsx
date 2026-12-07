@@ -8,6 +8,7 @@ import Link from "next/link";
 import { ReactNode, Suspense } from "react";
 import { AddressProps, inputOf } from "../../check/addressParam";
 import CheckForm from "../../check/CheckForm";
+import OfficialPolicy from "../OfficialPolicy";
 import { loadWrapped, Wrapped, wrappedYear } from "../wrappedLogic";
 import { returnVerdict } from "../wrappedStats";
 
@@ -201,6 +202,10 @@ function Result({ data, input }: { data: Wrapped; input: string }) {
           </Link>
         </div>
       </section>
+
+      <Suspense fallback={null}>
+        <OfficialPolicy year={data.year} />
+      </Suspense>
 
       {data.stats.ownReturn != null && data.networkReturn != null ? <ReturnCompare own={data.stats.ownReturn} network={data.networkReturn} input={input} /> : null}
 
