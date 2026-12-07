@@ -17,3 +17,17 @@ export interface RetiredPool {
 export async function getRetiredPools(): Promise<RetiredPool[]> {
   return (await chainJson<RetiredPool[]>("/retiredPools")) ?? [];
 }
+
+/** An address whose delegation a retirement cleared, and when its owner last signed a transaction. */
+export interface StrandedDelegator {
+  stakeAddress: string;
+  /** Lovelace on the address now */
+  amount: number;
+  /** Seconds since 1970 of the last transaction that spent one of its outputs, null if none */
+  lastTransaction: number | null;
+}
+
+/** The addresses still stranded on a retired pool, the largest first. Read live by the API, cached for an hour. */
+export async function getStrandedDelegators(poolHash: string): Promise<StrandedDelegator[]> {
+  return (await chainJson<StrandedDelegator[]>(`/retiredPools/${encodeURIComponent(poolHash)}/activity`)) ?? [];
+}

@@ -1,0 +1,169 @@
+import { currentEpoch } from "@cardano/network";
+import { shortenId } from "@cardano/format";
+import { isPoolId } from "@cardano/validation";
+import { LocalNumber } from "@components/LocalNumber";
+import { Loading, Notice, PageHeader } from "@components/ui";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ReactNode, Suspense } from "react";
+import { getRetiredPools, getStrandedDelegators, StrandedDelegator } from "../retiredPools";
+
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ pool: string }>; searchParams: Promise<{ sort?: string }> };
+
+const DAY = 24 * 60 * 60;
+/** Who signed a transaction within this many days counts as active */
+const ACTIVE_DAYS = 180;
+
+async function poolOf(params: Props["params"]) {
+  const poolHash = decodeURIComponent((await params).pool);
+  if (!isPoolId(poolHash)) return { poolHash, pool: undefined };
+  const pools = await getRetiredPools().catch(() => []);
+  return { poolHash, pool: pools.find((item) => item.poolHash === poolHash) };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { poolHash, pool } = await poolOf(params);
+  const label = pool?.tickerName ?? shortenId(poolHash, 10);
+  return {
+    title: `Retired pool ${label}: the delegators still on it`,
+    description: pool ? `${pool.delegators} stake addresses with ADA were delegated to ${label} when it retired in epoch ${pool.retiringEpoch} and earn nothing since.` : undefined,
+    alternates: { canonical: `/retired-pools/${poolHash}` },
+  };
+}
+
+const ada = (lovelace: number) => (
+  <>
+    <LocalNumber value={Math.round(lovelace / 1_000_000)} /> ₳
+  </>
+);
+
+/** How long ago, in the largest unit that fits: the date itself is in the tooltip */
+function ago(seconds: number, now: number) {
+  const days = Math.floor((now - seconds) / DAY);
+  if (days < 1) return "today";
+  if (days < 30) return `${days} day${days === 1 ? "" : "s"} ago`;
+  if (days < 365) return `${Math.floor(days / 30)} month${days < 60 ? "" : "s"} ago`;
+  return `${Math.floor(days / 365)} year${days < 730 ? "" : "s"} ago`;
+}
+
+function Stat({ value, label }: { value: ReactNode; label: string }) {
+  return (
+    <div className="surface flex flex-col gap-1 p-5">
+      <p className="text-2xl font-semibold tracking-tight text-brand sm:text-3xl">{value}</p>
+      <p className="text-sm text-base-content/65">{label}</p>
+    </div>
+  );
+}
+
+/** The delegators with the moment they were read: how long ago an address was active is measured from then */
+async function readDelegators(poolHash: string) {
+  const delegators = await getStrandedDelegators(poolHash).catch(() => null);
+  return { delegators, now: Date.now() / 1000 };
+}
+
+async function Delegators({ poolHash, sort }: { poolHash: string; sort: string }) {
+  const { delegators, now } = await readDelegators(poolHash);
+  if (!delegators) return <Notice tone="warning">The delegators could not be read. Try again in a minute.</Notice>;
+  if (delegators.length === 0) return <Notice>No address with ADA is stranded on this pool.</Notice>;
+
+  const isActive = (delegator: StrandedDelegator) => delegator.lastTransaction != null && now - delegator.lastTransaction < ACTIVE_DAYS * DAY;
+  const active = delegators.filter(isActive);
+  const sorted = sort === "active" ? [...delegators].sort((a, b) => (b.lastTransaction ?? 0) - (a.lastTransaction ?? 0)) : delegators;
+  const sortLink = (key: string, label: string) =>
+    sort === key ? (
+      <span className="font-semibold">{label}</span>
+    ) : (
+      <Link href={`/retired-pools/${poolHash}${key === "amount" ? "" : `?sort=${key}`}`} className="link">
+        {label}
+      </Link>
+    );
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section className="grid gap-3 sm:grid-cols-3">
+        <Stat value={<LocalNumber value={delegators.length} />} label="stranded addresses with ADA" />
+        <Stat value={ada(delegators.reduce((sum, delegator) => sum + delegator.amount, 0))} label="earn nothing there" />
+        <Stat value={<LocalNumber value={active.length} />} label={`signed a transaction in the last ${ACTIVE_DAYS} days`} />
+      </section>
+
+      <div className="surface flex flex-col gap-3 p-2 sm:p-4">
+        <p className="px-2 text-sm text-base-content/65">
+          Sort by {sortLink("amount", "ADA")} · {sortLink("active", "last transaction")}
+        </p>
+        <div className="overflow-x-auto">
+          <table className="table table-sm">
+            <thead>
+              <tr className="text-xs text-base-content/55">
+                <th>Stake address</th>
+                <th className="text-right">ADA</th>
+                <th className="text-right">Last own transaction</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sorted.map((delegator) => (
+                <tr key={delegator.stakeAddress} className={isActive(delegator) ? "" : "text-base-content/55"}>
+                  <td className="font-mono text-xs" title={delegator.stakeAddress}>
+                    <Link href={`/my?address=${delegator.stakeAddress}`} className="hover:text-primary hover:underline">
+                      {shortenId(delegator.stakeAddress, 10)}
+                    </Link>
+                  </td>
+                  <td className="text-right whitespace-nowrap tabular-nums">{ada(delegator.amount)}</td>
+                  <td className="text-right whitespace-nowrap" title={delegator.lastTransaction ? new Date(delegator.lastTransaction * 1000).toISOString().slice(0, 10) : undefined}>
+                    {delegator.lastTransaction ? ago(delegator.lastTransaction, now) : "never"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p className="text-xs text-base-content/45">
+        The last own transaction is when the address last spent one of its outputs, so its owner signed it; ADA sent to it does not count. Greyed out: nothing signed in the last {ACTIVE_DAYS} days.
+      </p>
+    </div>
+  );
+}
+
+export default async function Page({ params, searchParams }: Props) {
+  const { poolHash, pool } = await poolOf(params);
+  const sort = (await searchParams).sort === "active" ? "active" : "amount";
+  if (!pool) {
+    return (
+      <>
+        <PageHeader title="Retired pool" compact />
+        <Notice tone="warning">
+          {isPoolId(poolHash) ? "This pool has not retired, or nothing is stranded on it." : "This is not a pool id."} See all on <Link href="/retired-pools" className="link">retired pools</Link>.
+        </Notice>
+      </>
+    );
+  }
+
+  const upcoming = pool.retiringEpoch > currentEpoch();
+  return (
+    <>
+      <PageHeader title={pool.tickerName ? `${pool.tickerName}${pool.name ? ` · ${pool.name}` : ""}` : shortenId(poolHash, 10)} art="check">
+        {upcoming
+          ? `Retires when epoch ${pool.retiringEpoch} starts. From then on, the ADA of these addresses earns nothing until they delegate again.`
+          : `Retired in epoch ${pool.retiringEpoch}. Its retirement cleared the delegation of these addresses: their ADA earns nothing until they delegate again.`}
+      </PageHeader>
+      <div className="flex flex-col gap-6">
+        <section className="surface flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-base-content/65">
+            Send them a small amount with a message: it shows up in their wallet. <Link href="/retired-pools" className="link">All retired pools</Link> ·{" "}
+            <a href={`https://cexplorer.io/pool/${poolHash}`} target="_blank" rel="noopener noreferrer" className="link">
+              Pool on cexplorer
+            </a>
+          </p>
+          <Link href={`/rewards?pool=${poolHash}&stranded=1`} className="btn btn-primary btn-sm shrink-0">
+            Send to these addresses
+          </Link>
+        </section>
+        <Suspense fallback={<Loading>Reading the delegators</Loading>}>
+          <Delegators poolHash={poolHash} sort={sort} />
+        </Suspense>
+      </div>
+    </>
+  );
+}

@@ -62,10 +62,10 @@ async function List() {
             {pools.map((pool) => (
               <tr key={pool.poolHash}>
                 <td title={pool.poolHash}>
-                  <a href={`https://cexplorer.io/pool/${pool.poolHash}`} target="_blank" rel="noopener noreferrer" className="hover:text-primary hover:underline">
+                  <Link href={`/retired-pools/${pool.poolHash}`} className="hover:text-primary hover:underline">
                     {pool.tickerName ? <span className="font-semibold">{pool.tickerName}</span> : <span className="font-mono text-xs">{pool.poolHash.slice(0, 16)}…</span>}
                     {pool.name ? <span className="ml-2 text-base-content/55">{pool.name}</span> : null}
-                  </a>
+                  </Link>
                 </td>
                 <td className="whitespace-nowrap">{pool.retiringEpoch > epoch ? <span className="text-warning">from epoch {pool.retiringEpoch}</span> : <>epoch {pool.retiringEpoch}</>}</td>
                 <td className="text-right tabular-nums">
