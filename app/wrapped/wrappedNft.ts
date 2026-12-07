@@ -39,7 +39,7 @@ import { getPolicyCollection, getTokenDetails } from "@cardano/dbsync";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { uploadToIpfs } from "../mint/uploadToIpfs";
-import { nftImage } from "./nftImage";
+import { coverImage, nftImage } from "./nftImage";
 import { policyRegistration, REGISTRATION_LABEL } from "@cardano/registration";
 import { loadWrapped, Wrapped, wrappedYear } from "./wrappedLogic";
 
@@ -74,9 +74,18 @@ function policyKey() {
 /** Slot from which the policy of a year mints no more: February 1st of the next year, UTC */
 const lockSlot = (year: number) => unixToSlot(Date.UTC(year + 1, 1, 1) / 1000);
 
-function policyScript(year: number) {
+/** Keys of earlier test policies (WRAPPED_RETIRED_KEYS, comma separated hex): they only ever burn, never mint */
+function retiredKeys() {
+  return (process.env.WRAPPED_RETIRED_KEYS ?? "")
+    .split(",")
+    .map((hex) => hex.trim())
+    .filter((hex) => /^[0-9a-f]{64}$/i.test(hex))
+    .map((hex) => PrivateKey.from_normal_bytes(Buffer.from(hex, "hex")));
+}
+
+function policyScript(year: number, key = policyKey()) {
   const scripts = NativeScripts.new();
-  scripts.add(NativeScript.new_script_pubkey(ScriptPubkey.new(policyKey().to_public().hash())));
+  scripts.add(NativeScript.new_script_pubkey(ScriptPubkey.new(key.to_public().hash())));
   scripts.add(NativeScript.new_timelock_expiry(TimelockExpiry.new_timelockexpiry(BigNum.from_str(`${lockSlot(year)}`))));
   return NativeScript.new_script_all(ScriptAll.new(scripts));
 }
@@ -224,7 +233,7 @@ interface Minting {
 }
 
 /** One token minted into the wallet, paid by the wallet, signed with the policy key: the wallet adds its signature. */
-async function buildAndSign({ changeAddressHex, utxosHex, ttl, script, name, metadata }: Minting) {
+async function txConfig() {
   await refreshProtocol();
   const params = protocol();
   const config = TransactionBuilderConfigBuilder.new()
@@ -235,6 +244,11 @@ async function buildAndSign({ changeAddressHex, utxosHex, ttl, script, name, met
     .max_value_size(params.maxValueSize)
     .max_tx_size(params.maxTxSize)
     .build();
+  return { params, config };
+}
+
+async function buildAndSign({ changeAddressHex, utxosHex, ttl, script, name, metadata }: Minting) {
+  const { params, config } = await txConfig();
   const changeAddress = Address.from_hex(changeAddressHex);
   const utxos = TransactionUnspentOutputs.new();
   for (const hex of utxosHex.slice(0, MAX_UTXOS)) utxos.add(TransactionUnspentOutput.from_hex(hex));
@@ -273,6 +287,73 @@ async function buildAndSign({ changeAddressHex, utxosHex, ttl, script, name, met
   throw new UserError("Your wallet holds too little ADA for the mint: it needs about 2 ADA.");
 }
 
+/** The tokens of the retired test policies in the given UTxOs, with the key and script of their policy */
+function retiredHoldings(utxosHex: string[], year: number) {
+  const policies = new Map(retiredKeys().map((key) => [policyScript(year, key).hash().to_hex(), { key, script: policyScript(year, key) }]));
+  const holding: { utxo: TransactionUnspentOutput; policyId: string; name: AssetName; amount: BigNum }[] = [];
+  for (const hex of utxosHex.slice(0, MAX_UTXOS)) {
+    const utxo = TransactionUnspentOutput.from_hex(hex);
+    const assets = utxo.output().amount().multiasset();
+    const policyIds = assets?.keys();
+    for (let i = 0; i < (policyIds?.len() ?? 0); i++) {
+      const policy = policyIds!.get(i);
+      if (!policies.has(policy.to_hex())) continue;
+      const names = assets!.get(policy)!;
+      const keys = names.keys();
+      for (let j = 0; j < keys.len(); j++) holding.push({ utxo, policyId: policy.to_hex(), name: keys.get(j), amount: names.get(keys.get(j))! });
+    }
+  }
+  return { policies, holding };
+}
+
+/** How many tokens of the retired test policies the wallet holds, so the page offers to burn them */
+export async function retiredTokenCount(utxosHex: string[]): Promise<Answer<number>> {
+  return answer(async () => (Array.isArray(utxosHex) ? retiredHoldings(utxosHex, wrappedYear()).holding.length : 0));
+}
+
+/** Burns every token of the retired test policies the wallet holds; the server signs with their old keys. */
+export async function buildWrappedBurn(changeAddressHex: string, utxosHex: string[]): Promise<Answer<string>> {
+  return answer(async () => {
+    const year = wrappedYear();
+    const { policies, holding } = retiredHoldings(utxosHex, year);
+    if (!holding.length) throw new UserError("This wallet holds no test tokens to burn.");
+    const { config } = await txConfig();
+    const changeAddress = Address.from_hex(changeAddressHex);
+    const now = unixToSlot(Math.floor(Date.now() / 1000));
+
+    const builder = TransactionBuilder.new(config);
+    builder.set_ttl_bignum(BigNum.from_str(`${Math.min(now + TTL_SECONDS, lockSlot(year) - 1)}`));
+    const mint = MintBuilder.new();
+    const spent = new Set<string>();
+    for (const { utxo, policyId, name, amount } of holding) {
+      const { script } = policies.get(policyId)!;
+      mint.add_asset(MintWitness.new_native_script(NativeScriptSource.new(script)), name, Int.new_negative(amount));
+      const id = `${utxo.input().transaction_id().to_hex()}#${utxo.input().index()}`;
+      if (!spent.has(id)) {
+        spent.add(id);
+        builder.add_regular_input(utxo.output().address(), utxo.input(), utxo.output().amount());
+      }
+    }
+    builder.set_mint_builder(mint);
+    const usedKeys = [...new Set(holding.map((held) => held.policyId))].map((policyId) => policies.get(policyId)!.key);
+    for (const key of usedKeys) builder.add_required_signer(key.to_public().hash());
+    const rest = TransactionUnspentOutputs.new();
+    for (const hex of utxosHex.slice(0, MAX_UTXOS)) {
+      const utxo = TransactionUnspentOutput.from_hex(hex);
+      if (!spent.has(`${utxo.input().transaction_id().to_hex()}#${utxo.input().index()}`)) rest.add(utxo);
+    }
+    try {
+      if (rest.len() > 0) builder.add_inputs_from(rest, CoinSelectionStrategyCIP2.LargestFirstMultiAsset);
+    } catch {
+      // the spent UTxOs may pay the fee on their own
+    }
+    builder.add_change_if_needed(changeAddress);
+    const signed = FixedTransaction.from_bytes(builder.build_tx().to_bytes());
+    for (const key of usedKeys) signed.sign_and_add_vkey_signature(key);
+    return signed.to_hex();
+  });
+}
+
 const COLLECTION_DESCRIPTION = "Your year on Cardano in one picture, minted from the real numbers of the chain. One per address.";
 /** CIP-27 wants the address in pieces of at most 64 characters */
 const addressPieces = (address: string) => {
@@ -296,7 +377,17 @@ export async function buildWrappedCollection(changeAddressHex: string, utxosHex:
 
     const now = unixToSlot(Math.floor(Date.now() / 1000));
     const royalty = { rate: "0", addr: addressPieces(process.env.MCP_PAY_TO ?? "") };
-    const registration = policyRegistration({ policyId, scriptCbor: script.to_hex(), name: `Cardano Wrapped ${year}`, description: COLLECTION_DESCRIPTION, royalty, nonce: now });
+    const cover = await uploadToIpfs(new File([await coverImage(year).arrayBuffer()], `cardano-wrapped-${year}-cover.png`, { type: "image/png" }));
+    if (!cover.ok) throw new UserError(cover.error);
+    const registration = policyRegistration({
+      policyId,
+      scriptCbor: script.to_hex(),
+      name: `Cardano Wrapped ${year}`,
+      description: COLLECTION_DESCRIPTION,
+      image: `ipfs://${cover.value}`,
+      royalty,
+      nonce: now,
+    });
     return buildAndSign({
       changeAddressHex,
       utxosHex,

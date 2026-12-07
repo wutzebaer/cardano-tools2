@@ -89,3 +89,45 @@ export function nftImage(data: Wrapped, nftNumber?: number) {
     NFT_IMAGE_SIZE
   );
 }
+
+/** The cover of the collection of a year, as marketplaces show it next to its name */
+export function coverImage(year: number) {
+  const bars = [38, 62, 50, 74, 46, 58, 88, 64, 100, 70, 54, 80];
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: "84px 84px",
+          color: "#e6e8ee",
+          background: "radial-gradient(circle at 85% 12%, rgba(167, 139, 250, 0.45), transparent 50%), radial-gradient(circle at 8% 95%, rgba(34, 211, 238, 0.3), transparent 50%), #0b0d11",
+        }}
+      >
+        <span style={{ fontSize: 30, color: MUTED, letterSpacing: 6 }}>CARDANO TOOLS</span>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <span style={{ fontSize: 120, fontWeight: 700, lineHeight: 1, color: "#ffffff" }}>Cardano</span>
+          <div style={{ display: "flex", fontSize: 150, fontWeight: 700, lineHeight: 1.05, backgroundImage: "linear-gradient(90deg, #22d3ee, #6f95ff, #a78bfa)", backgroundClip: "text", color: "transparent" }}>
+            Wrapped {year}
+          </div>
+          <span style={{ fontSize: 36, color: "#c4c9d6", marginTop: 18 }}>Your year on chain, one per address</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 14, height: 180 }}>
+            {bars.map((height, month) => (
+              <div
+                key={month}
+                style={{ width: 34, height: height * 1.7, borderRadius: 7, background: month === 8 ? "linear-gradient(0deg, #4d7cfe, #22d3ee)" : "rgba(111, 149, 255, 0.45)" }}
+              />
+            ))}
+          </div>
+          <span style={{ fontSize: 28, color: MUTED }}>cardano-tools.io/wrapped</span>
+        </div>
+      </div>
+    ),
+    NFT_IMAGE_SIZE
+  );
+}

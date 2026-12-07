@@ -22,7 +22,7 @@ import PolicySelector from "./PolicySelector";
 import RoyaltyPrompt, { RoyaltyStatus } from "./RoyaltyPrompt";
 import TokenForm, { tokenErrors } from "./TokenForm";
 import { usePolicies } from "./usePolicies";
-import { buildWrappedCollection, buildWrappedMint, prepareWrappedNft } from "../wrapped/wrappedNft";
+import { buildWrappedBurn, buildWrappedCollection, buildWrappedMint, prepareWrappedNft, retiredTokenCount } from "../wrapped/wrappedNft";
 import { signAndSubmitPrepared } from "@cardano/transaction";
 
 interface MintResult {
@@ -441,6 +441,38 @@ function WrappedMint({ wallet, input }: { wallet: ConnectedWallet; input: string
     };
   }, [input, wallet.stakeAddress]);
 
+  // tokens of earlier test policies in this wallet, offered for burning
+  const [retired, setRetired] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve(wallet.connection.getUtxos())
+      .then((utxos) => retiredTokenCount(utxos ?? []))
+      .then((answer) => {
+        if (!cancelled && answer.ok) setRetired(answer.value);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [wallet.connection]);
+
+  const burnRetired = async () => {
+    setMinting(true);
+    setError(undefined);
+    try {
+      const [changeAddress, utxos] = await Promise.all([wallet.connection.getChangeAddress(), wallet.connection.getUtxos()]);
+      const built = await buildWrappedBurn(changeAddress, utxos ?? []);
+      if (!built.ok) throw new Error(built.error);
+      await signAndSubmitPrepared(wallet.connection, built.value);
+      setRetired(0);
+      setError("The test tokens are being burned. It takes about a minute until the transaction is on chain.");
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      setMinting(false);
+    }
+  };
+
   /** Once, by the wallet of the pool: the first token of the policy, with the name of the collection */
   const setUpCollection = async () => {
     setMinting(true);
@@ -516,6 +548,11 @@ function WrappedMint({ wallet, input }: { wallet: ConnectedWallet; input: string
         <p className="text-sm text-base-content/60">Drawing your year and storing the picture on IPFS…</p>
       )}
       {error ? <Notice tone="warning">{error}</Notice> : null}
+      {retired > 0 ? (
+        <button type="button" className={`${secondaryButtonClass} self-start`} disabled={minting} onClick={burnRetired}>
+          Burn {retired} test token{retired === 1 ? "" : "s"} of an earlier Wrapped policy
+        </button>
+      ) : null}
       {nft && !nft.collectionReady ? (
         nft.owner ? (
           <button type="button" className="btn btn-primary self-start" disabled={minting} onClick={setUpCollection}>
