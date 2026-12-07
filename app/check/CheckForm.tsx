@@ -1,6 +1,6 @@
 "use client";
 
-import { inputClass } from "@components/ui";
+import { ClearButton, inputClass } from "@components/ui";
 import { useHandle } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
@@ -52,6 +52,7 @@ export default function CheckForm({
       <label className={`${inputClass} min-w-0 bg-base-200`}>
         <MagnifyingGlassIcon className="size-4 shrink-0 text-base-content/45" />
         <input className="min-w-0 grow text-sm" value={input} onChange={(e) => setInput(e.target.value)} placeholder="stake1…, addr1… or $handle" aria-label="Address or handle" />
+        <ClearButton show={input !== ""} onClear={() => setInput("")} />
       </label>
       <button className="btn btn-primary shrink-0" type="submit" disabled={!input.trim()}>
         {submitLabel}

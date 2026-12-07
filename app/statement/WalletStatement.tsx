@@ -5,7 +5,7 @@ import { answered } from "@cardano/answer";
 import { explorerTxUrl } from "@cardano/network";
 import { formatAda, formatLocalTime, shortenId } from "@cardano/format";
 import { MAINNET_STAKE_ADDRESSES as STAKE_ADDRESS } from "@cardano/validation";
-import { ExternalLink, Field, Notice, secondaryButtonClass, textareaClass } from "@components/ui";
+import { ExternalLink, Field, Notice, secondaryButtonClass, textareaClass, Clearable } from "@components/ui";
 import { useHandle, useHandles } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
 import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
@@ -79,13 +79,23 @@ export default function WalletStatement() {
     <div className="flex flex-col gap-6">
       <div className="surface flex flex-col gap-4 p-5">
         <Field label="Stake addresses, payment addresses or $handles, one per line" hint="Stake addresses include staking rewards. Several addresses are merged into one statement.">
-          <textarea
-            className={`${textareaClass} font-mono text-xs`}
-            rows={3}
+          <Clearable
             value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={walletHandle || wallet?.stakeAddress || "stake1…"}
-          />
+            onClear={() => {
+              // forgets the remembered addresses too, so the next visit starts empty
+              localStorage.removeItem(STORAGE_KEY);
+              setInput("");
+              setRows(null);
+            }}
+          >
+            <textarea
+              className={`${textareaClass} font-mono text-xs`}
+              rows={3}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={walletHandle || wallet?.stakeAddress || "stake1…"}
+            />
+          </Clearable>
         </Field>
         <div className="flex flex-wrap items-center gap-2">
           <button className="btn btn-primary btn-sm" onClick={load} disabled={addresses.length === 0 || loading}>

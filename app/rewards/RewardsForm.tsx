@@ -14,7 +14,7 @@ import { isPoolId } from "@cardano/validation";
 import ConnectWallet from "@components/ConnectWallet";
 import TokenSelect from "@components/TokenSelect";
 import TxResult from "@components/TxResult";
-import { ExternalLink, Field, inputClass, Notice, secondaryButtonClass, StepNumber } from "@components/ui";
+import { ExternalLink, Field, inputClass, Notice, secondaryButtonClass, StepNumber, Clearable } from "@components/ui";
 import { ConnectedWallet } from "@components/useWallet";
 import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useHandles } from "@components/useHandles";
@@ -257,7 +257,9 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
           Pool
         </h3>
         <Field label="Pool id or ticker" error={poolHash || !poolInput.trim() ? undefined : "Unknown pool"}>
-          <input className={`${inputClass} font-mono text-xs`} value={poolInput} onChange={(e) => setPoolInput(e.target.value)} list="pool-tickers" placeholder="Ticker or pool1…" />
+          <Clearable value={poolInput} onClear={() => setPoolInput("")}>
+            <input className={`${inputClass} font-mono text-xs`} value={poolInput} onChange={(e) => setPoolInput(e.target.value)} list="pool-tickers" placeholder="Ticker or pool1…" />
+          </Clearable>
           <datalist id="pool-tickers">
             {poolOptions.map((option) => (
               <option key={option.poolHash} value={option.value}>

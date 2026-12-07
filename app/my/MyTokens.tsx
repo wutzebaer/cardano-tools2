@@ -6,7 +6,7 @@ import { formatLovelace, formatMoney, formatTokenAmount, LOVELACE_PER_ADA, short
 import { registrySubject } from "@cardano/tokenRegistry";
 import { Verified } from "@components/JpgStoreIcons";
 import TokenCard from "@components/TokenCard";
-import { Field, Notice, textareaClass } from "@components/ui";
+import { Field, Notice, textareaClass, Clearable } from "@components/ui";
 import { useHandle } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
 import Link from "next/link";
@@ -116,7 +116,17 @@ export default function MyTokens() {
     <div className="flex flex-col gap-5 sm:gap-8">
       <form onSubmit={search} className="surface flex flex-col gap-4 p-5">
         <Field label="Stake addresses, payment addresses or $handles, one per line" hint="An address with a stake key stands for its whole wallet. Several addresses are added up.">
-          <textarea className={`${textareaClass} font-mono text-xs`} rows={3} value={input} onChange={(e) => setInput(e.target.value)} placeholder={walletHandle || wallet?.stakeAddress || "stake1…"} />
+          <Clearable
+            value={input}
+            onClear={() => {
+              // forgets the remembered addresses too and leaves the searched one
+              localStorage.removeItem(ADDRESSES_KEY);
+              setInput("");
+              if (query) router.replace(pathname, { scroll: false });
+            }}
+          >
+            <textarea className={`${textareaClass} font-mono text-xs`} rows={3} value={input} onChange={(e) => setInput(e.target.value)} placeholder={walletHandle || wallet?.stakeAddress || "stake1…"} />
+          </Clearable>
         </Field>
         <div className="flex flex-wrap items-center gap-2">
           <button className="btn btn-primary btn-sm" type="submit" disabled={loading}>

@@ -1,5 +1,5 @@
 import PageArt, { pageArtColors, PageArtName } from "@components/PageArt";
-import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
+import { ArrowTopRightOnSquareIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { ReactNode } from "react";
 
@@ -40,6 +40,36 @@ export function PageHeader({ title, children, art, compact }: { title: string; c
 /** The number in front of the heading of a step, for forms that lead through several steps. */
 export function StepNumber({ children }: { children: ReactNode }) {
   return <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">{children}</span>;
+}
+
+/** The little x that empties a field. Shown only while there is something to clear. */
+export function ClearButton({ show, onClear, className = "" }: { show: boolean; onClear: () => void; className?: string }) {
+  if (!show) return null;
+  return (
+    <button
+      type="button"
+      aria-label="Clear"
+      title="Clear"
+      className={`shrink-0 rounded-full p-1 text-base-content/45 hover:bg-base-content/10 hover:text-base-content ${className}`}
+      onClick={(event) => {
+        // inside a label a click would also focus the field and could submit a form
+        event.preventDefault();
+        onClear();
+      }}
+    >
+      <XMarkIcon className="size-4" />
+    </button>
+  );
+}
+
+/** A field with the clear button in its top right corner, for inputs and text areas that stand on their own. */
+export function Clearable({ value, onClear, children, className = "" }: { value: string; onClear: () => void; children: ReactNode; className?: string }) {
+  return (
+    <div className={`relative [&>input]:pr-9 [&>textarea]:pr-9 ${className}`}>
+      {children}
+      <ClearButton show={value !== ""} onClear={onClear} className="absolute top-2 right-2" />
+    </div>
+  );
 }
 
 export function Field({ label, error, hint, children, className = "" }: { label: string; error?: string; hint?: string; children: ReactNode; className?: string }) {

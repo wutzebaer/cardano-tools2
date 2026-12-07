@@ -1,5 +1,6 @@
 "use client";
 
+import { Clearable } from "./ui";
 import { assetKey, WalletAsset } from "@cardano/assets";
 import { shortenId } from "@cardano/format";
 import { assetNameFromHex } from "@cardano/hex";
@@ -58,17 +59,19 @@ export default function TokenSelect({ assets, value, onChange }: { assets: Itera
       </button>
       {open ? (
         <div className="absolute z-20 mt-1 w-full rounded-field border border-line bg-base-200 p-2 shadow-xl">
-          <input
-            className="input input-sm mb-2 w-full border-line bg-base-300"
-            placeholder="Search by name or policy id"
-            value={query}
-            autoFocus
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") setOpen(false);
-              if (e.key === "Enter" && matches.length > 0) choose(matches[0].key);
-            }}
-          />
+          <Clearable value={query} onClear={() => setQuery("")} className="mb-2">
+            <input
+              className="input input-sm w-full border-line bg-base-300"
+              placeholder="Search by name or policy id"
+              value={query}
+              autoFocus
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setOpen(false);
+                if (e.key === "Enter" && matches.length > 0) choose(matches[0].key);
+              }}
+            />
+          </Clearable>
           <ul role="listbox" className="max-h-64 overflow-y-auto">
             {matches.map((option) => (
               <li key={option.key} role="option" aria-selected={option.key === value}>

@@ -3,7 +3,7 @@
 import { useBrowserFormat } from "@components/useBrowserFormat";
 import { getDreps } from "@cardano/dbsync";
 import { formatLovelace, shortenId } from "@cardano/format";
-import { ExternalLink, inputClass, secondaryButtonClass } from "@components/ui";
+import { ExternalLink, inputClass, secondaryButtonClass, Clearable } from "@components/ui";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -119,22 +119,24 @@ export default function DrepPicker({ value, onChange, knownName }: { value: stri
 
         {open ? (
           <div className="absolute top-full z-20 mt-1 w-full rounded-field border border-line bg-base-200 p-2 shadow-xl">
-            <input
-              className={`${inputClass} input-sm mb-2`}
-              placeholder="Search names and goals, or paste an id (drep1…)"
-              value={query}
-              autoFocus
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setOpen(false);
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  // an id that is not in the list can be chosen as well, e.g. a DRep that registered today
-                  if (matches.length > 0) choose(matches[0].drepId);
-                  else if (query.trim().startsWith("drep1")) choose(query.trim());
-                }
-              }}
-            />
+            <Clearable value={query} onClear={() => setQuery("")} className="mb-2">
+              <input
+                className={`${inputClass} input-sm`}
+                placeholder="Search names and goals, or paste an id (drep1…)"
+                value={query}
+                autoFocus
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setOpen(false);
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    // an id that is not in the list can be chosen as well, e.g. a DRep that registered today
+                    if (matches.length > 0) choose(matches[0].drepId);
+                    else if (query.trim().startsWith("drep1")) choose(query.trim());
+                  }
+                }}
+              />
+            </Clearable>
             {!dreps ? (
               <div className="flex justify-center py-4">
                 <span className="loading loading-spinner loading-sm text-primary" />

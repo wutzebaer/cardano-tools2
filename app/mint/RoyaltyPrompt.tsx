@@ -12,7 +12,7 @@ import { MintPolicy } from "@cardano/types";
 import { formatNumber } from "@cardano/format";
 import { toIpfsUrl } from "@cardano/ipfs";
 import IpfsImage from "@components/IpfsImage";
-import { ExternalLink, Field, inputClass, secondaryButtonClass } from "@components/ui";
+import { ExternalLink, Field, inputClass, secondaryButtonClass, Clearable } from "@components/ui";
 import { ConnectedWallet } from "@components/useWallet";
 import { ArrowUpTrayIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
 import { uploadToIpfs } from "./uploadToIpfs";
@@ -185,7 +185,9 @@ export default function RoyaltyPrompt({ wallet, policy, minted, onStatus }: { wa
           <input className={inputClass} type="number" min="0" max="100" step="0.5" value={percent} onChange={(e) => setPercent(e.target.value)} />
         </Field>
         <Field label="Address receiving the royalties" error={addressValid ? undefined : "Not a valid address"}>
-          <input className={`${inputClass} font-mono text-xs`} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="addr1…" />
+          <Clearable value={address} onClear={() => setAddress("")}>
+            <input className={`${inputClass} font-mono text-xs`} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="addr1…" />
+          </Clearable>
         </Field>
       </div>
       <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">

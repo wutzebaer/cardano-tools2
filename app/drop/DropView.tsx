@@ -13,7 +13,7 @@ import IpfsImage from "@components/IpfsImage";
 import SupportNote from "@components/SupportNote";
 import TokenImagePlaceholder from "@components/TokenImagePlaceholder";
 import TxResult from "@components/TxResult";
-import { ExternalLink, inputClass, Notice, secondaryButtonClass } from "@components/ui";
+import { ExternalLink, inputClass, Notice, secondaryButtonClass, Clearable } from "@components/ui";
 import { useWallet } from "@components/useWallet";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
@@ -287,7 +287,9 @@ export default function DropView({ policyId }: { policyId: string }) {
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <input className={`${inputClass} sm:max-w-xs`} placeholder="Search by name" value={search} onChange={(event) => (setSearch(event.target.value), setShown(PAGE))} />
+        <Clearable value={search} onClear={() => (setSearch(""), setShown(PAGE))} className="sm:w-xs">
+          <input className={inputClass} placeholder="Search by name" value={search} onChange={(event) => (setSearch(event.target.value), setShown(PAGE))} />
+        </Clearable>
         <label className="flex cursor-pointer items-center gap-2 text-sm">
           <input type="checkbox" className="checkbox checkbox-sm" checked={onlyAvailable} onChange={(event) => (setOnlyAvailable(event.target.checked), setShown(PAGE))} />
           Only available

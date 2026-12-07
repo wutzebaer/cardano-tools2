@@ -4,7 +4,7 @@ import { useBrowserFormat } from "@components/useBrowserFormat";
 import { answered } from "@cardano/answer";
 import { NETWORK } from "@cardano/network";
 import { formatAda, formatLocale } from "@cardano/format";
-import { Field, Notice, secondaryButtonClass, textareaClass } from "@components/ui";
+import { Field, Notice, secondaryButtonClass, textareaClass, Clearable } from "@components/ui";
 import { useHandle } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
 import { ArrowDownTrayIcon, PrinterIcon } from "@heroicons/react/24/outline";
@@ -69,7 +69,9 @@ export default function TaxReport() {
     <div className="flex flex-col gap-6">
       <div className="surface flex flex-col gap-4 p-5 print:hidden">
         <Field label="Stake addresses or $handles, one per line" hint="Rewards belong to stake addresses. Several addresses are merged into one report.">
-          <textarea className={`${textareaClass} font-mono text-xs`} rows={2} value={input} onChange={(e) => setInput(e.target.value)} placeholder="stake1…" />
+          <Clearable value={input} onClear={() => setInput("")}>
+            <textarea className={`${textareaClass} font-mono text-xs`} rows={2} value={input} onChange={(e) => setInput(e.target.value)} placeholder="stake1…" />
+          </Clearable>
         </Field>
         <div className="flex flex-wrap items-center gap-2">
           <button className="btn btn-primary btn-sm" onClick={load} disabled={addresses.length === 0 || loading}>
