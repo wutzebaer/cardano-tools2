@@ -3,6 +3,7 @@ import { SITE_URL } from "@cardano/site";
 import { LocalNumber } from "@components/LocalNumber";
 import { Loading, Notice, PageHeader } from "@components/ui";
 import type { Metadata } from "next";
+import { SparklesIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { ReactNode, Suspense } from "react";
 import { AddressProps, inputOf } from "../../check/addressParam";
@@ -131,6 +132,7 @@ function shareText(data: Wrapped) {
 
 function Result({ data, input }: { data: Wrapped; input: string }) {
   const url = `${SITE_URL}/wrapped/${encodeURIComponent(input)}`;
+  const mintHref = `/mint?wrapped=${encodeURIComponent(input)}`;
   const intent = `https://x.com/intent/post?text=${encodeURIComponent(shareText(data))}&url=${encodeURIComponent(url)}`;
   return (
     <div className="flex flex-col gap-6">
@@ -152,14 +154,16 @@ function Result({ data, input }: { data: Wrapped; input: string }) {
               ))}
             </div>
           ) : null}
-          <div className="mt-2 flex flex-wrap gap-2">
-            <a href={intent} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Link href={mintHref} className="btn btn-primary btn-lg shadow-lg shadow-primary/30">
+              <SparklesIcon className="size-5" />
+              Mint my Wrapped as NFT
+            </Link>
+            <a href={intent} target="_blank" rel="noopener noreferrer" className="btn btn-sm border-white/20 bg-white/10 text-white hover:bg-white/20">
               Share on X
             </a>
-            <Link href={`/mint?wrapped=${encodeURIComponent(input)}`} className="btn btn-sm border-white/20 bg-white/10 text-white hover:bg-white/20">
-              Mint as NFT
-            </Link>
           </div>
+          <p className="text-xs text-white/55">Free, one per address, official Cardano Tools policy. You only pay the network fee.</p>
         </div>
       </section>
 
@@ -181,6 +185,22 @@ function Result({ data, input }: { data: Wrapped; input: string }) {
       {data.stats.bestMonth != null ? <Months data={data} /> : null}
 
       <Facts data={data} />
+
+      <section className="relative overflow-hidden rounded-box border border-primary/40 bg-linear-to-r from-primary/15 via-base-200 to-accent/15 p-6 sm:p-8">
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1">
+            <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">Keep your {data.year} forever: mint it as an NFT</h3>
+            <p className="max-w-xl text-sm text-base-content/65">
+              Your title, your picture and your fun facts, on chain under the official Cardano Wrapped policy. Only cardano-tools.io can co-sign it, so nobody can fake one. One per address, free of
+              charge, until January 31.
+            </p>
+          </div>
+          <Link href={mintHref} className="btn btn-primary btn-lg shrink-0">
+            <SparklesIcon className="size-5" />
+            Mint my Wrapped
+          </Link>
+        </div>
+      </section>
 
       {data.stats.ownReturn != null && data.networkReturn != null ? <ReturnCompare own={data.stats.ownReturn} network={data.networkReturn} input={input} /> : null}
 
