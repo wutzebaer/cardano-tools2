@@ -36,6 +36,7 @@ import {
   TransactionUnspentOutput,
   TransactionUnspentOutputs,
 } from "@emurgo/cardano-serialization-lib-nodejs";
+import { chainJson } from "@cardano/chain";
 import { getPolicyCollection, getTokenDetails } from "@cardano/dbsync";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -195,12 +196,13 @@ async function alreadyMinted(policyId: string, assetName: string) {
     .catch(() => false);
 }
 
-/** How many of the token are out there: 0 once it is burned, so its owner may mint it again */
+/**
+ * How many of the token are out there: 0 once it is burned, so its owner may mint it again. Never from a cache, which
+ * would allow a second mint right after the first one; throws when the API does not answer.
+ */
 async function supplyOf(policyId: string, assetName: string) {
   const assetHex = Buffer.from(assetName, "utf8").toString("hex");
-  return getTokenDetails(policyId, assetHex)
-    .then((details) => details?.totalSupply ?? 0)
-    .catch(() => 0);
+  return (await chainJson<number>(`/token/${policyId}/${assetHex}/supply`)) ?? 0;
 }
 
 const nftName = (year: number, number: number | undefined, title: string) => `Cardano Wrapped ${year}${number ? ` #${String(number).padStart(4, "0")}` : ""}: ${title}`;
@@ -459,7 +461,8 @@ export async function prepareWrappedNft(
     return {
       token,
       policyId,
-      minted: number ? (await supplyOf(policyId, assetNameOf(year, number))) > 0 : false,
+      // when the API does not answer, minting checks again and says so
+      minted: number ? (await supplyOf(policyId, assetNameOf(year, number)).catch(() => 0)) > 0 : false,
       collectionReady: await collectionReady(policyId),
       owner: Boolean(walletStakeAddress) && ownerStakeHash() === stakeKeyHashOrNull(walletStakeAddress!),
     };
@@ -489,7 +492,10 @@ export async function buildWrappedMint(input: string, changeAddressHex: string, 
     if (!(await collectionReady(policyId))) throw new UserError("The collection is being set up. Please try again in a little while.");
     const stakeHash = stakeKeyHash(data.stakeAddress);
     const known = await knownNumber(policyId, stakeHash);
-    if (known && (await supplyOf(policyId, assetNameOf(year, known))) > 0) throw new UserError(`The Wrapped ${year} of ${data.name} is already minted.`);
+    const supply = known ? await supplyOf(policyId, assetNameOf(year, known)).catch(() => {
+      throw new UserError("The chain data cannot be read right now. Please try again in a minute.");
+    }) : 0;
+    if (supply > 0) throw new UserError(`The Wrapped ${year} of ${data.name} is already minted.`);
     const last = pending.get(stakeHash);
     // a minute of margin, so the wallet has time to sign before the transaction runs out
     if (last && last.changeAddress === changeAddressHex && last.validUntil - 60 > now) return last.txHex;
