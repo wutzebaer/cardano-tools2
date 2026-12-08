@@ -4,6 +4,7 @@ import { hexToBytes } from "@cardano/hex";
 import { buildTransaction, dataCost, signAndSubmitTransaction, walletUtxos } from "@cardano/transaction";
 import { WalletConnection } from "@cardano/types";
 import { sleep } from "@cardano/async";
+import { messageLines } from "@cardano/txMessage";
 import {
   Address,
   AssetName,
@@ -104,8 +105,9 @@ export async function sendRewards(connection: WalletConnection, batches: RewardP
       for (const position of batches[i]) {
         txBuilder.add_output(positionOutput(position));
       }
-      if (message.trim()) {
-        txBuilder.add_json_metadatum_with_schema(BigNum.from_str(MESSAGE_LABEL), JSON.stringify({ msg: [message.trim()] }), MetadataJsonSchema.NoConversions);
+      const lines = messageLines(message);
+      if (lines.length > 0) {
+        txBuilder.add_json_metadatum_with_schema(BigNum.from_str(MESSAGE_LABEL), JSON.stringify({ msg: lines }), MetadataJsonSchema.NoConversions);
       }
     });
     txHashes.push(await signAndSubmitTransaction(connection, tx));

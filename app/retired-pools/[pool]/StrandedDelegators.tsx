@@ -8,6 +8,7 @@ import { utf8Length } from "@cardano/hex";
 import { explorerTxUrl } from "@cardano/network";
 import { batchPositions, DistributionProgress, minLovelaceForOutput, sendRewards } from "@cardano/rewards";
 import { walletUtxos } from "@cardano/transaction";
+import { MESSAGE_LINE_BYTES, messageLines } from "@cardano/txMessage";
 import ConnectWallet from "@components/ConnectWallet";
 import { LocalNumber } from "@components/LocalNumber";
 import TxResult from "@components/TxResult";
@@ -22,7 +23,8 @@ import { Dir, sortRows } from "../sorting";
 const DAY = 24 * 60 * 60;
 /** Who signed a transaction within this many days counts as active */
 export const ACTIVE_DAYS = 180;
-const MESSAGE_MAX_BYTES = 64;
+/** A few CIP-20 lines: long enough to say who writes and why, short enough to be read in a wallet */
+const MESSAGE_MAX_BYTES = 4 * MESSAGE_LINE_BYTES;
 /** The API resolves at most this many stake addresses per request */
 const RETURN_ADDRESS_CHUNK = 5000;
 const ACTIVITY_CHOICES = [
@@ -255,7 +257,8 @@ function Sender({ wallet, recipients }: { wallet: ConnectedWallet; recipients: S
   const addressMap = addresses?.key === key ? addresses.map : null;
 
   const lovelace = adaToLovelace(perAddress);
-  const messageBytes = utf8Length(message.trim());
+  const lines = messageLines(message);
+  const messageBytes = utf8Length(lines.join(""));
   const positions = useMemo((): RewardPosition[] => {
     if (!addressMap || lovelace === 0n) return [];
     return recipients.flatMap((recipient) => {
@@ -271,7 +274,7 @@ function Sender({ wallet, recipients }: { wallet: ConnectedWallet; recipients: S
   const walletLovelace = funds?.wallet === wallet ? funds.lovelace : null;
   const exceedsWallet = walletLovelace != null && total > walletLovelace;
   const ownRun = run?.wallet === wallet ? run : null;
-  const canSend = positions.length > 0 && messageBytes > 0 && messageBytes <= MESSAGE_MAX_BYTES && !exceedsWallet && !sending && ownRun == null;
+  const canSend = positions.length > 0 && lines.length > 0 && messageBytes <= MESSAGE_MAX_BYTES && !exceedsWallet && !sending && ownRun == null;
   const stopped = ownRun != null && !sending && ownRun.sent.length > 0 && ownRun.sent.length < ownRun.batches.length ? ownRun : null;
 
   /** Sends what is left of a sending, which is all of it for a new one. What is sent stays sent, whatever happens after. */
@@ -298,7 +301,7 @@ function Sender({ wallet, recipients }: { wallet: ConnectedWallet; recipients: S
   };
 
   const send = () => {
-    if (!confirm(`Send ${formatAda(Number(total))} to ${positions.length} addresses in ${batches.length} transaction${batches.length === 1 ? "" : "s"}?\n\nMessage: ${message.trim()}`)) return;
+    if (!confirm(`Send ${formatAda(Number(total))} to ${positions.length} addresses in ${batches.length} transaction${batches.length === 1 ? "" : "s"}?\n\nMessage:\n${lines.join("\n")}`)) return;
     return sendRest({ wallet, batches, message, recipients: positions.length, sent: [] });
   };
 
@@ -325,10 +328,27 @@ function Sender({ wallet, recipients }: { wallet: ConnectedWallet; recipients: S
         <Field label="₳ per address" hint="At least the minimum an output needs, about 1 ₳">
           <input className={inputClass} type="number" min="1" step="0.1" value={perAddress} onChange={(e) => setPerAddress(e.target.value)} />
         </Field>
-        <Field label={`Message (${messageBytes}/${MESSAGE_MAX_BYTES} bytes)`} error={messageBytes > MESSAGE_MAX_BYTES ? "Too long" : undefined}>
-          <input className={inputClass} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Your pool retired: your ADA earns 0. Delegate again" />
+        <Field
+          label={`Message (${messageBytes}/${MESSAGE_MAX_BYTES} bytes)`}
+          error={messageBytes > MESSAGE_MAX_BYTES ? "Too long" : undefined}
+          hint={`Stored in lines of up to ${MESSAGE_LINE_BYTES} bytes (CIP-20), split between words. Some wallets show only the first line: let it say what matters.`}
+        >
+          <textarea
+            className={`${inputClass} h-auto min-h-20 py-2`}
+            rows={3}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Your stake pool retired: your ADA earns no rewards until you delegate again."
+          />
         </Field>
       </div>
+      {lines.length > 1 ? (
+        <ol className="flex list-inside list-decimal flex-col gap-0.5 font-mono text-xs text-base-content/65">
+          {lines.map((line, index) => (
+            <li key={index}>{line}</li>
+          ))}
+        </ol>
+      ) : null}
 
       {stopped ? (
         <Notice tone="warning">
