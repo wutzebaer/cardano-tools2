@@ -35,12 +35,13 @@ const ACTIVITY_CHOICES = [
 ];
 
 /** The columns to sort by, each with the direction it starts in */
-const COLUMNS = { amount: "desc", active: "desc", address: "asc" } as const;
+const COLUMNS = { amount: "desc", active: "desc", address: "asc", since: "desc" } as const;
 type Column = keyof typeof COLUMNS;
 const VALUES: Record<Column, (delegator: StrandedDelegator) => string | number | null> = {
   amount: (delegator) => delegator.amount,
   active: (delegator) => delegator.lastTransaction,
   address: (delegator) => delegator.stakeAddress,
+  since: (delegator) => delegator.retiringEpoch,
 };
 
 const ada = (lovelace: number) => (
@@ -88,6 +89,8 @@ export default function StrandedDelegators({ delegators, now }: { delegators: St
     [delegators, minLovelace, activeDays, now]
   );
   const sorted = useMemo(() => sortRows(filtered, sorting.dir, VALUES[sorting.key]), [filtered, sorting]);
+  // a pool that retired more than once: which retirement stranded an address
+  const severalRetirements = new Set(delegators.map((delegator) => delegator.retiringEpoch)).size > 1;
   const recipients = useMemo(() => filtered.filter((delegator) => !excluded.has(delegator.stakeAddress)), [filtered, excluded]);
 
   const toggleExcluded = (stakeAddress: string) => {
@@ -155,6 +158,7 @@ export default function StrandedDelegators({ delegators, now }: { delegators: St
                 {header("address", "Stake address")}
                 {header("amount", "ADA", "right")}
                 {header("active", "Last own transaction", "right")}
+                {severalRetirements ? header("since", "Stranded since", "right") : null}
                 <th className="text-right">Leave out</th>
               </tr>
             </thead>
@@ -170,6 +174,7 @@ export default function StrandedDelegators({ delegators, now }: { delegators: St
                   <td className="text-right whitespace-nowrap" title={delegator.lastTransaction ? new Date(delegator.lastTransaction * 1000).toISOString().slice(0, 10) : undefined}>
                     {delegator.lastTransaction ? ago(delegator.lastTransaction, now) : "never"}
                   </td>
+                  {severalRetirements ? <td className="text-right whitespace-nowrap">epoch {delegator.retiringEpoch}</td> : null}
                   <td className="text-right">
                     <input
                       type="checkbox"

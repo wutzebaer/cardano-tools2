@@ -18,6 +18,28 @@ export async function getRetiredPools(): Promise<RetiredPool[]> {
   return (await chainJson<RetiredPool[]>("/retiredPools")) ?? [];
 }
 
+/** A pool with all its retirements together: the latest, and the earlier ones whose addresses are still stranded too */
+export interface RetiredPoolTotal extends RetiredPool {
+  /** Earlier retirements of the pool, the latest first: it registered again after each */
+  earlierEpochs: number[];
+}
+
+/** One entry per pool: delegators and ADA of all its retirements added up, the epoch of the latest one */
+export function totalPerPool(retirements: RetiredPool[]): RetiredPoolTotal[] {
+  const pools = new Map<string, RetiredPoolTotal>();
+  for (const retirement of [...retirements].sort((a, b) => b.retiringEpoch - a.retiringEpoch)) {
+    const pool = pools.get(retirement.poolHash);
+    if (!pool) {
+      pools.set(retirement.poolHash, { ...retirement, earlierEpochs: [] });
+      continue;
+    }
+    pool.delegators += retirement.delegators;
+    pool.amount += retirement.amount;
+    pool.earlierEpochs.push(retirement.retiringEpoch);
+  }
+  return [...pools.values()];
+}
+
 /** An address whose delegation a retirement cleared, and when its owner last signed a transaction. */
 export interface StrandedDelegator {
   stakeAddress: string;

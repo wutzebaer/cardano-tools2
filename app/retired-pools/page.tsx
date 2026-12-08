@@ -4,7 +4,7 @@ import { inputClass, Loading, Notice, PageHeader } from "@components/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReactNode, Suspense } from "react";
-import { getRetiredPools, RetiredPool } from "./retiredPools";
+import { getRetiredPools, RetiredPool, totalPerPool } from "./retiredPools";
 import { readSorting, SortHeader, Sorting, sortRows } from "./sorting";
 
 export const dynamic = "force-dynamic";
@@ -59,11 +59,14 @@ async function List({ sorting, minAda }: { sorting: Sorting<Column>; minAda: num
   if (pools.length === 0) return <Notice>The list is being put together and is ready within the hour.</Notice>;
 
   const epoch = currentEpoch();
+  // the figures count each retirement that has taken effect, the table one line per pool with all of them
   const retired = pools.filter((pool) => pool.retiringEpoch <= epoch);
   const lovelace = retired.reduce((sum, pool) => sum + pool.amount, 0);
   const delegators = retired.reduce((sum, pool) => sum + pool.delegators, 0);
+  const retiredPools = new Set(retired.map((pool) => pool.poolHash)).size;
+  const totals = totalPerPool(pools);
 
-  const shown = pools.filter((pool) => pool.amount >= minAda * 1_000_000);
+  const shown = totals.filter((pool) => pool.amount >= minAda * 1_000_000);
   const sorted = sortRows(shown, sorting.dir, VALUES[sorting.key]);
   const href = (sort: Column, dir: string) => pageHref(sort, dir, minAda);
   const header = (column: Column, label: string, align?: "right") => (
@@ -77,7 +80,7 @@ async function List({ sorting, minAda }: { sorting: Sorting<Column>; minAda: num
       <section className="grid gap-3 sm:grid-cols-3">
         <Stat value={ada(lovelace)} label="earn no rewards on retired pools" />
         <Stat value={<LocalNumber value={delegators} />} label="stake addresses still delegated to them" />
-        <Stat value={<LocalNumber value={retired.length} />} label="retired pools with ADA still on them" />
+        <Stat value={<LocalNumber value={retiredPools} />} label="retired pools with ADA still on them" />
       </section>
 
       <form action="/retired-pools" className="surface flex flex-wrap items-end gap-3 p-5">
@@ -95,7 +98,7 @@ async function List({ sorting, minAda }: { sorting: Sorting<Column>; minAda: num
           Filter
         </button>
         <p className="text-sm text-base-content/55">
-          <LocalNumber value={shown.length} /> of <LocalNumber value={pools.length} /> pools shown
+          <LocalNumber value={shown.length} /> of <LocalNumber value={totals.length} /> pools shown
         </p>
       </form>
 
@@ -112,20 +115,23 @@ async function List({ sorting, minAda }: { sorting: Sorting<Column>; minAda: num
           </thead>
           <tbody>
             {sorted.map((pool) => (
-              <tr key={`${pool.poolHash}-${pool.retiringEpoch}`}>
+              <tr key={pool.poolHash}>
                 <td title={pool.poolHash}>
-                  <Link href={`/retired-pools/${pool.poolHash}?epoch=${pool.retiringEpoch}`} className="hover:text-primary hover:underline">
+                  <Link href={`/retired-pools/${pool.poolHash}`} className="hover:text-primary hover:underline">
                     {pool.tickerName ? <span className="font-semibold">{pool.tickerName}</span> : <span className="font-mono text-xs">{pool.poolHash.slice(0, 16)}…</span>}
                     {pool.name ? <span className="ml-2 text-base-content/55">{pool.name}</span> : null}
                   </Link>
                 </td>
-                <td className="whitespace-nowrap">{pool.retiringEpoch > epoch ? <span className="text-warning">from epoch {pool.retiringEpoch}</span> : <>epoch {pool.retiringEpoch}</>}</td>
+                <td className="whitespace-nowrap">
+                  {pool.retiringEpoch > epoch ? <span className="text-warning">from epoch {pool.retiringEpoch}</span> : <>epoch {pool.retiringEpoch}</>}
+                  {pool.earlierEpochs.length > 0 ? <span className="text-base-content/45"> · also {pool.earlierEpochs.join(", ")}</span> : null}
+                </td>
                 <td className="text-right tabular-nums">
                   <LocalNumber value={pool.delegators} />
                 </td>
                 <td className="text-right whitespace-nowrap tabular-nums">{ada(pool.amount)}</td>
                 <td className="text-right">
-                  <Link href={`/retired-pools/${pool.poolHash}?epoch=${pool.retiringEpoch}#send`} className="link text-xs whitespace-nowrap">
+                  <Link href={`/retired-pools/${pool.poolHash}#send`} className="link text-xs whitespace-nowrap">
                     Send to delegators
                   </Link>
                 </td>
@@ -136,8 +142,7 @@ async function List({ sorting, minAda }: { sorting: Sorting<Column>; minAda: num
         {shown.length === 0 ? <p className="px-3 py-2 text-sm text-base-content/55">No pool has that much ADA still on it.</p> : null}
       </div>
       <p className="text-xs text-base-content/45">
-        Updated from the chain once per epoch, when it begins. The ADA is what the stake addresses held then, rewards not withdrawn yet are left out. A pool shown in yellow has announced its retirement and still
-        makes blocks until then.
+        Updated from the chain once per epoch, when it begins. The ADA is what the stake addresses held then, rewards not withdrawn yet are left out. A pool shown in yellow has announced its retirement and still makes blocks until then. “Also” names earlier retirements of a pool that registered again: their addresses are counted in, they are stranded as well.
       </p>
     </div>
   );
