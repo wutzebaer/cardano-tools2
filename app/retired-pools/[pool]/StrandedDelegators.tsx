@@ -94,6 +94,8 @@ export default function StrandedDelegators({ delegators, now }: { delegators: St
   // a pool that retired more than once: which retirement stranded an address
   const severalRetirements = new Set(delegators.map((delegator) => delegator.retiringEpoch)).size > 1;
   const recipients = useMemo(() => filtered.filter((delegator) => !excluded.has(delegator.stakeAddress)), [filtered, excluded]);
+  const totalLovelace = delegators.reduce((sum, delegator) => sum + delegator.amount, 0);
+  const pickedLovelace = recipients.reduce((sum, delegator) => sum + delegator.amount, 0);
 
   const toggleExcluded = (stakeAddress: string) => {
     const next = new Set(excluded);
@@ -140,7 +142,8 @@ export default function StrandedDelegators({ delegators, now }: { delegators: St
           </select>
         </Field>
         <p className="text-sm text-base-content/65 sm:col-span-2">
-          <LocalNumber value={recipients.length} /> of <LocalNumber value={delegators.length} /> addresses picked, holding {ada(recipients.reduce((sum, delegator) => sum + delegator.amount, 0))}.
+          <LocalNumber value={recipients.length} /> of <LocalNumber value={delegators.length} /> addresses picked, holding {ada(pickedLovelace)}:{" "}
+          <span className="font-semibold text-base-content"><LocalNumber value={totalLovelace > 0 ? Math.round((pickedLovelace / totalLovelace) * 1000) / 10 : 0} /> %</span> of the ADA stranded on this pool.
         </p>
       </section>
 
