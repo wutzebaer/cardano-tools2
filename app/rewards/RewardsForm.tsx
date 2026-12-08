@@ -53,14 +53,12 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
   const [typedPool, setPoolInput] = useState<string | null>(params.get("pool")?.trim().slice(0, 64) || null);
   const [owned, setOwned] = useState<{ wallet: ConnectedWallet; pools: string[] } | null>(null);
   const [epoch, setEpoch] = useState(() => number("epoch") ?? `${currentEpoch()}`);
-  // a retired pool: its delegators that are still on it, the list of retired pools links here with it
-  const [stranded, setStranded] = useState(params.get("stranded") === "1");
   const [minStake, setMinStake] = useState(number("minStake") ?? "1000");
   const [ada, setAda] = useState(number("ada") ?? "");
   const [tokenRows, setTokenRows] = useState<TokenRow[]>([]);
   const [message, setMessage] = useState(params.get("message")?.slice(0, MESSAGE_MAX_BYTES) ?? "");
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
-  const [loaded, setLoaded] = useState<{ key: string; data: LoadedStakers } | null>(null);
+  const [loaded, setLoaded] = useState<{ pool: string; epoch: number; data: LoadedStakers } | null>(null);
   /** The read that failed last, and how often the user asked to try again */
   const [failed, setFailed] = useState<{ wanted: string; attempt: number } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -118,18 +116,19 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
   const poolInput = typedPool ?? ownPool?.value ?? "";
   const poolHash = resolvePool(poolInput, pools);
   const epochNo = Number(epoch);
+  const stakersCurrent = loaded && loaded.pool === poolHash && loaded.epoch === epochNo ? loaded.data : null;
+
   // The stakers are read as soon as pool and epoch are named, a moment after the last keystroke.
-  const wanted = poolHash && (stranded || (epochNo >= FIRST_STAKE_EPOCH && epochNo <= currentEpoch())) ? `${poolHash}|${stranded ? "stranded" : epochNo}` : null;
-  const stakersCurrent = loaded && loaded.key === wanted ? loaded.data : null;
+  const wanted = poolHash && epochNo >= FIRST_STAKE_EPOCH && epochNo <= currentEpoch() ? `${poolHash}|${epochNo}` : null;
   useEffect(() => {
     if (!wanted) return;
     const [pool, epochText] = wanted.split("|");
     let cancelled = false;
     const timer = setTimeout(() => {
-      loadStakers(pool, epochText === "stranded" ? 0 : Number(epochText), epochText === "stranded").then(
+      loadStakers(pool, Number(epochText)).then(
         (data) => {
           if (cancelled) return;
-          setLoaded({ key: wanted, data });
+          setLoaded({ pool, epoch: Number(epochText), data });
           // the pledge is the operator's own stake: left out to begin with, a tick brings it back
           setExcluded(new Set(data.owners.filter((owner) => data.stakers.some((staker) => staker.stakeAddress === owner))));
         },
@@ -238,7 +237,7 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
         resetLabel="Distribute again"
       >
         <p className="text-sm text-base-content/65">
-          {ownRun?.recipients ?? distribution.positions.length} {stranded ? "addresses still on the retired pool" : `stakers of epoch ${epochNo}`} received their share.
+          {ownRun?.recipients ?? distribution.positions.length} stakers of epoch {epochNo} received their share.
         </p>
       </TxResult>
     );
@@ -269,18 +268,9 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
             ))}
           </datalist>
         </Field>
-        <Field label="Epoch" hint={stranded ? "Not used: the shares follow the ADA the addresses hold now" : "Stake snapshot the shares are based on"}>
-          <input className={inputClass} type="number" min={FIRST_STAKE_EPOCH} max={currentEpoch()} value={epoch} disabled={stranded} onChange={(e) => setEpoch(e.target.value)} />
+        <Field label="Epoch" hint="Stake snapshot the shares are based on">
+          <input className={inputClass} type="number" min={FIRST_STAKE_EPOCH} max={currentEpoch()} value={epoch} onChange={(e) => setEpoch(e.target.value)} />
         </Field>
-        <label className="flex cursor-pointer items-start gap-3 text-sm sm:col-span-2">
-          <input type="checkbox" className="checkbox checkbox-sm mt-0.5" checked={stranded} onChange={(e) => setStranded(e.target.checked)} />
-          <span>
-            Retired pool: only the addresses still delegated to it, with the ADA they hold now
-            <span className="block text-xs text-base-content/55">
-              They earn nothing there. A message with a small amount reaches them in their wallet. See all on <Link href="/retired-pools" className="link">retired pools</Link>.
-            </span>
-          </span>
-        </label>
         {wanted && !stakersCurrent ? (
           <div className="flex items-center gap-3 text-sm text-base-content/55 sm:col-span-2">
             {loadFailed ? (
@@ -388,7 +378,7 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
               </h3>
               <p className="text-sm text-base-content/65">
                 {/* counted, not subtracted: an excluded address below the minimum stake is not in the list */}
-                {eligible.filter((staker) => !excluded.has(staker.stakeAddress)).length} of {stakersCurrent.stakers.length} {stranded ? "addresses still on this retired pool" : `stakers in epoch ${epochNo}`} get a share
+                {eligible.filter((staker) => !excluded.has(staker.stakeAddress)).length} of {stakersCurrent.stakers.length} stakers in epoch {epochNo} get a share
                 {distribution.positions.length > 0 ? ` · ${batches.length} transaction${batches.length === 1 ? "" : "s"}` : ""}
               </p>
             </div>
@@ -405,7 +395,7 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
           ) : null}
 
           {eligible.length === 0 ? (
-            <p className="text-sm text-base-content/55">{stranded ? "No addresses with ADA are still delegated to this pool, or it has not retired." : "No stakers found for this pool, epoch and minimum stake."}</p>
+            <p className="text-sm text-base-content/55">No stakers found for this pool, epoch and minimum stake.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="table table-sm">

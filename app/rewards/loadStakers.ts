@@ -1,6 +1,5 @@
 "use server";
 
-import { chainJson } from "@cardano/chain";
 import { getEpochStake, getPoolOwners, getReturnAddresses } from "@cardano/dbsync";
 
 /** The API resolves at most this many stake addresses per request. */
@@ -19,15 +18,9 @@ export interface LoadedStakers {
   owners: string[];
 }
 
-/**
- * Delegators of a pool in an epoch together with the payment address their reward goes to. With `stranded` the
- * addresses still delegated to a pool that has retired, with the ADA they hold now instead of a stake snapshot.
- */
-export async function loadStakers(poolHash: string, epoch: number, stranded = false): Promise<LoadedStakers> {
-  const delegators = stranded
-    ? chainJson<{ stakeAddress: string; amount: number }[]>(`/retiredPools/${encodeURIComponent(poolHash)}/delegators`).then((list) => list ?? [])
-    : getEpochStake(poolHash, epoch);
-  const [stakes, owners] = await Promise.all([delegators, getPoolOwners(poolHash)]);
+/** Delegators of a pool in an epoch together with the payment address their reward goes to. */
+export async function loadStakers(poolHash: string, epoch: number): Promise<LoadedStakers> {
+  const [stakes, owners] = await Promise.all([getEpochStake(poolHash, epoch), getPoolOwners(poolHash)]);
   const stakeAddresses = [...new Set(stakes.map((stake) => stake.stakeAddress))];
 
   const returnAddresses = new Map<string, string>();

@@ -94,7 +94,7 @@ async function List({ sorting }: { sorting: Sorting<Column> }) {
                 </td>
                 <td className="text-right whitespace-nowrap tabular-nums">{ada(pool.amount)}</td>
                 <td className="text-right">
-                  <Link href={`/rewards?pool=${pool.poolHash}&stranded=1`} className="link text-xs whitespace-nowrap">
+                  <Link href={`/retired-pools/${pool.poolHash}?epoch=${pool.retiringEpoch}#send`} className="link text-xs whitespace-nowrap">
                     Send to delegators
                   </Link>
                 </td>
