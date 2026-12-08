@@ -4,7 +4,7 @@ import ErrorToast from "@components/ErrorToast";
 import { IS_MAINNET, NETWORK } from "@cardano/network";
 import { POOL_TICKER, TELEGRAM_URL } from "@cardano/pool";
 import { SITE_URL } from "@cardano/site";
-import { ArrowRightStartOnRectangleIcon, BookOpenIcon, CalculatorIcon, CodeBracketIcon, CpuChipIcon, DocumentTextIcon, FireIcon, GiftIcon, NoSymbolIcon, LockClosedIcon, PaperAirplaneIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
+import { ArrowRightStartOnRectangleIcon, BookOpenIcon, CalculatorIcon, CodeBracketIcon, CpuChipIcon, DocumentTextIcon, FireIcon, GiftIcon, NoSymbolIcon, LockClosedIcon, PaperAirplaneIcon, RectangleStackIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Image from "next/image";
@@ -85,6 +85,9 @@ export default function RootLayout({
                   </NavLink>
                   <NavLink href="/timelock" icon={<LockClosedIcon className="size-5" />}>
                     Timelock
+                  </NavLink>
+                  <NavLink href="/tidy" icon={<RectangleStackIcon className="size-5" />}>
+                    Tidy wallet
                   </NavLink>
                   <NavLink href="/close" icon={<ArrowRightStartOnRectangleIcon className="size-5" />}>
                     Close wallet
