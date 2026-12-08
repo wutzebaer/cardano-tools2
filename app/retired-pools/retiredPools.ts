@@ -21,6 +21,8 @@ export async function getRetiredPools(): Promise<RetiredPool[]> {
 /** An address whose delegation a retirement cleared, and when its owner last signed a transaction. */
 export interface StrandedDelegator {
   stakeAddress: string;
+  /** Epoch of the retirement that cleared its delegation: a pool can retire more than once */
+  retiringEpoch: number;
   /** Lovelace on the address now */
   amount: number;
   /** Seconds since 1970 of the last transaction that spent one of its outputs, null if none */

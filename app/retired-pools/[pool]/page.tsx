@@ -11,7 +11,7 @@ import { readSorting, SortHeader, Sorting, sortRows } from "../sorting";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ pool: string }>; searchParams: Promise<{ sort?: string; dir?: string }> };
+type Props = { params: Promise<{ pool: string }>; searchParams: Promise<{ sort?: string; dir?: string; epoch?: string }> };
 
 /** The columns to sort by, each with the direction it starts in: the most ADA first by default */
 const COLUMNS = { amount: "desc", active: "desc", address: "asc" } as const;
@@ -26,15 +26,24 @@ const DAY = 24 * 60 * 60;
 /** Who signed a transaction within this many days counts as active */
 const ACTIVE_DAYS = 180;
 
-async function poolOf(params: Props["params"]) {
+/**
+ * The retirement shown: a pool can retire more than once, each time stranding its delegators of then. ?epoch= picks
+ * one, else the latest; the others are linked.
+ */
+async function poolOf(params: Props["params"], searchParams: Props["searchParams"]) {
   const poolHash = decodeURIComponent((await params).pool);
-  if (!isPoolId(poolHash)) return { poolHash, pool: undefined };
-  const pools = await getRetiredPools().catch(() => []);
-  return { poolHash, pool: pools.find((item) => item.poolHash === poolHash) };
+  if (!isPoolId(poolHash)) return { poolHash, pool: undefined, others: [] };
+  const epoch = Number((await searchParams).epoch);
+  const retirements = (await getRetiredPools().catch(() => [])).filter((item) => item.poolHash === poolHash);
+  const pool = retirements.find((item) => item.retiringEpoch === epoch) ?? retirements[0];
+  return { poolHash, pool, others: retirements.filter((item) => item !== pool) };
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { poolHash, pool } = await poolOf(params);
+const pageHref = (poolHash: string, epoch: number, params: Record<string, string> = {}) =>
+  `/retired-pools/${poolHash}?${new URLSearchParams({ epoch: String(epoch), ...params })}`;
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { poolHash, pool } = await poolOf(params, searchParams);
   const label = pool?.tickerName ?? shortenId(poolHash, 10);
   return {
     title: `Retired pool ${label}: the delegators still on it`,
@@ -68,20 +77,20 @@ function Stat({ value, label }: { value: ReactNode; label: string }) {
 }
 
 /** The delegators with the moment they were read: how long ago an address was active is measured from then */
-async function readDelegators(poolHash: string) {
+async function readDelegators(poolHash: string, epoch: number) {
   const delegators = await getStrandedDelegators(poolHash).catch(() => null);
-  return { delegators, now: Date.now() / 1000 };
+  return { delegators: delegators?.filter((delegator) => delegator.retiringEpoch === epoch) ?? null, now: Date.now() / 1000 };
 }
 
-async function Delegators({ poolHash, sorting }: { poolHash: string; sorting: Sorting<Column> }) {
-  const { delegators, now } = await readDelegators(poolHash);
+async function Delegators({ poolHash, epoch, sorting }: { poolHash: string; epoch: number; sorting: Sorting<Column> }) {
+  const { delegators, now } = await readDelegators(poolHash, epoch);
   if (!delegators) return <Notice tone="warning">The delegators could not be read. Try again in a minute.</Notice>;
   if (delegators.length === 0) return <Notice>No address with ADA is stranded on this pool.</Notice>;
 
   const isActive = (delegator: StrandedDelegator) => delegator.lastTransaction != null && now - delegator.lastTransaction < ACTIVE_DAYS * DAY;
   const active = delegators.filter(isActive);
   const sorted = sortRows(delegators, sorting.dir, VALUES[sorting.key]);
-  const href = (sort: Column, dir: string) => `/retired-pools/${poolHash}${sort === "amount" && dir === "desc" ? "" : `?sort=${sort}&dir=${dir}`}`;
+  const href = (sort: Column, dir: string) => pageHref(poolHash, epoch, sort === "amount" && dir === "desc" ? {} : { sort, dir });
   const header = (column: Column, label: string, align?: "right") => (
     <SortHeader column={column} sorting={sorting} columns={COLUMNS} href={href} align={align}>
       {label}
@@ -132,7 +141,7 @@ async function Delegators({ poolHash, sorting }: { poolHash: string; sorting: So
 }
 
 export default async function Page({ params, searchParams }: Props) {
-  const { poolHash, pool } = await poolOf(params);
+  const { poolHash, pool, others } = await poolOf(params, searchParams);
   const sorting = readSorting(await searchParams, COLUMNS);
   if (!pool) {
     return (
@@ -160,13 +169,28 @@ export default async function Page({ params, searchParams }: Props) {
             <a href={`https://cexplorer.io/pool/${poolHash}`} target="_blank" rel="noopener noreferrer" className="link">
               Pool on cexplorer
             </a>
+            {others.length > 0 ? (
+              <>
+                <br />
+                It also retired in epoch{others.length > 1 ? "s" : ""}{" "}
+                {others.map((other, index) => (
+                  <span key={other.retiringEpoch}>
+                    {index > 0 ? ", " : ""}
+                    <Link href={pageHref(poolHash, other.retiringEpoch)} className="link">
+                      {other.retiringEpoch}
+                    </Link>
+                  </span>
+                ))}
+                , stranding other addresses. The button sends to all of them.
+              </>
+            ) : null}
           </p>
           <Link href={`/rewards?pool=${poolHash}&stranded=1`} className="btn btn-primary btn-sm shrink-0">
             Send to these addresses
           </Link>
         </section>
         <Suspense fallback={<Loading>Reading the delegators</Loading>}>
-          <Delegators poolHash={poolHash} sorting={sorting} />
+          <Delegators key={pool.retiringEpoch} poolHash={poolHash} epoch={pool.retiringEpoch} sorting={sorting} />
         </Suspense>
       </div>
     </>

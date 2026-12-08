@@ -81,9 +81,9 @@ async function List({ sorting }: { sorting: Sorting<Column> }) {
           </thead>
           <tbody>
             {sorted.map((pool) => (
-              <tr key={pool.poolHash}>
+              <tr key={`${pool.poolHash}-${pool.retiringEpoch}`}>
                 <td title={pool.poolHash}>
-                  <Link href={`/retired-pools/${pool.poolHash}`} className="hover:text-primary hover:underline">
+                  <Link href={`/retired-pools/${pool.poolHash}?epoch=${pool.retiringEpoch}`} className="hover:text-primary hover:underline">
                     {pool.tickerName ? <span className="font-semibold">{pool.tickerName}</span> : <span className="font-mono text-xs">{pool.poolHash.slice(0, 16)}…</span>}
                     {pool.name ? <span className="ml-2 text-base-content/55">{pool.name}</span> : null}
                   </Link>
