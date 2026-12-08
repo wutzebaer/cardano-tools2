@@ -13,7 +13,7 @@ export interface RetiredPool {
   amount: number;
 }
 
-/** Retired and retiring pools with ADA still on them, the latest retirement first. Updated by the API every hour. */
+/** Retired and retiring pools with ADA still on them, the latest retirement first. Updated by the API once per epoch. */
 export async function getRetiredPools(): Promise<RetiredPool[]> {
   return (await chainJson<RetiredPool[]>("/retiredPools")) ?? [];
 }
@@ -27,7 +27,7 @@ export interface StrandedDelegator {
   lastTransaction: number | null;
 }
 
-/** The addresses still stranded on a retired pool, the largest first. Read live by the API, cached for an hour. */
+/** The addresses still stranded on a retired pool, the largest first. Updated by the API once per epoch. */
 export async function getStrandedDelegators(poolHash: string): Promise<StrandedDelegator[]> {
   return (await chainJson<StrandedDelegator[]>(`/retiredPools/${encodeURIComponent(poolHash)}/activity`)) ?? [];
 }

@@ -7,10 +7,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ReactNode, Suspense } from "react";
 import { getRetiredPools, getStrandedDelegators, StrandedDelegator } from "../retiredPools";
+import { readSorting, SortHeader, Sorting, sortRows } from "../sorting";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ pool: string }>; searchParams: Promise<{ sort?: string }> };
+type Props = { params: Promise<{ pool: string }>; searchParams: Promise<{ sort?: string; dir?: string }> };
+
+/** The columns to sort by, each with the direction it starts in: the most ADA first by default */
+const COLUMNS = { amount: "desc", active: "desc", address: "asc" } as const;
+type Column = keyof typeof COLUMNS;
+const VALUES: Record<Column, (delegator: StrandedDelegator) => string | number | null> = {
+  amount: (delegator) => delegator.amount,
+  active: (delegator) => delegator.lastTransaction,
+  address: (delegator) => delegator.stakeAddress,
+};
 
 const DAY = 24 * 60 * 60;
 /** Who signed a transaction within this many days counts as active */
@@ -63,22 +73,20 @@ async function readDelegators(poolHash: string) {
   return { delegators, now: Date.now() / 1000 };
 }
 
-async function Delegators({ poolHash, sort }: { poolHash: string; sort: string }) {
+async function Delegators({ poolHash, sorting }: { poolHash: string; sorting: Sorting<Column> }) {
   const { delegators, now } = await readDelegators(poolHash);
   if (!delegators) return <Notice tone="warning">The delegators could not be read. Try again in a minute.</Notice>;
   if (delegators.length === 0) return <Notice>No address with ADA is stranded on this pool.</Notice>;
 
   const isActive = (delegator: StrandedDelegator) => delegator.lastTransaction != null && now - delegator.lastTransaction < ACTIVE_DAYS * DAY;
   const active = delegators.filter(isActive);
-  const sorted = sort === "active" ? [...delegators].sort((a, b) => (b.lastTransaction ?? 0) - (a.lastTransaction ?? 0)) : delegators;
-  const sortLink = (key: string, label: string) =>
-    sort === key ? (
-      <span className="font-semibold">{label}</span>
-    ) : (
-      <Link href={`/retired-pools/${poolHash}${key === "amount" ? "" : `?sort=${key}`}`} className="link">
-        {label}
-      </Link>
-    );
+  const sorted = sortRows(delegators, sorting.dir, VALUES[sorting.key]);
+  const href = (sort: Column, dir: string) => `/retired-pools/${poolHash}${sort === "amount" && dir === "desc" ? "" : `?sort=${sort}&dir=${dir}`}`;
+  const header = (column: Column, label: string, align?: "right") => (
+    <SortHeader column={column} sorting={sorting} columns={COLUMNS} href={href} align={align}>
+      {label}
+    </SortHeader>
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -88,17 +96,14 @@ async function Delegators({ poolHash, sort }: { poolHash: string; sort: string }
         <Stat value={<LocalNumber value={active.length} />} label={`signed a transaction in the last ${ACTIVE_DAYS} days`} />
       </section>
 
-      <div className="surface flex flex-col gap-3 p-2 sm:p-4">
-        <p className="px-2 text-sm text-base-content/65">
-          Sort by {sortLink("amount", "ADA")} · {sortLink("active", "last transaction")}
-        </p>
+      <div className="surface p-2 sm:p-4">
         <div className="overflow-x-auto">
           <table className="table table-sm">
             <thead>
               <tr className="text-xs text-base-content/55">
-                <th>Stake address</th>
-                <th className="text-right">ADA</th>
-                <th className="text-right">Last own transaction</th>
+                {header("address", "Stake address")}
+                {header("amount", "ADA", "right")}
+                {header("active", "Last own transaction", "right")}
               </tr>
             </thead>
             <tbody>
@@ -120,7 +125,7 @@ async function Delegators({ poolHash, sort }: { poolHash: string; sort: string }
         </div>
       </div>
       <p className="text-xs text-base-content/45">
-        The last own transaction is when the address last spent one of its outputs, so its owner signed it; ADA sent to it does not count. Greyed out: nothing signed in the last {ACTIVE_DAYS} days.
+        The last own transaction is when the address last spent one of its outputs, so its owner signed it; ADA sent to it does not count. Greyed out: nothing signed in the last {ACTIVE_DAYS} days. Updated once per epoch.
       </p>
     </div>
   );
@@ -128,7 +133,7 @@ async function Delegators({ poolHash, sort }: { poolHash: string; sort: string }
 
 export default async function Page({ params, searchParams }: Props) {
   const { poolHash, pool } = await poolOf(params);
-  const sort = (await searchParams).sort === "active" ? "active" : "amount";
+  const sorting = readSorting(await searchParams, COLUMNS);
   if (!pool) {
     return (
       <>
@@ -161,7 +166,7 @@ export default async function Page({ params, searchParams }: Props) {
           </Link>
         </section>
         <Suspense fallback={<Loading>Reading the delegators</Loading>}>
-          <Delegators poolHash={poolHash} sort={sort} />
+          <Delegators poolHash={poolHash} sorting={sorting} />
         </Suspense>
       </div>
     </>

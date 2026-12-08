@@ -4,9 +4,23 @@ import { Loading, Notice, PageHeader } from "@components/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReactNode, Suspense } from "react";
-import { getRetiredPools } from "./retiredPools";
+import { getRetiredPools, RetiredPool } from "./retiredPools";
+import { readSorting, SortHeader, Sorting, sortRows } from "./sorting";
 
 export const dynamic = "force-dynamic";
+
+/** The columns to sort by, each with the direction it starts in: the latest retirement first by default */
+const COLUMNS = { epoch: "desc", pool: "asc", delegators: "desc", amount: "desc" } as const;
+type Column = keyof typeof COLUMNS;
+const VALUES: Record<Column, (pool: RetiredPool) => string | number | null> = {
+  epoch: (pool) => pool.retiringEpoch,
+  pool: (pool) => (pool.tickerName ?? pool.name ?? pool.poolHash).toLowerCase(),
+  delegators: (pool) => pool.delegators,
+  amount: (pool) => pool.amount,
+};
+const href = (sort: Column, dir: string) => (sort === "epoch" && dir === "desc" ? "/retired-pools" : `/retired-pools?sort=${sort}&dir=${dir}`);
+
+type Props = { searchParams: Promise<{ sort?: string; dir?: string }> };
 
 export const metadata: Metadata = {
   title: "Retired Cardano stake pools and the ADA still on them",
@@ -29,7 +43,7 @@ function Stat({ value, label }: { value: ReactNode; label: string }) {
   );
 }
 
-async function List() {
+async function List({ sorting }: { sorting: Sorting<Column> }) {
   const pools = await getRetiredPools().catch(() => null);
   if (!pools) return <Notice tone="warning">The retired pools could not be read. Try again in a minute.</Notice>;
   if (pools.length === 0) return <Notice>The list is being put together and is ready within the hour.</Notice>;
@@ -38,6 +52,13 @@ async function List() {
   const retired = pools.filter((pool) => pool.retiringEpoch <= epoch);
   const lovelace = retired.reduce((sum, pool) => sum + pool.amount, 0);
   const delegators = retired.reduce((sum, pool) => sum + pool.delegators, 0);
+
+  const sorted = sortRows(pools, sorting.dir, VALUES[sorting.key]);
+  const header = (column: Column, label: string, align?: "right") => (
+    <SortHeader column={column} sorting={sorting} columns={COLUMNS} href={href} align={align}>
+      {label}
+    </SortHeader>
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -51,15 +72,15 @@ async function List() {
         <table className="table table-sm">
           <thead>
             <tr className="text-xs text-base-content/55">
-              <th>Pool</th>
-              <th>Retired</th>
-              <th className="text-right">Delegators</th>
-              <th className="text-right">ADA still on it</th>
+              {header("pool", "Pool")}
+              {header("epoch", "Retired")}
+              {header("delegators", "Delegators", "right")}
+              {header("amount", "ADA still on it", "right")}
               <th />
             </tr>
           </thead>
           <tbody>
-            {pools.map((pool) => (
+            {sorted.map((pool) => (
               <tr key={pool.poolHash}>
                 <td title={pool.poolHash}>
                   <Link href={`/retired-pools/${pool.poolHash}`} className="hover:text-primary hover:underline">
@@ -83,14 +104,15 @@ async function List() {
         </table>
       </div>
       <p className="text-xs text-base-content/45">
-        Updated every hour from the chain. The ADA is what the stake addresses hold now, rewards not withdrawn yet are left out. A pool shown in yellow has announced its retirement and still
+        Updated from the chain once per epoch, when it begins. The ADA is what the stake addresses held then, rewards not withdrawn yet are left out. A pool shown in yellow has announced its retirement and still
         makes blocks until then.
       </p>
     </div>
   );
 }
 
-export default function Page() {
+export default async function Page({ searchParams }: Props) {
+  const sorting = readSorting(await searchParams, COLUMNS);
   return (
     <>
       <PageHeader title="Retired pools" art="check">
@@ -104,7 +126,7 @@ export default function Page() {
           </Link>
         </section>
         <Suspense fallback={<Loading>Loading retired pools</Loading>}>
-          <List />
+          <List sorting={sorting} />
         </Suspense>
       </div>
     </>
