@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <PageHeader title="Koios API">A public Koios API for Cardano mainnet, free to use and without a token</PageHeader>
+      <PageHeader title="Koios API" art="koios">A public Koios API for Cardano mainnet, free to use and without a token</PageHeader>
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-3 text-sm text-base-content/65">
           <p>

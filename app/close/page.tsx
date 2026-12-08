@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <PageHeader title="Close wallet" art="tokens">
+      <PageHeader title="Close wallet" art="close">
         Give up a wallet: send everything it holds to a new address, tokens included, and stop staking on the way out
       </PageHeader>
       <MoveWallet />

@@ -60,7 +60,7 @@ export default async function Page({ params }: Props) {
   const earlier = pool.earlierEpochs.length > 0 ? ` It retired before in epoch ${pool.earlierEpochs.join(" and ")} and registered again: the addresses that were on it then are stranded since and listed too.` : "";
   return (
     <>
-      <PageHeader title={pool.tickerName ? `${pool.tickerName}${pool.name ? ` · ${pool.name}` : ""}` : shortenId(poolHash, 10)} art="check">
+      <PageHeader title={pool.tickerName ? `${pool.tickerName}${pool.name ? ` · ${pool.name}` : ""}` : shortenId(poolHash, 10)} art="retired">
         {upcoming
           ? `Retires when epoch ${pool.retiringEpoch} starts. From then on, the ADA of its delegators earns nothing until they delegate again.${earlier}`
           : `Retired in epoch ${pool.retiringEpoch}. Its retirement cleared the delegation of these addresses: their ADA earns nothing until they delegate again.${earlier}`}

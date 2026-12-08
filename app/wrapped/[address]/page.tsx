@@ -238,7 +238,7 @@ export default async function Page({ params }: AddressProps) {
   const input = await inputOf(params);
   return (
     <>
-      <PageHeader title={`Cardano Wrapped ${wrappedYear()}`} art="rewards" compact>
+      <PageHeader title={`Cardano Wrapped ${wrappedYear()}`} art="wrapped" compact>
         Your year on Cardano in one picture
       </PageHeader>
       <div className="flex flex-col gap-4 sm:gap-8">

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <PageHeader title="Guides">Short answers to common Cardano questions, each with the tool that does it</PageHeader>
+      <PageHeader title="Guides" art="guides">Short answers to common Cardano questions, each with the tool that does it</PageHeader>
       <div className="grid gap-3 md:grid-cols-2">
         {GUIDES.map((item) => (
           <Link key={item.slug} href={`/guides/${item.slug}`} className="surface group flex flex-col gap-2 p-5 transition-colors hover:border-primary/60">

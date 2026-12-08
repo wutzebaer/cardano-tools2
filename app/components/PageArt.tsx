@@ -1,6 +1,24 @@
 import { ReactNode } from "react";
 
-export type PageArtName = "mint" | "burn" | "timelock" | "rewards" | "statement" | "tokens" | "check" | "governance";
+export type PageArtName =
+  | "mint"
+  | "burn"
+  | "timelock"
+  | "rewards"
+  | "statement"
+  | "tokens"
+  | "check"
+  | "governance"
+  | "close"
+  | "tidy"
+  | "retired"
+  | "wrapped"
+  | "tax"
+  | "drops"
+  | "guides"
+  | "koios"
+  | "submit"
+  | "mcp";
 
 /** Four-pointed sparkle around a point. */
 const sparkle = (x: number, y: number, size: number) =>
@@ -145,6 +163,171 @@ const ART: Record<PageArtName, { from: string; to: string; drawing: (stroke: str
         <path d={sparkle(326, 44, 10)} fill={fill} opacity="0.8" />
         <path d={sparkle(176, 108, 8)} fill={fill} opacity="0.65" />
         <path d={sparkle(322, 124, 6)} fill={fill} opacity="0.5" />
+      </>
+    ),
+  },
+  // the old wallet, emptied, and the new one everything moves to
+  close: {
+    from: "#f472b6",
+    to: "#a78bfa",
+    drawing: (stroke, fill) => (
+      <>
+        <rect x="166" y="62" width="70" height="54" rx="10" stroke={stroke} strokeWidth="2" strokeDasharray="5 7" strokeLinecap="round" opacity="0.5" />
+        <path d="M166 78h70" stroke={stroke} strokeWidth="2" strokeDasharray="5 7" strokeLinecap="round" opacity="0.5" />
+        <rect x="264" y="62" width="70" height="54" rx="10" fill={fill} opacity="0.14" />
+        <rect x="264" y="62" width="70" height="54" rx="10" stroke={stroke} strokeWidth="2.5" />
+        <path d="M264 78h70" stroke={stroke} strokeWidth="2.5" />
+        <circle cx="318" cy="98" r="5" fill={fill} />
+        <path d="M204 48c20-26 70-26 92-2" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M296 46l-3-14M296 46l-14 1" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" />
+        <path d={sparkle(250, 136, 8)} fill={fill} opacity="0.7" />
+        <path d={sparkle(332, 34, 7)} fill={fill} opacity="0.6" />
+      </>
+    ),
+  },
+  // scattered outputs on the left, the same as a neat stack on the right
+  tidy: {
+    from: "#2dd4bf",
+    to: "#60a5fa",
+    drawing: (stroke, fill) => (
+      <>
+        <rect x="170" y="36" width="26" height="19" rx="4" stroke={stroke} strokeWidth="2" opacity="0.55" transform="rotate(-18 183 45)" />
+        <rect x="200" y="62" width="23" height="17" rx="4" stroke={stroke} strokeWidth="2" opacity="0.55" transform="rotate(14 211 70)" />
+        <rect x="166" y="86" width="27" height="19" rx="4" stroke={stroke} strokeWidth="2" opacity="0.55" transform="rotate(9 179 95)" />
+        <rect x="196" y="114" width="23" height="17" rx="4" stroke={stroke} strokeWidth="2" opacity="0.55" transform="rotate(-12 207 122)" />
+        <circle cx="214" cy="40" r="4" fill={fill} opacity="0.6" />
+        <path d="M234 84h18M244 75l9 9-9 9" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="268" y="40" width="64" height="24" rx="7" fill={fill} opacity="0.8" />
+        <rect x="268" y="72" width="64" height="24" rx="7" fill={fill} opacity="0.14" />
+        <rect x="268" y="72" width="64" height="24" rx="7" stroke={stroke} strokeWidth="2.5" />
+        <rect x="268" y="104" width="64" height="24" rx="7" fill={fill} opacity="0.14" />
+        <rect x="268" y="104" width="64" height="24" rx="7" stroke={stroke} strokeWidth="2.5" />
+      </>
+    ),
+  },
+  // switched off, and the delegators still standing around it
+  retired: {
+    from: "#94a3b8",
+    to: "#f87171",
+    drawing: (stroke, fill) => (
+      <>
+        <circle cx="250" cy="95" r="44" fill={fill} opacity="0.1" />
+        <path d="M226 58a44 44 0 1 0 48 0" stroke={stroke} strokeWidth="3" strokeLinecap="round" />
+        <path d="M250 32v50" stroke={stroke} strokeWidth="3" strokeLinecap="round" />
+        <circle cx="180" cy="50" r="5" fill={fill} opacity="0.6" />
+        <circle cx="170" cy="100" r="3.5" fill={fill} opacity="0.45" />
+        <circle cx="326" cy="56" r="4" fill={fill} opacity="0.5" />
+        <circle cx="332" cy="112" r="6" fill={fill} opacity="0.6" />
+      </>
+    ),
+  },
+  wrapped: {
+    from: "#f472b6",
+    to: "#fbbf24",
+    drawing: (stroke, fill) => (
+      <>
+        <rect x="210" y="76" width="80" height="62" rx="8" fill={fill} opacity="0.14" />
+        <rect x="210" y="76" width="80" height="62" rx="8" stroke={stroke} strokeWidth="2.5" />
+        <rect x="202" y="56" width="96" height="22" rx="7" fill="#12151b" />
+        <rect x="202" y="56" width="96" height="22" rx="7" stroke={stroke} strokeWidth="2.5" />
+        <path d="M250 56v82" stroke={stroke} strokeWidth="2.5" />
+        <path d="M250 56c-8-24-36-24-31-7 3 10 20 9 31 7Z" fill={fill} opacity="0.8" />
+        <path d="M250 56c8-24 36-24 31-7-3 10-20 9-31 7Z" fill={fill} opacity="0.8" />
+        <path d={sparkle(322, 38, 12)} fill={fill} />
+        <path d={sparkle(176, 50, 9)} fill={fill} opacity="0.7" />
+        <path d={sparkle(328, 112, 7)} fill={fill} opacity="0.6" />
+        <path d={sparkle(180, 124, 6)} fill={fill} opacity="0.5" />
+      </>
+    ),
+  },
+  // the report as a sheet of paper with the reward it adds up
+  tax: {
+    from: "#fbbf24",
+    to: "#34d399",
+    drawing: (stroke, fill) => (
+      <>
+        <rect x="204" y="24" width="78" height="114" rx="10" fill={fill} opacity="0.12" />
+        <rect x="204" y="24" width="78" height="114" rx="10" stroke={stroke} strokeWidth="2.5" />
+        <path d="M220 50h46M220 68h46M220 86h28" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" opacity="0.6" />
+        <circle cx="296" cy="112" r="25" fill="#12151b" />
+        <circle cx="296" cy="112" r="25" fill={fill} opacity="0.16" />
+        <circle cx="296" cy="112" r="25" stroke={stroke} strokeWidth="2.5" />
+        <path d="M287 123l9-23 9 23M290 115h12" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="176" cy="62" r="8" fill={fill} opacity="0.7" />
+        <circle cx="172" cy="104" r="5" fill={fill} opacity="0.5" />
+        <path d={sparkle(326, 42, 9)} fill={fill} opacity="0.8" />
+      </>
+    ),
+  },
+  drops: {
+    from: "#e879f9",
+    to: "#4d7cfe",
+    drawing: (stroke, fill) => (
+      <>
+        <path d="M212 62h76l8 78h-92l8-78Z" fill={fill} opacity="0.12" />
+        <path d="M212 62h76l8 78h-92l8-78Z" stroke={stroke} strokeWidth="2.5" strokeLinejoin="round" />
+        <path d="M232 62V48a18 18 0 0 1 36 0v14" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" />
+        <path d={sparkle(250, 102, 16)} fill={fill} opacity="0.85" />
+        <path d={sparkle(322, 44, 10)} fill={fill} opacity="0.8" />
+        <path d={sparkle(176, 112, 8)} fill={fill} opacity="0.65" />
+        <path d={sparkle(184, 40, 6)} fill={fill} opacity="0.5" />
+      </>
+    ),
+  },
+  guides: {
+    from: "#60a5fa",
+    to: "#a78bfa",
+    drawing: (stroke, fill) => (
+      <>
+        <path d="M250 48c-18-12-44-14-66-8v84c22-6 48-4 66 8Z" fill={fill} opacity="0.12" />
+        <path d="M250 48c18-12 44-14 66-8v84c-22-6-48-4-66 8Z" fill={fill} opacity="0.12" />
+        <path d="M250 48c-18-12-44-14-66-8v84c22-6 48-4 66 8Z" stroke={stroke} strokeWidth="2.5" strokeLinejoin="round" />
+        <path d="M250 48c18-12 44-14 66-8v84c-22-6-48-4-66 8Z" stroke={stroke} strokeWidth="2.5" strokeLinejoin="round" />
+        <path d="M200 64c12-2 24-1 36 4M200 82c12-2 24-1 36 4M200 100c12-2 24-1 36 4M264 68c12-5 24-6 36-4M264 86c12-5 24-6 36-4" stroke={stroke} strokeWidth="2" strokeLinecap="round" opacity="0.55" />
+        <path d={sparkle(250, 24, 9)} fill={fill} opacity="0.8" />
+        <path d={sparkle(330, 22, 6)} fill={fill} opacity="0.6" />
+      </>
+    ),
+  },
+  koios: {
+    from: "#a3e635",
+    to: "#22d3ee",
+    drawing: (stroke, fill) => (
+      <>
+        <circle cx="250" cy="84" r="58" fill={fill} opacity="0.08" />
+        <path d="M216 52l-36 32 36 32M284 52l36 32-36 32" stroke={stroke} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M264 38l-28 92" stroke={stroke} strokeWidth="3" strokeLinecap="round" />
+        <circle cx="172" cy="36" r="4" fill={fill} opacity="0.6" />
+        <circle cx="330" cy="134" r="5" fill={fill} opacity="0.6" />
+        <path d={sparkle(326, 34, 8)} fill={fill} opacity="0.8" />
+      </>
+    ),
+  },
+  // a transaction on its way to the network
+  submit: {
+    from: "#4d7cfe",
+    to: "#f472b6",
+    drawing: (stroke, fill) => (
+      <>
+        <path d="M176 82l156-56-46 116-34-44-76-16Z" fill={fill} opacity="0.12" />
+        <path d="M176 82l156-56-46 116-34-44-76-16Z" stroke={stroke} strokeWidth="2.5" strokeLinejoin="round" />
+        <path d="M332 26l-80 72" stroke={stroke} strokeWidth="2" strokeLinecap="round" />
+        <path d="M170 114h30M162 132h46" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" opacity="0.5" />
+        <path d={sparkle(186, 40, 8)} fill={fill} opacity="0.7" />
+      </>
+    ),
+  },
+  mcp: {
+    from: "#a78bfa",
+    to: "#f472b6",
+    drawing: (stroke, fill) => (
+      <>
+        <path d="M232 48V34M250 48V34M268 48V34M232 134v-14M250 134v-14M268 134v-14M214 66h-14M214 84h-14M214 102h-14M300 66h-14M300 84h-14M300 102h-14" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" />
+        <rect x="214" y="48" width="72" height="72" rx="12" fill={fill} opacity="0.12" />
+        <rect x="214" y="48" width="72" height="72" rx="12" stroke={stroke} strokeWidth="2.5" />
+        <rect x="233" y="67" width="34" height="34" rx="7" fill={fill} opacity="0.8" />
+        <path d={sparkle(328, 34, 10)} fill={fill} opacity="0.8" />
+        <path d={sparkle(174, 130, 7)} fill={fill} opacity="0.6" />
       </>
     ),
   },

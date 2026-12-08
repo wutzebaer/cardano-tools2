@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <PageHeader title={`Cardano Wrapped ${year}`} art="rewards">
+      <PageHeader title={`Cardano Wrapped ${year}`} art="wrapped">
         Your year on Cardano in one picture: rewards, transactions, your pool and your vote. Enter any address or $handle, nothing to connect.
       </PageHeader>
       <div className="flex max-w-2xl flex-col gap-4">

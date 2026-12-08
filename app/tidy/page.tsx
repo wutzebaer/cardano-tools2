@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <PageHeader title="Tidy wallet" art="tokens">
+      <PageHeader title="Tidy wallet" art="tidy">
         Clean up a wallet&apos;s outputs: bundle the tokens, free the ADA tied to them and set outputs aside for collateral
       </PageHeader>
       <TidyWallet />

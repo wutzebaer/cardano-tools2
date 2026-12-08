@@ -158,7 +158,7 @@ export default async function Page({ searchParams }: Props) {
   const minAda = Number.isFinite(min) && min > 0 ? min : 0;
   return (
     <>
-      <PageHeader title="Retired pools" art="check">
+      <PageHeader title="Retired pools" art="retired">
         ADA delegated to a stake pool that has retired earns nothing, and many wallets do not warn about it. These pools have retired or announced it, with the ADA still on them.
       </PageHeader>
       <div className="flex flex-col gap-6">

@@ -83,7 +83,7 @@ export default async function Page() {
 
   return (
     <>
-      <PageHeader title="MCP server">Cardano chain data for Claude, ChatGPT, Cursor and every other AI agent</PageHeader>
+      <PageHeader title="MCP server" art="mcp">Cardano chain data for Claude, ChatGPT, Cursor and every other AI agent</PageHeader>
       <div className="flex flex-col gap-6 text-sm text-base-content/65">
         <p>
           The tools of this site, as a server for the Model Context Protocol: ask your AI assistant about a staking address, a stake pool, a governance vote, a token or a transaction, and it reads the answer from the

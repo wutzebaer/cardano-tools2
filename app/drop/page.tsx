@@ -8,7 +8,7 @@ export const metadata = { title: "My drops" };
 export default function Page() {
   return (
     <>
-      <PageHeader title="My drops">
+      <PageHeader title="My drops" art="drops">
         The drops you created, to see what is sold and to close them. A new one starts on the{" "}
         <Link className="link" href="/mint">
           Mint &amp; drop

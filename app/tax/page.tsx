@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <PageHeader title="Staking rewards report" art="statement">
+      <PageHeader title="Staking rewards report" art="tax">
         Every staking reward with its value on the day it was paid out and the total per year, e.g. for your tax return
       </PageHeader>
       <TaxReport />

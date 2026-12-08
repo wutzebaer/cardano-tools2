@@ -39,7 +39,7 @@ const ANSWERS: [string, string][] = [
 export default function Page() {
   return (
     <>
-      <PageHeader title="Submit API">Send signed transactions to Cardano mainnet, free to use and without a token</PageHeader>
+      <PageHeader title="Submit API" art="submit">Send signed transactions to Cardano mainnet, free to use and without a token</PageHeader>
       <div className="flex flex-col gap-6 text-sm text-base-content/65">
         <p>
           A signed transaction you post here is handed to the node of the stake pool [{POOL_TICKER}] and spreads from there into the network. The service is the cardano-submit-api that comes with the Cardano node, so
