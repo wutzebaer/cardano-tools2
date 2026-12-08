@@ -22,7 +22,7 @@ import {
 import Link from "next/link";
 import { ComponentType, ReactNode, SVGProps } from "react";
 import { DelegateToPool, StopStaking, VoteDelegation, WithdrawRewards } from "./CheckActions";
-import { drepKind, Finding, Level, marginCostPerYear, saturation } from "./checkLogic";
+import { drepFinding, drepKind, Finding, Level, marginCostPerYear, saturation } from "./checkLogic";
 import type { CheckData, PoolCheck, PoolPerformance } from "./loadCheck";
 
 const LEVEL_STYLE: Record<Level, { icon: ReactNode; border: string }> = {
@@ -33,7 +33,7 @@ const LEVEL_STYLE: Record<Level, { icon: ReactNode; border: string }> = {
 };
 
 /** What the Telegram bot writes about, in the order a staker would worry about it. */
-const ALERTS = ["Your pool retires", "Your pool stops making blocks", "Your pool raises its fees", "Your pool gets oversaturated", "Your voting choice is missing", "A timelock of yours opens"];
+const ALERTS = ["Your pool retires", "Your pool stops making blocks", "Your pool raises its fees", "Your pool gets oversaturated", "Your voting choice is missing", "Your DRep retires or goes inactive", "A timelock of yours opens"];
 
 const percent = (share: number) => `${formatNumber(share * 100)} %`;
 
@@ -173,6 +173,9 @@ export default function CheckResult({ data }: { data: CheckData }) {
   const pool = check.pool ?? null;
   const stake = check.balance + check.rewardsAvailable;
   const vote = drepKind(check.drepId);
+  // a DRep that retired or stopped voting: the choice has to be made again
+  const drep = drepFinding(check.drepId, check.drepStatus);
+  const drepLabel = drepName ?? `one without a name, ${shortenId(check.drepId ?? "", 10)}`;
   const marginCost = pool ? marginCostPerYear(stake, pool.margin, performance?.roa ?? performance?.networkRoa ?? 0) : 0;
 
   return (
@@ -252,12 +255,14 @@ export default function CheckResult({ data }: { data: CheckData }) {
                   text: "Rewards can only be withdrawn once it is made. One transaction, about 0.2 ₳ fee, changeable at any time.",
                 }}
               />
+            ) : drep ? (
+              <FindingRow finding={{ ...drep, text: `Your DRep is ${drepLabel}. ${drep.text}` }} />
             ) : (
               <FindingRow
                 finding={{
                   level: "ok",
                   title: vote === "abstain" ? "You do not take part in votes" : vote === "no_confidence" ? "Your ADA counts as a vote of no confidence" : "A representative votes for you",
-                  text: vote === "drep" ? `Your DRep is ${drepName ?? `one without a name, ${shortenId(check.drepId ?? "", 10)}`}. The choice is made, so rewards can be withdrawn.` : "The choice is made, so rewards can be withdrawn.",
+                  text: vote === "drep" ? `Your DRep is ${drepLabel}. The choice is made, so rewards can be withdrawn.` : "The choice is made, so rewards can be withdrawn.",
                 }}
               />
             )}
@@ -267,8 +272,8 @@ export default function CheckResult({ data }: { data: CheckData }) {
               {vote === "drep" ? "See what is being voted on and how your representative voted" : "See what Cardano is voting on right now"}
             </Link>
           </p>
-          <details className="text-sm" open={vote === "none"}>
-            <summary className="cursor-pointer py-2 text-base-content/65 sm:py-0">{vote === "none" ? "Make the choice now" : "Change the choice"}</summary>
+          <details className="text-sm" open={vote === "none" || drep != null}>
+            <summary className="cursor-pointer py-2 text-base-content/65 sm:py-0">{vote === "none" ? "Make the choice now" : drep ? "Choose again" : "Change the choice"}</summary>
             <div className="mt-3">
               <VoteDelegation
                 stakeAddress={stakeAddress}

@@ -1,5 +1,6 @@
 import { shortenId } from "@cardano/format";
 import { cache } from "react";
+import { drepFinding } from "./checkLogic";
 import { loadCheck } from "./loadCheck";
 
 /** The page, its metadata and its preview image ask for the same check, one request serves them all. */
@@ -15,6 +16,7 @@ export async function checkSummary(input: string) {
   if (!check.registered || !check.pool) return { name, summary: "This address is not staking yet." };
   const pool = check.pool.ticker ? `[${check.pool.ticker}]` : "a pool without a name";
   const top = findings[0];
-  const vote = check.drepId ? "" : " The choice about its voting rights is still open.";
+  const drep = drepFinding(check.drepId, check.drepStatus);
+  const vote = drep ? ` ${drep.title}.` : check.drepId ? "" : " The choice about its voting rights is still open.";
   return { name, summary: `Staked with ${pool}. ${top?.level === "ok" ? "Nothing stands out about the pool." : `${top?.title}.`}${vote}` };
 }

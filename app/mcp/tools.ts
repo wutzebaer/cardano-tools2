@@ -12,7 +12,7 @@ import { assetNameText } from "@cardano/readableName";
 import { SITE_URL } from "@cardano/site";
 import { parseMetadata } from "@cardano/tokenMetadata";
 import { isAssetNameHex, isPolicyId, isPoolId, isTxHash } from "@cardano/validation";
-import { drepKind, poolFindings, saturation } from "../check/checkLogic";
+import { drepFinding, drepKind, poolFindings, saturation } from "../check/checkLogic";
 import { loadCheck, PoolCheck, PoolPerformance } from "../check/loadCheck";
 import { loadPrices, loadStatement, type Currency } from "../statement/loadStatement";
 import { priceAt } from "../statement/statement";
@@ -62,6 +62,7 @@ export async function checkStaking(address: string) {
   const data = await loadCheck(address);
   if ("error" in data) throw new ToolError(data.error);
   const { check, performance, drepName, findings, alternatives, label, stakeAddress, known } = data;
+  const voteFinding = drepFinding(check.drepId, check.drepStatus);
   return {
     address: label,
     stakeAddress,
@@ -69,8 +70,9 @@ export async function checkStaking(address: string) {
     currentEpoch: check.currentEpoch || currentEpoch(),
     delegated: check.registered && check.pool != null,
     pool: check.pool ? poolFacts(check.pool, performance) : null,
-    voteDelegation: { kind: drepKind(check.drepId), drepId: check.drepId ?? null, drepName },
-    findings,
+    voteDelegation: { kind: drepKind(check.drepId), drepId: check.drepId ?? null, drepName, drepStatus: check.drepStatus ?? null },
+    // what is wrong with the DRep stands with the findings about the pool
+    findings: [...findings, ...(voteFinding ? [voteFinding] : [])],
     alternativePools: alternatives.map((option) => poolFacts(option.pool, option.performance)),
     page: `${SITE_URL}/check/${encodeURIComponent(label)}`,
     note: "Balances are left out on purpose. Chain data as of the current epoch; information, not financial advice.",

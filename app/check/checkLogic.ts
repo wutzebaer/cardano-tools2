@@ -198,6 +198,29 @@ export function drepKind(drepId?: string | null): DrepKind {
   return "drep";
 }
 
+/**
+ * What is wrong with the DRep a vote is delegated to, null if nothing is or the choice is none or an automatic one.
+ * A DRep can give up its registration, and one that has not voted for long is left out of the count.
+ */
+export function drepFinding(drepId?: string | null, drepStatus?: string | null): Finding | null {
+  if (drepKind(drepId) !== "drep") return null;
+  if (drepStatus === "retired") {
+    return {
+      level: "problem",
+      title: "The chosen DRep has retired",
+      text: "It is no longer registered, so the ADA does not count in votes any more, and withdrawing rewards may fail until the choice is made again. Choose another DRep or opt out: one transaction, about 0.2 ₳ fee.",
+    };
+  }
+  if (drepStatus === "inactive") {
+    return {
+      level: "warning",
+      title: "The chosen DRep is inactive",
+      text: "It has not voted for so long that the ADA delegated to it is left out of votes. Rewards can still be withdrawn. To have a say again, choose a DRep that votes.",
+    };
+  }
+  return null;
+}
+
 /** Small deterministic hash, so the same address always sees the same suggestions. */
 function seedOf(text: string) {
   let hash = 2166136261;

@@ -817,6 +817,7 @@ export interface components {
             /** Format: int64 */
             rewardsAvailable: number;
             drepId?: string;
+            drepStatus?: string;
             pool?: components["schemas"]["PoolCheck"];
             /** Format: int64 */
             poolRewards: number;

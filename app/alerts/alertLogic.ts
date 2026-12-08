@@ -5,6 +5,7 @@
 // with their extension, so that the tests can load this module with plain Node
 import { formatLovelace } from "../cardano/format.ts";
 import { isMainnetStakeAddress as isStakeAddress } from "../cardano/validation.ts";
+import { drepFinding } from "../check/checkLogic.ts";
 
 /** Addresses one chat can watch. */
 export const MAX_SUBSCRIPTIONS_PER_CHAT = 10;
@@ -57,6 +58,8 @@ export interface AlertFinding {
 export interface AlertState {
   registered: boolean;
   drepId?: string | null;
+  /** "active", "inactive" or "retired" for a DRep, nothing without one */
+  drepStatus?: string | null;
   pool?: { poolHash: string; ticker?: string | null } | null;
 }
 
@@ -154,6 +157,9 @@ export function alertsOf(state: AlertState, findings: AlertFinding[]): Alert[] {
       text: "Cardano only pays staking rewards out once the stake key has delegated its vote or chosen not to take part. Until then rewards add up but cannot be withdrawn.",
     });
   }
+  const drep = drepFinding(state.drepId, state.drepStatus);
+  // with the DRep and what is wrong with it, so another DRep or its next stage is reported again
+  if (drep) alerts.push({ key: `drep:${state.drepId}:${state.drepStatus}`, title: drep.title, text: drep.text });
   return alerts;
 }
 
@@ -178,7 +184,7 @@ export function welcomeMessage(stakeAddress: string, state: AlertState, alerts: 
   if (pendingLocks) lines.push("", pendingLocks);
   lines.push(
     "",
-    "I look once an hour and write when the pool announces its retirement, gets oversaturated, raises its fees or stops making blocks, when the choice about the voting rights is missing, and when a timelock of this address opens.",
+    "I look once an hour and write when the pool announces its retirement, gets oversaturated, raises its fees or stops making blocks, when the choice about the voting rights is missing or its DRep retires or goes inactive, and when a timelock of this address opens.",
     "",
     `Details: ${checkUrl(siteUrl, stakeAddress)}`,
     "/list shows what I watch, /stop ends it."
@@ -209,7 +215,7 @@ export function watchSummary(state: AlertState, alerts: Alert[], locks: LockOutp
 }
 
 const WATCHED_FOR =
-  "For each I write when its pool retires, stops making blocks, raises its fees or gets oversaturated, when the choice about the voting rights is missing, and when a timelock opens.";
+  "For each I write when its pool retires, stops making blocks, raises its fees or gets oversaturated, when the choice about the voting rights is missing or its DRep retires or goes inactive, and when a timelock opens.";
 
 /** What the chat has the bot watch. A summary is missing for an address the chain data could not be read for. */
 export function listMessage(watched: { stakeAddress: string; summary?: string }[]) {

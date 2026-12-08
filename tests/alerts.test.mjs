@@ -100,3 +100,16 @@ test("the bot finds the locks of an address and reports each once it has opened"
   assert.doesNotMatch(alertMessage(WATCHED, opened, "https://x"), /other pools/);
   assert.match(welcomeMessage(WATCHED, { registered: true, pool: { poolHash: "pool1a" } }, [], "https://x", "1 timelock is still closed."), /Nothing stands out right now\.\n\n1 timelock is still closed\./);
 });
+
+test("a DRep that retired or went inactive is an alert, once per DRep and stage", () => {
+  const pool = { poolHash: "pool1a", ticker: "ABC" };
+  const keys = (drepId, drepStatus) => alertsOf({ registered: true, pool, drepId, drepStatus }, []).map((alert) => alert.key);
+  assert.deepEqual(keys("drep1x", "active"), []);
+  assert.deepEqual(keys("drep1x", "inactive"), ["drep:drep1x:inactive"]);
+  assert.deepEqual(keys("drep1x", "retired"), ["drep:drep1x:retired"]);
+  assert.deepEqual(keys("drep_always_abstain", null), []);
+  // going from inactive to retired is news, and so is the same trouble with another DRep
+  assert.equal(newAlerts(keys("drep1x", "inactive"), alertsOf({ registered: true, pool, drepId: "drep1x", drepStatus: "retired" }, [])).length, 1);
+  assert.equal(newAlerts(keys("drep1x", "inactive"), alertsOf({ registered: true, pool, drepId: "drep1y", drepStatus: "inactive" }, [])).length, 1);
+  assert.equal(newAlerts(keys("drep1x", "inactive"), alertsOf({ registered: true, pool, drepId: "drep1x", drepStatus: "inactive" }, [])).length, 0);
+});

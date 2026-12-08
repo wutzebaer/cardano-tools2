@@ -96,3 +96,15 @@ test("a delegation that counts already needs no word", () => {
   assert.equal(pendingDelegation({ delegationActiveEpoch: 672, previousPoolTicker: "OLD" }, 672), null);
   assert.equal(pendingDelegation({}, 672), null);
 });
+
+test("a DRep that retired or stopped voting stands out, the automatic choices and an active one do not", async () => {
+  const { drepFinding } = await import("../app/check/checkLogic.ts");
+  const drep = "drep13d6sxkyz6st9h65qqrzd8ukpywhr8swe9f6357qntgjqye0gttd";
+  assert.equal(drepFinding(drep, "retired").level, "problem");
+  assert.equal(drepFinding(drep, "inactive").level, "warning");
+  assert.equal(drepFinding(drep, "active"), null);
+  // an API that does not tell the status yet
+  assert.equal(drepFinding(drep, undefined), null);
+  assert.equal(drepFinding("drep_always_abstain", "retired"), null);
+  assert.equal(drepFinding(null, null), null);
+});
