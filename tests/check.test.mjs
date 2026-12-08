@@ -4,7 +4,7 @@ process.env.TZ = "UTC";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { drepKind, marginCostPerYear, pickAlternatives, poolFindings, suggestsAlternatives } from "../app/check/checkLogic.ts";
+import { drepKind, marginCostPerYear, pendingDelegation, pickAlternatives, poolFindings, suggestsAlternatives } from "../app/check/checkLogic.ts";
 
 const ADA = 1_000_000;
 const healthyPool = { poolHash: "pool1a", margin: 0.01, fixedCost: 170 * ADA, pledge: 0, activeStake: 5_000_000 * ADA, delegators: 100, saturationStake: 78_000_000 * ADA };
@@ -79,4 +79,20 @@ test("alternatives always include the given pool, never the current one, and sta
   // delegated to the given pool already: it is not suggested to itself
   assert.ok(!pickAlternatives(candidates, "pool5", tools, "stake1abc").some((pool) => pool.poolHash === "pool5"));
   assert.deepEqual(pickAlternatives([], null, tools, "x"), [tools]);
+});
+
+test("a delegation not counting yet names the pool the ADA still stakes with", () => {
+  const finding = pendingDelegation({ delegationActiveEpoch: 674, previousPoolHash: "pool1old", previousPoolTicker: "OLD" }, 672);
+  assert.equal(finding.level, "info");
+  assert.equal(finding.title, "This delegation counts from epoch 674");
+  assert.match(finding.text, /[OLD]/);
+});
+
+test("a first delegation not counting yet earns nothing until then", () => {
+  assert.match(pendingDelegation({ delegationActiveEpoch: 673 }, 672).text, /no rewards yet/);
+});
+
+test("a delegation that counts already needs no word", () => {
+  assert.equal(pendingDelegation({ delegationActiveEpoch: 672, previousPoolTicker: "OLD" }, 672), null);
+  assert.equal(pendingDelegation({}, 672), null);
 });

@@ -60,6 +60,31 @@ export const saturation = (pool: Pick<PoolFacts, "activeStake" | "saturationStak
 
 const isRetired = (pool: Pick<PoolFacts, "retiringEpoch">, currentEpoch: number) => pool.retiringEpoch != null && pool.retiringEpoch <= currentEpoch;
 
+/** The newest pool delegation of an address and the one before it. */
+export interface DelegationFacts {
+  /** First epoch whose stake snapshot holds the newest delegation */
+  delegationActiveEpoch?: number | null;
+  previousPoolHash?: string | null;
+  previousPoolTicker?: string | null;
+}
+
+/**
+ * A delegation counts only two epoch boundaries after its certificate: until then the stake still counts for the
+ * pool before, or for none. Null once it counts.
+ */
+export function pendingDelegation(delegation: DelegationFacts, currentEpoch: number): Finding | null {
+  const active = delegation.delegationActiveEpoch;
+  if (active == null || active <= currentEpoch) return null;
+  const previous = delegation.previousPoolTicker ? `[${delegation.previousPoolTicker}]` : delegation.previousPoolHash ? "the pool before" : null;
+  return {
+    level: "info",
+    title: `This delegation counts from epoch ${active}`,
+    text: previous
+      ? `A new delegation takes effect two epoch boundaries after it was made. Until epoch ${active} the ADA still stakes with ${previous}, as long as that pool makes blocks, and the rewards come from there.`
+      : `A new delegation takes effect two epoch boundaries after it was made. Until epoch ${active} the ADA earns no rewards yet.`,
+  };
+}
+
 /** What stands out about a pool, the most serious first. A healthy pool gets exactly one "ok". */
 export function poolFindings(pool: PoolFacts, results: PoolResults | null | undefined, currentEpoch: number): Finding[] {
   const findings: Finding[] = [];

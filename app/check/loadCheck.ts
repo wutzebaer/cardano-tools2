@@ -2,7 +2,7 @@ import { getAddressByHandle, getDreps, getPoolAlternatives, getPoolCheck, getPoo
 import { loadHandles } from "@cardano/handles";
 import { POOL_ID } from "@cardano/pool";
 import { isPaymentAddress, isStakeAddress } from "@cardano/validation";
-import { Finding, pickAlternatives, poolFindings, suggestsAlternatives } from "./checkLogic";
+import { Finding, pendingDelegation, pickAlternatives, poolFindings, suggestsAlternatives } from "./checkLogic";
 
 type StakeCheck = NonNullable<Awaited<ReturnType<typeof getStakeCheck>>>;
 export type PoolCheck = NonNullable<Awaited<ReturnType<typeof getPoolCheck>>>;
@@ -55,7 +55,9 @@ export async function loadCheck(input: string): Promise<CheckData | { error: str
   const check: StakeCheck = found ?? { stakeAddress, currentEpoch: 0, registered: false, balance: 0, rewardsAvailable: 0, poolRewards: 0 };
   const pool = check.pool ?? null;
   const performance = pool ? await getPoolPerformance(pool.poolHash) : null;
-  const findings = pool ? poolFindings(pool, performance, check.currentEpoch) : [];
+  // a delegation made in the last two epochs comes first: until it counts, the pool shown is not the one staked with
+  const pending = pool ? pendingDelegation(check, check.currentEpoch) : null;
+  const findings = pool ? [...(pending ? [pending] : []), ...poolFindings(pool, performance, check.currentEpoch)] : [];
 
   let alternatives: PoolOption[] = [];
   if (!pool || suggestsAlternatives(findings)) {

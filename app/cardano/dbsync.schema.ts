@@ -820,6 +820,10 @@ export interface components {
             pool?: components["schemas"]["PoolCheck"];
             /** Format: int64 */
             poolRewards: number;
+            /** Format: int32 */
+            delegationActiveEpoch?: number;
+            previousPoolHash?: string;
+            previousPoolTicker?: string;
         };
         ReturnAddress: {
             address?: string;
