@@ -25,7 +25,8 @@ import { Pool, resolvePool } from "./rewardsFormLogic";
 
 /** Mainnet has stake snapshots since Shelley started in epoch 208. */
 const FIRST_STAKE_EPOCH = IS_MAINNET ? 208 : 0;
-const MESSAGE_MAX_BYTES = 64;
+/** A few CIP-20 lines of 64 bytes, split between words when sent */
+const MESSAGE_MAX_BYTES = 256;
 const VISIBLE_ROWS = 200;
 
 interface TokenRow {
