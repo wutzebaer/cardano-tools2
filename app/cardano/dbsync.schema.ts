@@ -897,6 +897,10 @@ export interface components {
         StakeAddress: {
             address?: string;
         };
+        HandleAddress: {
+            address: string;
+            paymentAddress: string;
+        };
         TxOut: {
             targetAddress: string;
             /** Format: int64 */
@@ -2104,7 +2108,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StakeAddress"];
+                    "application/json": components["schemas"]["HandleAddress"];
                 };
             };
         };

@@ -12,6 +12,7 @@ import { MintPolicy } from "@cardano/types";
 import { formatNumber } from "@cardano/format";
 import { toIpfsUrl } from "@cardano/ipfs";
 import IpfsImage from "@components/IpfsImage";
+import { HandleNote, useAddressInput } from "@components/HandleAddress";
 import { ExternalLink, Field, inputClass, secondaryButtonClass, Clearable } from "@components/ui";
 import { ConnectedWallet } from "@components/useWallet";
 import { ArrowUpTrayIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
@@ -37,6 +38,8 @@ export default function RoyaltyPrompt({ wallet, policy, minted, onStatus }: { wa
   useBrowserFormat();
   const [percent, setPercent] = useState("5");
   const [address, setAddress] = useState(wallet.changeAddress);
+  // a $handle stands for the address it is held at now: that address is written into the royalty token
+  const addressInput = useAddressInput(address);
   const [collectionName, setCollectionName] = useState(policy.name ?? "");
   const [description, setDescription] = useState("");
   const [image, setImage] = useState("");
@@ -144,7 +147,8 @@ export default function RoyaltyPrompt({ wallet, policy, minted, onStatus }: { wa
 
   const rate = Number(percent);
   const rateValid = percent.trim() !== "" && rate >= 0 && rate <= 100;
-  const addressValid = isValidAddress(address);
+  const addressValid = isValidAddress(addressInput.address);
+  const addressError = addressInput.resolving ? undefined : (addressInput.error ?? (addressValid ? undefined : "Not a valid address"));
   // description and picture belong to a collection, which is known by its name
   const nameError = collectionName.trim() ? collectionNameError(collectionName) : description.trim() || image ? "Needs a name" : undefined;
 
@@ -164,7 +168,7 @@ export default function RoyaltyPrompt({ wallet, policy, minted, onStatus }: { wa
   const mint = async () => {
     setMinting(true);
     try {
-      setTxHash(await mintRoyaltyToken(wallet.connection, policy, rate, address, wallet.keyHashes, { name: collectionName, description, image }));
+      setTxHash(await mintRoyaltyToken(wallet.connection, policy, rate, addressInput.address, wallet.keyHashes, { name: collectionName, description, image }));
     } finally {
       setMinting(false);
     }
@@ -184,10 +188,11 @@ export default function RoyaltyPrompt({ wallet, policy, minted, onStatus }: { wa
         <Field label="Royalties in %" error={rateValid ? undefined : "0 to 100"}>
           <input className={inputClass} type="number" min="0" max="100" step="0.5" value={percent} onChange={(e) => setPercent(e.target.value)} />
         </Field>
-        <Field label="Address receiving the royalties" error={addressValid ? undefined : "Not a valid address"}>
+        <Field label="Address receiving the royalties" error={addressError}>
           <Clearable value={address} onClear={() => setAddress("")}>
-            <input className={`${inputClass} font-mono text-xs`} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="addr1…" />
+            <input className={`${inputClass} font-mono text-xs`} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="addr1… or $handle" />
           </Clearable>
+          <HandleNote input={addressInput} />
         </Field>
       </div>
       <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">

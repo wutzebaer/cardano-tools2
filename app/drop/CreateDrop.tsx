@@ -14,6 +14,7 @@ import IpfsImage from "@components/IpfsImage";
 import { ArrowDownTrayIcon, ArrowUpTrayIcon } from "@heroicons/react/24/outline";
 import { uploadToIpfs } from "@/app/mint/uploadToIpfs";
 import TxResult from "@components/TxResult";
+import { HandleNote, useAddressInput } from "@components/HandleAddress";
 import { Field, inputClass, Notice, secondaryButtonClass, StepNumber } from "@components/ui";
 import { ConnectedWallet } from "@components/useWallet";
 import Link from "next/link";
@@ -63,14 +64,17 @@ export function SellAsDrop({ wallet, tokens, step }: { wallet: ConnectedWallet; 
   const royaltyPercent = Number(royalty);
   const royaltyError = royalty.trim() === "" || !Number.isFinite(royaltyPercent) || royaltyPercent < 0 || royaltyPercent > 100 ? "0 to 100" : undefined;
   const withRoyalty = !royaltyError && royaltyPercent > 0;
-  const royaltyAddressError = withRoyalty && !isValidAddress(royaltyAddress) ? "Not a valid address" : undefined;
+  // a $handle stands for the address it is held at now: that address is written on chain with the drop
+  const royaltyInput = useAddressInput(royaltyAddress);
+  const royaltyAddressError = !withRoyalty || royaltyInput.resolving ? undefined : (royaltyInput.error ?? (isValidAddress(royaltyInput.address) ? undefined : "Not a valid address"));
+  const royaltyReady = !withRoyalty || (!royaltyInput.resolving && !royaltyAddressError);
   // description and picture belong to a collection, which is known by its name
   const nameError = collectionName.trim() ? collectionNameError(collectionName) : description.trim() || image ? "Needs a name" : undefined;
   const collection = useMemo(
     () => (collectionName.trim() && !collectionNameError(collectionName) ? { name: collectionName, description, image } : undefined),
     [collectionName, description, image]
   );
-  const ready = tokens != null && !priceError && !royaltyError && !royaltyAddressError && !nameError && !uploading && !busy;
+  const ready = tokens != null && !priceError && !royaltyError && royaltyReady && !nameError && !uploading && !busy;
 
   const upload = async (file: File | undefined) => {
     setImageError(undefined);
@@ -87,7 +91,7 @@ export function SellAsDrop({ wallet, tokens, step }: { wallet: ConnectedWallet; 
 
   // what creating costs, read from the transaction as it would be built; a rough figure stands in until then or if that fails
   const [costs, setCosts] = useState<DropCosts | null>(null);
-  const royaltyTarget = withRoyalty && !royaltyAddressError ? royaltyAddress.trim() : null;
+  const royaltyTarget = withRoyalty && royaltyReady ? royaltyInput.address : null;
   useEffect(() => {
     let cancelled = false;
     // waits for a pause in typing, the transaction is put together for it
@@ -120,7 +124,7 @@ export function SellAsDrop({ wallet, tokens, step }: { wallet: ConnectedWallet; 
       return;
     setBusy(true);
     try {
-      const created = await createDrop(wallet.connection, { tokens, groups: groupCount, price: lovelace, burnable, collection }, withRoyalty ? { percent: royaltyPercent, address: royaltyAddress.trim() } : undefined);
+      const created = await createDrop(wallet.connection, { tokens, groups: groupCount, price: lovelace, burnable, collection }, withRoyalty ? { percent: royaltyPercent, address: royaltyInput.address } : undefined);
       localStorage.setItem(KNOWN_DROPS, JSON.stringify([created.policyId, ...knownDrops().filter((known) => known !== created.policyId)]));
       setResult(created);
     } finally {
@@ -201,7 +205,8 @@ export function SellAsDrop({ wallet, tokens, step }: { wallet: ConnectedWallet; 
         </Field>
         {withRoyalty ? (
           <Field label="Address receiving the royalties" error={royaltyAddressError}>
-            <input className={`${inputClass} font-mono text-[13px]`} value={royaltyAddress} onChange={(event) => setRoyaltyAddress(event.target.value)} />
+            <input className={`${inputClass} font-mono text-[13px]`} value={royaltyAddress} onChange={(event) => setRoyaltyAddress(event.target.value)} placeholder="addr1… or $handle" />
+            <HandleNote input={royaltyInput} />
           </Field>
         ) : null}
       </div>

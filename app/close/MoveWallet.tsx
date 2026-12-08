@@ -9,6 +9,7 @@ import { walletUtxos } from "@cardano/transaction";
 import { formatAda, shortenId } from "@cardano/format";
 import { assetNameFromHex } from "@cardano/hex";
 import ConnectWallet from "@components/ConnectWallet";
+import { HandleNote, useAddressInput } from "@components/HandleAddress";
 import TxResult from "@components/TxResult";
 import { Field, Notice, textareaClass, Clearable } from "@components/ui";
 import { ConnectedWallet } from "@components/useWallet";
@@ -57,10 +58,13 @@ function Move({ wallet }: { wallet: ConnectedWallet }) {
   const lovelace = lovelaceInUtxos(utxos);
   const assets = assetsInUtxos(utxos);
 
-  const targetAddress = parseAddress(target);
+  // a $handle stands for the address it is held at
+  const targetInput = useAddressInput(target);
+  const targetAddress = parseAddress(targetInput.address);
   const ownStakeKey = parseAddress(wallet.changeAddress) ? stakeKeyOf(Address.from_bech32(wallet.changeAddress)) : undefined;
   const sameWallet = targetAddress != null && ownStakeKey != null && stakeKeyOf(targetAddress) === ownStakeKey;
-  const targetError = target.trim() === "" ? undefined : !targetAddress ? "Not a valid address" : sameWallet ? "This address belongs to the wallet you are emptying" : undefined;
+  const targetError =
+    target.trim() === "" || targetInput.resolving ? undefined : (targetInput.error ?? (!targetAddress ? "Not a valid address" : sameWallet ? "This address belongs to the wallet you are emptying" : undefined));
 
   const registered = staking?.registered === true;
   const rewards = staking?.rewardsAvailable ?? 0;
@@ -75,7 +79,7 @@ function Move({ wallet }: { wallet: ConnectedWallet }) {
     const what = [`${formatAda(Number(lovelace))}`, assets.length > 0 ? `${assets.length} kind${assets.length === 1 ? "" : "s"} of tokens` : null, willUnstake ? "the staking deposit and rewards" : null]
       .filter(Boolean)
       .join(", ");
-    if (!confirm(`Send everything in this wallet (${what}) to\n\n${target.trim()}\n\nCompare the address with the one your new wallet shows. This cannot be undone.`)) return;
+    if (!confirm(`Send everything in this wallet (${what}) to\n\n${targetInput.handle ? `${targetInput.handle}, held at\n` : ""}${targetInput.address}\n\nCompare the address with the one your new wallet shows. This cannot be undone.`)) return;
     setSending(true);
     try {
       setTxHashes(await moveEverything(wallet.connection, targetAddress, willUnstake ? BigInt(rewards) : null, willUnstake && needsVoteFirst, setProgress));
@@ -111,10 +115,11 @@ function Move({ wallet }: { wallet: ConnectedWallet }) {
       </Notice>
 
       <div className="surface flex flex-col gap-5 p-5">
-        <Field label="Send everything to" error={targetError} hint="A receive address of the new wallet, addr1…">
+        <Field label="Send everything to" error={targetError} hint="A receive address of the new wallet, addr1…, or its $handle">
           <Clearable value={target} onClear={() => setTarget("")}>
-            <textarea className={`${textareaClass} font-mono text-xs`} rows={2} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="addr1…" />
+            <textarea className={`${textareaClass} font-mono text-xs`} rows={2} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="addr1… or $handle" />
           </Clearable>
+          <HandleNote input={targetInput} />
         </Field>
 
         {!current ? (
