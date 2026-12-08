@@ -82,20 +82,38 @@ export default function StrandedDelegators({ delegators, now }: { delegators: St
 
   const isActive = (delegator: StrandedDelegator) => delegator.lastTransaction != null && now - delegator.lastTransaction < ACTIVE_DAYS * DAY;
   const minLovelace = Number(adaToLovelace(minAda));
-  const filtered = useMemo(
+  // the addresses the activity filter lets through, the largest first: the minimum is a cut in this list
+  const activeEnough = useMemo(
     () =>
-      delegators.filter(
-        (delegator) =>
-          delegator.amount >= minLovelace && (!activeDays || (delegator.lastTransaction != null && now - delegator.lastTransaction < Number(activeDays) * DAY))
-      ),
-    [delegators, minLovelace, activeDays, now]
+      delegators
+        .filter((delegator) => !activeDays || (delegator.lastTransaction != null && now - delegator.lastTransaction < Number(activeDays) * DAY))
+        .sort((a, b) => b.amount - a.amount),
+    [delegators, activeDays, now]
   );
+  const filtered = useMemo(() => activeEnough.filter((delegator) => delegator.amount >= minLovelace), [activeEnough, minLovelace]);
   const sorted = useMemo(() => sortRows(filtered, sorting.dir, VALUES[sorting.key]), [filtered, sorting]);
   // a pool that retired more than once: which retirement stranded an address
   const severalRetirements = new Set(delegators.map((delegator) => delegator.retiringEpoch)).size > 1;
   const recipients = useMemo(() => filtered.filter((delegator) => !excluded.has(delegator.stakeAddress)), [filtered, excluded]);
   const totalLovelace = delegators.reduce((sum, delegator) => sum + delegator.amount, 0);
   const pickedLovelace = recipients.reduce((sum, delegator) => sum + delegator.amount, 0);
+  const share = (lovelace: number) => (totalLovelace > 0 ? (lovelace / totalLovelace) * 100 : 0);
+  const filteredShare = share(filtered.reduce((sum, delegator) => sum + delegator.amount, 0));
+  const reachable = share(activeEnough.reduce((sum, delegator) => sum + delegator.amount, 0));
+
+  /** The minimum that reaches a share of the pool's ADA with the fewest addresses: the largest ones until it is reached */
+  const reachShare = (percent: number) => {
+    const target = (percent / 100) * totalLovelace;
+    let reached = 0;
+    for (const delegator of activeEnough) {
+      reached += delegator.amount;
+      if (reached >= target) {
+        setMinAda(String(Math.floor(delegator.amount / 1_000_000)));
+        return;
+      }
+    }
+    setMinAda("");
+  };
 
   const toggleExcluded = (stakeAddress: string) => {
     const next = new Set(excluded);
@@ -141,6 +159,25 @@ export default function StrandedDelegators({ delegators, now }: { delegators: St
             ))}
           </select>
         </Field>
+        <label className="flex flex-col gap-1.5 text-sm sm:col-span-2">
+          <span className="flex justify-between gap-3 text-base-content/65">
+            <span>Share of the pool&apos;s ADA to reach, with as few addresses as possible</span>
+            <span className="font-semibold text-base-content tabular-nums">{Math.round(filteredShare)} %</span>
+          </span>
+          <input
+            type="range"
+            className="range range-primary range-sm"
+            min={0}
+            max={100}
+            step={1}
+            value={Math.round(filteredShare)}
+            onChange={(e) => reachShare(Math.min(Number(e.target.value), reachable))}
+            aria-label="Share of the pool's ADA to reach"
+          />
+          {reachable < 99.5 ? (
+            <span className="text-xs text-base-content/45">With this activity filter at most {Math.round(reachable)} % can be reached.</span>
+          ) : null}
+        </label>
         <p className="text-sm text-base-content/65 sm:col-span-2">
           <LocalNumber value={recipients.length} /> of <LocalNumber value={delegators.length} /> addresses picked, holding {ada(pickedLovelace)}:{" "}
           <span className="font-semibold text-base-content"><LocalNumber value={totalLovelace > 0 ? Math.round((pickedLovelace / totalLovelace) * 1000) / 10 : 0} /> %</span> of the ADA stranded on this pool.

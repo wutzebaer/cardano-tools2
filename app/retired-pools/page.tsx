@@ -100,6 +100,9 @@ async function List({ sorting, minAda }: { sorting: Sorting<Column>; minAda: num
         <p className="text-sm text-base-content/55">
           <LocalNumber value={shown.length} /> of <LocalNumber value={totals.length} /> pools shown
         </p>
+        <p className="ml-auto text-sm text-base-content/65">
+          Current epoch <span className="font-semibold text-base-content">{epoch}</span>
+        </p>
       </form>
 
       <div className="surface overflow-x-auto p-2 sm:p-4">
