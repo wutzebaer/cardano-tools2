@@ -1,6 +1,6 @@
 import { currentEpoch } from "@cardano/network";
 import { LocalNumber } from "@components/LocalNumber";
-import { Loading, Notice, PageHeader } from "@components/ui";
+import { inputClass, Loading, Notice, PageHeader } from "@components/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReactNode, Suspense } from "react";
@@ -18,9 +18,19 @@ const VALUES: Record<Column, (pool: RetiredPool) => string | number | null> = {
   delegators: (pool) => pool.delegators,
   amount: (pool) => pool.amount,
 };
-const href = (sort: Column, dir: string) => (sort === "epoch" && dir === "desc" ? "/retired-pools" : `/retired-pools?sort=${sort}&dir=${dir}`);
+/** The page with an order and a minimum of ADA still on a pool, leaving out what is the default */
+function pageHref(sort: Column, dir: string, minAda: number) {
+  const params = new URLSearchParams();
+  if (sort !== "epoch" || dir !== "desc") {
+    params.set("sort", sort);
+    params.set("dir", dir);
+  }
+  if (minAda > 0) params.set("min", String(minAda));
+  const query = params.toString();
+  return query ? `/retired-pools?${query}` : "/retired-pools";
+}
 
-type Props = { searchParams: Promise<{ sort?: string; dir?: string }> };
+type Props = { searchParams: Promise<{ sort?: string; dir?: string; min?: string }> };
 
 export const metadata: Metadata = {
   title: "Retired Cardano stake pools and the ADA still on them",
@@ -43,7 +53,7 @@ function Stat({ value, label }: { value: ReactNode; label: string }) {
   );
 }
 
-async function List({ sorting }: { sorting: Sorting<Column> }) {
+async function List({ sorting, minAda }: { sorting: Sorting<Column>; minAda: number }) {
   const pools = await getRetiredPools().catch(() => null);
   if (!pools) return <Notice tone="warning">The retired pools could not be read. Try again in a minute.</Notice>;
   if (pools.length === 0) return <Notice>The list is being put together and is ready within the hour.</Notice>;
@@ -53,7 +63,9 @@ async function List({ sorting }: { sorting: Sorting<Column> }) {
   const lovelace = retired.reduce((sum, pool) => sum + pool.amount, 0);
   const delegators = retired.reduce((sum, pool) => sum + pool.delegators, 0);
 
-  const sorted = sortRows(pools, sorting.dir, VALUES[sorting.key]);
+  const shown = pools.filter((pool) => pool.amount >= minAda * 1_000_000);
+  const sorted = sortRows(shown, sorting.dir, VALUES[sorting.key]);
+  const href = (sort: Column, dir: string) => pageHref(sort, dir, minAda);
   const header = (column: Column, label: string, align?: "right") => (
     <SortHeader column={column} sorting={sorting} columns={COLUMNS} href={href} align={align}>
       {label}
@@ -67,6 +79,25 @@ async function List({ sorting }: { sorting: Sorting<Column> }) {
         <Stat value={<LocalNumber value={delegators} />} label="stake addresses still delegated to them" />
         <Stat value={<LocalNumber value={retired.length} />} label="retired pools with ADA still on them" />
       </section>
+
+      <form action="/retired-pools" className="surface flex flex-wrap items-end gap-3 p-5">
+        {sorting.key !== "epoch" || sorting.dir !== "desc" ? (
+          <>
+            <input type="hidden" name="sort" value={sorting.key} />
+            <input type="hidden" name="dir" value={sorting.dir} />
+          </>
+        ) : null}
+        <label className="flex w-56 flex-col gap-1.5 text-sm">
+          <span className="text-base-content/65">Minimum ₳ still on the pool</span>
+          <input className={inputClass} type="number" name="min" min="0" step="1" defaultValue={minAda || ""} placeholder="0" />
+        </label>
+        <button type="submit" className="btn btn-sm border-line bg-base-300">
+          Filter
+        </button>
+        <p className="text-sm text-base-content/55">
+          <LocalNumber value={shown.length} /> of <LocalNumber value={pools.length} /> pools shown
+        </p>
+      </form>
 
       <div className="surface overflow-x-auto p-2 sm:p-4">
         <table className="table table-sm">
@@ -102,6 +133,7 @@ async function List({ sorting }: { sorting: Sorting<Column> }) {
             ))}
           </tbody>
         </table>
+        {shown.length === 0 ? <p className="px-3 py-2 text-sm text-base-content/55">No pool has that much ADA still on it.</p> : null}
       </div>
       <p className="text-xs text-base-content/45">
         Updated from the chain once per epoch, when it begins. The ADA is what the stake addresses held then, rewards not withdrawn yet are left out. A pool shown in yellow has announced its retirement and still
@@ -112,7 +144,10 @@ async function List({ sorting }: { sorting: Sorting<Column> }) {
 }
 
 export default async function Page({ searchParams }: Props) {
-  const sorting = readSorting(await searchParams, COLUMNS);
+  const params = await searchParams;
+  const sorting = readSorting(params, COLUMNS);
+  const min = Number(params.min);
+  const minAda = Number.isFinite(min) && min > 0 ? min : 0;
   return (
     <>
       <PageHeader title="Retired pools" art="check">
@@ -126,7 +161,7 @@ export default async function Page({ searchParams }: Props) {
           </Link>
         </section>
         <Suspense fallback={<Loading>Loading retired pools</Loading>}>
-          <List sorting={sorting} />
+          <List sorting={sorting} minAda={minAda} />
         </Suspense>
       </div>
     </>
