@@ -134,7 +134,7 @@ export function factsOf(w: FactInput): Fact[] {
     // rewards so small that a day of them rounds to "0 ₳" are not worth a line
     if (w.rewardsAda / days >= 0.05) add(55, "😴", "Earned while you slept", `${ada(w.rewardsAda / days)} a day`, "on average, without lifting a finger");
   }
-  if (s.biggestReward) add(50, "🏆", "Biggest single reward", ada(s.biggestReward.ada), dayText(s.biggestReward.timestamp));
+  if (s.biggestReward && s.biggestReward.ada >= 0.05) add(50, "🏆", "Biggest single reward", ada(s.biggestReward.ada), dayText(s.biggestReward.timestamp));
   if (s.longestStreak > 1) add(s.longestStreak >= 60 ? 65 : 45, "🔥", "Longest run of rewards", `${s.longestStreak} epochs`, `${s.longestStreak * 5} days without a gap`);
   if (w.rewardEpochs >= 10) add(s.withdrawals === 0 ? 58 : 40, s.withdrawals === 0 ? "🧊" : "💸", "Withdrawals", s.withdrawals === 0 ? "never" : `${s.withdrawals}×`, s.withdrawals === 0 ? "every reward kept on staking" : "rewards moved to the wallet");
 
