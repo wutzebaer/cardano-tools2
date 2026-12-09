@@ -8,7 +8,7 @@ info:
   license:
     name: Creative Commons Attribution 4.0 International
     url: https://github.com/cardano-community/koios-artifacts/blob/main/LICENSE
-  version: v1.4.2
+  version: v1.4.3
   description: |
     **Koios instance of [cardano-tools.io](https://cardano-tools.io)** (stake pool [TOOLS]), served from our own cardano-db-sync.
     No token needed; limits per IP: 100 requests per 10 seconds and 50,000 per day (HTTP 429 beyond that), a query is stopped after 30 seconds. Submitting transactions (/submittx) has its own limit: 10 per minute and 1,000 per day per IP. Data can lag behind the chain while db-sync catches up, see `/tip`.
@@ -5060,6 +5060,8 @@ components:
             $ref: "#/components/schemas/tx_info/items/properties/tx_timestamp"
           cbor:
             $ref: "#/components/schemas/tx_cbor/items/properties/cbor"
+          valid_contract:
+            $ref: "#/components/schemas/tx_cbor/items/properties/valid_contract"
     block_tx_info:
       description: Array of detailed information about transaction(s)
       type: array
@@ -5579,6 +5581,9 @@ components:
               - type: "null"
             description: Slot after which transaction cannot be validated
             example: "42332172"
+          valid_contract:
+            description: True if the contract is valid or there is no contract
+            example: true
           collateral_inputs:
             description: An array of collateral inputs needed for smart contracts in case of contract failure
             anyOf:
@@ -5917,6 +5922,10 @@ components:
           cbor:
             type: string
             description: CBOR encoded raw transaction.
+          valid_contract:
+            type: boolean
+            description: Whether contract is valid (or if there is no contract)
+            example: true
     tx_utxos:
       description: Array of inputs and outputs for given transaction(s)
       type: array

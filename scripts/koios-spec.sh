@@ -3,8 +3,8 @@
 # note up front, without the endpoints this instance does not have (Ogmios). The result is committed as public/specs/koios.yaml, the page /koios shows it.
 # Run it again with a new version and checksum when the Koios instance is updated.
 set -eu
-VERSION=${1:-v1.4.2}
-SHA256=${2:-406b6592edccd18fb8ab07306fbdaae13d21eb44045049f7eca40195b71b036c}
+VERSION=${1:-v1.4.3}
+SHA256=${2:-2b06e2e589877d8fa4e4bc84915a2b65f6696dd9e00ee2f0b6c2f8532199d373}
 cd "$(dirname "$0")/.."
 out=public/specs/koios.yaml
 mkdir -p public/specs
