@@ -60,7 +60,8 @@ export function nftImage(data: Wrapped, nftNumber?: number) {
             {facts.map((fact) => (
               <div key={fact.label} style={{ display: "flex", gap: 14, fontSize: 28 }}>
                 <span style={{ color: MUTED }}>{fact.label}:</span>
-                <span style={{ color: "#ffffff", fontWeight: 700 }}>{fact.value}</span>
+                {/* the font of the picture has no ₳ sign */}
+                <span style={{ color: "#ffffff", fontWeight: 700 }}>{fact.value.replaceAll("₳", "ADA")}</span>
               </div>
             ))}
           </div>
