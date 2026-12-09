@@ -4,6 +4,7 @@ export type PageArtName =
   | "mint"
   | "burn"
   | "timelock"
+  | "gift"
   | "rewards"
   | "statement"
   | "tokens"
@@ -78,6 +79,23 @@ const ART: Record<PageArtName, { from: string; to: string; drawing: (stroke: str
         <path d="M231 76V60a19 19 0 0 1 38 0v16" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" />
         <circle cx="250" cy="98" r="6" fill={fill} />
         <path d="M250 102v12" stroke={stroke} strokeWidth="3" strokeLinecap="round" />
+      </>
+    ),
+  },
+  gift: {
+    from: "#22d3ee",
+    to: "#a78bfa",
+    drawing: (stroke, fill) => (
+      <>
+        <rect x="212" y="80" width="76" height="56" rx="8" fill={fill} opacity="0.14" />
+        <rect x="212" y="80" width="76" height="56" rx="8" stroke={stroke} strokeWidth="2.5" />
+        <rect x="204" y="62" width="92" height="18" rx="6" fill={fill} opacity="0.22" />
+        <rect x="204" y="62" width="92" height="18" rx="6" stroke={stroke} strokeWidth="2.5" />
+        <path d="M250 62v74" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M250 62c-6-18-30-26-33-11-2 11 17 12 33 11ZM250 62c6-18 30-26 33-11 2 11-17 12-33 11Z" stroke={stroke} strokeWidth="2.5" strokeLinejoin="round" />
+        <path d={sparkle(318, 36, 13)} fill={fill} />
+        <path d={sparkle(180, 48, 8)} fill={fill} opacity="0.7" />
+        <path d={sparkle(326, 122, 7)} fill={fill} opacity="0.6" />
       </>
     ),
   },

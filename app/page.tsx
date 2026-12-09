@@ -43,7 +43,7 @@ const GROUPS: { title: string; tools: Tool[] }[] = [
       { href: "/votes", icon: <ScaleIcon />, title: "Governance", text: "What Cardano is voting on, in plain words, and how your DRep and your pool voted." },
       { href: "/tax", icon: <CalculatorIcon />, title: "Rewards report", text: "Staking rewards per epoch with their EUR or USD value on the payout day, per year, as CSV or PDF." },
       { href: "/statement", icon: <DocumentTextIcon />, title: "Wallet statement", text: "Every transaction of a wallet with its value at the time, for your tax return." },
-      { href: "/gift", icon: <GiftIcon />, title: "Gift link", text: "Put ADA into a link and send it by chat or on a card. It comes back to you if nobody claims it." },
+      { href: "/gift", icon: <GiftIcon />, title: "Gift link", text: "Put ADA, tokens or NFTs into a link and send it by chat or on a card. Until it is claimed you can take it back." },
       { href: "/timelock", icon: <LockClosedIcon />, title: "Timelock", text: "Lock ADA and tokens away until a date and take them back afterwards." },
       { href: "/tidy", icon: <RectangleStackIcon />, title: "Tidy wallet", text: "Bundle the tokens, free the ADA tied to them and set outputs aside for collateral." },
       { href: "/close", icon: <ArrowRightStartOnRectangleIcon />, title: "Close wallet", text: "Move everything to a new wallet in one go, tokens and staking deposit included." },

@@ -562,7 +562,7 @@ export default function GiftApp() {
   if (link) {
     return (
       <>
-        <PageHeader title="You got a gift" art="timelock" compact>
+        <PageHeader title="You got a gift" art="gift" compact>
           ADA sent to you as a link. Claim it to any Cardano wallet, no signature needed.
         </PageHeader>
         <Claim secret={link.secret} txHash={link.txHash} />
@@ -572,7 +572,7 @@ export default function GiftApp() {
 
   return (
     <>
-      <PageHeader title="Gift link" art="timelock">
+      <PageHeader title="Gift link" art="gift">
         Put ADA, tokens or NFTs into a link and send it by chat, mail or on a card. Whoever opens it claims the gift to any wallet. Until then you can take it back.
       </PageHeader>
       <div className="flex flex-col gap-6">
