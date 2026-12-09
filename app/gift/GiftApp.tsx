@@ -233,7 +233,8 @@ function Claim({ secret, txHash }: { secret: Uint8Array; txHash: string }) {
   if (loaded.state === "gone") {
     return (
       <div className="flex flex-col gap-6">
-        <Notice>This gift has been claimed already, or the sender took it back after its time was over.</Notice>
+        {loaded.lovelace != null ? <GiftCard lovelace={loaded.lovelace} tokens={loaded.tokens} message={loaded.message} /> : null}
+        <Notice>This gift has been claimed already, or the sender took it back.</Notice>
         <a href="/gift" className={`${secondaryButtonClass} w-fit`}>
           <GiftIcon className="size-4" />
           Make a gift link yourself

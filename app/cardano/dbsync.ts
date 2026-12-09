@@ -218,6 +218,15 @@ export async function getTransactionMetadata(txId: string) {
   );
 }
 
+/** What the first transaction that paid to a script put there, spent or not: one row for the ADA of an output and one per token. */
+export async function getScriptFirstOutputs(scriptHash: string) {
+  return handleRequest(
+    client.GET("/script/{scriptHash}/firstOutputs", {
+      params: { path: { scriptHash } },
+    })
+  );
+}
+
 export async function getUtxos(address: string) {
   return handleRequest(
     client.GET("/{address}/utxos", {

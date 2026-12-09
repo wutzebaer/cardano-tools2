@@ -1,5 +1,5 @@
 import { addChangeOrThrow } from "@cardano/change";
-import { getTransactionMetadata, getUtxos } from "@cardano/dbsync";
+import { getScriptFirstOutputs, getTransactionMetadata, getUtxos } from "@cardano/dbsync";
 import { GIFT_LABEL, giftMetadata, giftScriptHash, GiftTerms, giftTermsFromMetadata, messageFromMetadata, MIN_GIFT_LOVELACE } from "@cardano/giftScript";
 import { bytesToHex, hexToBytes } from "@cardano/hex";
 import { currentSlot } from "@cardano/network";
@@ -129,8 +129,8 @@ function outputsAt(rows: UtxoRows, address: string, txHash?: string) {
 /** What a gift link leads to. */
 export type LoadedGift =
   | { state: "waiting"; gift: Gift }
-  /** Claimed, or taken back by the sender */
-  | { state: "gone"; message: string }
+  /** Claimed, or taken back by the sender: what it held, if the chain index still tells */
+  | { state: "gone"; message: string; lovelace?: bigint; tokens: GiftToken[] }
   /** The funding transaction is not on chain (yet), or the link does not belong to it */
   | { state: "unknown" };
 
@@ -143,7 +143,17 @@ export async function loadGift(secret: Uint8Array, txHash: string, networkId: nu
   const message = messageFromMetadata(metadata);
   const address = giftAddress(terms, networkId).to_bech32();
   const [output] = outputsAt(await getUtxos(address), address, txHash);
-  return output ? { state: "waiting", gift: { terms, address, ...output, message } } : { state: "gone", message };
+  if (output) return { state: "waiting", gift: { terms, address, ...output, message } };
+  // the output is spent, the funding transaction still tells what was in it
+  const rows = await getScriptFirstOutputs(giftScriptHash(terms)).catch(() => []);
+  const held = rows.filter((row) => row.txHash === txHash);
+  const ada = held.find((row) => !row.maPolicyId);
+  return {
+    state: "gone",
+    message,
+    lovelace: ada ? BigInt(ada.value) : undefined,
+    tokens: held.flatMap((row) => (row.maPolicyId ? [{ policyId: row.maPolicyId, name: row.maName ?? "", quantity: BigInt(row.value) }] : [])),
+  };
 }
 
 function giftValue(gift: Pick<Gift, "lovelace" | "tokens">) {
