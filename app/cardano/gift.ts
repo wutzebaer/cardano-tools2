@@ -1,5 +1,5 @@
 import { addChangeOrThrow } from "@cardano/change";
-import { getScriptFirstOutputs, getTransactionMetadata, getUtxos } from "@cardano/dbsync";
+import { getScriptFirstOutputs, getStatement, getTransactionMetadata, getUtxos } from "@cardano/dbsync";
 import { GIFT_LABEL, giftMetadata, giftScriptHash, GiftTerms, giftTermsFromMetadata, messageFromMetadata, MIN_GIFT_LOVELACE } from "@cardano/giftScript";
 import { bytesToHex, hexToBytes } from "@cardano/hex";
 import { currentSlot } from "@cardano/network";
@@ -130,7 +130,7 @@ function outputsAt(rows: UtxoRows, address: string, txHash?: string) {
 export type LoadedGift =
   | { state: "waiting"; gift: Gift }
   /** Claimed, or taken back by the sender: what it held, if the chain index still tells */
-  | { state: "gone"; message: string; lovelace?: bigint; tokens: GiftToken[] }
+  | { state: "gone"; message: string; lovelace?: bigint; tokens: GiftToken[]; goneAt?: string }
   /** The funding transaction is not on chain (yet), or the link does not belong to it */
   | { state: "unknown" };
 
@@ -144,8 +144,8 @@ export async function loadGift(secret: Uint8Array, txHash: string, networkId: nu
   const address = giftAddress(terms, networkId).to_bech32();
   const [output] = outputsAt(await getUtxos(address), address, txHash);
   if (output) return { state: "waiting", gift: { terms, address, ...output, message } };
-  // the output is spent, the funding transaction still tells what was in it
-  const rows = await getScriptFirstOutputs(giftScriptHash(terms)).catch(() => []);
+  // the output is spent: the funding transaction still tells what was in it, the statement of the address when it went
+  const [rows, statement] = await Promise.all([getScriptFirstOutputs(giftScriptHash(terms)).catch(() => []), getStatement(address).catch(() => [])]);
   const held = rows.filter((row) => row.txHash === txHash);
   const ada = held.find((row) => !row.maPolicyId);
   return {
@@ -153,6 +153,8 @@ export async function loadGift(secret: Uint8Array, txHash: string, networkId: nu
     message,
     lovelace: ada ? BigInt(ada.value) : undefined,
     tokens: held.flatMap((row) => (row.maPolicyId ? [{ policyId: row.maPolicyId, name: row.maName ?? "", quantity: BigInt(row.value) }] : [])),
+    // the statement comes latest first, the transaction that spent the gift is the one that took ADA out
+    goneAt: statement.find((row) => row.out > 0)?.timestamp,
   };
 }
 

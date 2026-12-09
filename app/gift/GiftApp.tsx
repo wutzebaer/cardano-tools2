@@ -1,6 +1,6 @@
 "use client";
 
-import { adaToLovelace, formatAda, shortenId } from "@cardano/format";
+import { adaToLovelace, formatAda, formatLocalTime, shortenId } from "@cardano/format";
 import {
   claimAmount,
   claimGift,
@@ -234,7 +234,11 @@ function Claim({ secret, txHash }: { secret: Uint8Array; txHash: string }) {
     return (
       <div className="flex flex-col gap-6">
         {loaded.lovelace != null ? <GiftCard lovelace={loaded.lovelace} tokens={loaded.tokens} message={loaded.message} /> : null}
-        <Notice>This gift has been claimed already, or the sender took it back.</Notice>
+        <Notice>
+          {loaded.goneAt
+            ? `This gift is gone since ${formatLocalTime(loaded.goneAt)}: it has been claimed, or the sender took it back.`
+            : "This gift has been claimed already, or the sender took it back."}
+        </Notice>
         <a href="/gift" className={`${secondaryButtonClass} w-fit`}>
           <GiftIcon className="size-4" />
           Make a gift link yourself
