@@ -83,6 +83,9 @@ export default function RootLayout({
                   <NavLink href="/statement" icon={<DocumentTextIcon className="size-5" />}>
                     Wallet statement
                   </NavLink>
+                  <NavLink href="/gift" icon={<GiftIcon className="size-5" />}>
+                    Gift link
+                  </NavLink>
                   <NavLink href="/timelock" icon={<LockClosedIcon className="size-5" />}>
                     Timelock
                   </NavLink>

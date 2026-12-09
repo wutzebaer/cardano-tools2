@@ -16,6 +16,7 @@ const PAGES: { path: string; priority: number }[] = [
   { path: "/retired-pools", priority: 0.7 },
   { path: "/my", priority: 0.7 },
   { path: "/burn", priority: 0.6 },
+  { path: "/gift", priority: 0.7 },
   { path: "/timelock", priority: 0.6 },
   { path: "/tidy", priority: 0.6 },
   { path: "/close", priority: 0.6 },
