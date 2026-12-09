@@ -1161,6 +1161,8 @@ export interface components {
             votesAbstain: number;
             /** Format: int32 */
             recentActions: number;
+            /** Format: int32 */
+            activeEpochsLeft?: number;
         };
         SlotBlock: {
             /** Format: int64 */

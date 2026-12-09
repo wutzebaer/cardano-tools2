@@ -19,6 +19,9 @@ export const drepUrl = (drepId: string) => `https://gov.tools/drep_directory/${d
 /** The API cuts the goals of a DRep to this length */
 const OBJECTIVES_LENGTH = 240;
 
+/** Epochs a DRep must still count as active to be offered */
+const SOON_INACTIVE = 2;
+
 const VOTE_STYLE: Record<string, string> = {
   Yes: "bg-success/15 text-success",
   No: "bg-error/15 text-error",
@@ -98,7 +101,8 @@ export default function DrepPicker({ value, onChange, knownName }: { value: stri
   const latestVote = latest?.drepId === value ? latest.vote : null;
   const name = selected?.name ?? (value ? knownName : null);
   const needle = query.trim().toLowerCase();
-  const matches = (dreps ?? []).filter(
+  // a DRep that turns inactive within this or the next epoch is not offered: a vote handed to it would soon count for nothing
+  const matches = (dreps ?? []).filter((drep) => (drep.activeEpochsLeft ?? SOON_INACTIVE) >= SOON_INACTIVE || drep.drepId === value).filter(
     (drep) => !needle || drep.name?.toLowerCase().includes(needle) || drep.objectives?.toLowerCase().includes(needle) || drep.drepId.includes(needle)
   );
 
