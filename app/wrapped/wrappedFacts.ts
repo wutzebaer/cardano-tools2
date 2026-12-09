@@ -131,7 +131,8 @@ export function factsOf(w: FactInput): Fact[] {
   if (w.rewardsAda > 0) {
     const yearStart = Date.UTC(w.year, 0, 1);
     const days = Math.max(1, Math.min(365, Math.ceil((Math.min(Date.now(), Date.UTC(w.year + 1, 0, 1)) - yearStart) / DAY)));
-    add(55, "😴", "Earned while you slept", `${ada(w.rewardsAda / days)} a day`, "on average, without lifting a finger");
+    // rewards so small that a day of them rounds to "0 ₳" are not worth a line
+    if (w.rewardsAda / days >= 0.05) add(55, "😴", "Earned while you slept", `${ada(w.rewardsAda / days)} a day`, "on average, without lifting a finger");
   }
   if (s.biggestReward) add(50, "🏆", "Biggest single reward", ada(s.biggestReward.ada), dayText(s.biggestReward.timestamp));
   if (s.longestStreak > 1) add(s.longestStreak >= 60 ? 65 : 45, "🔥", "Longest run of rewards", `${s.longestStreak} epochs`, `${s.longestStreak * 5} days without a gap`);
