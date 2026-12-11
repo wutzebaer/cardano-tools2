@@ -19,14 +19,17 @@ export default function Page() {
       <PageHeader title={`Cardano Wrapped ${year}`} art="wrapped">
         Your year on Cardano in one picture: rewards, transactions, your pool and your vote. Enter any address or $handle, nothing to connect.
       </PageHeader>
-      <div className="flex max-w-2xl flex-col gap-4">
+      <div className="flex flex-col gap-4">
+        {/* as wide as the page, like the field of the staking check */}
         <CheckForm base="/wrapped" submitLabel="Show my year" />
         <p className="text-sm text-base-content/55">
           Only public chain data is used, and balances are left out, so the picture is safe to share.
         </p>
-        <Suspense fallback={null}>
-          <OfficialPolicy year={year} />
-        </Suspense>
+        <div className="max-w-2xl">
+          <Suspense fallback={null}>
+            <OfficialPolicy year={year} />
+          </Suspense>
+        </div>
       </div>
     </>
   );

@@ -1,4 +1,4 @@
-import type { PageArtName } from "@components/PageArt";
+import PageArt, { type PageArtName } from "@components/PageArt";
 import { ArrowTopRightOnSquareIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { ReactNode } from "react";
@@ -32,16 +32,22 @@ const SECTIONS: Record<PageArtName, string> = {
 };
 
 /**
- * The head of a page: its section in cyan, the title heavy and tight, a sentence below. `art` names the page, which
- * tells the section. `compact` is for a page that shows a result: on a phone the sentence is left out, so that the
+ * The head of a page, a card: its section in cyan, the title heavy and tight, a sentence below, and at the right the
+ * drawing of the page (left out on a phone). `art` names the page, which tells the section and the drawing. `compact` is for a page that shows a result: on a phone the sentence is left out, so that the
  * result starts on the first screen.
  */
 export function PageHeader({ title, children, art, compact }: { title: string; children?: ReactNode; art?: PageArtName; compact?: boolean }) {
   return (
-    <div className="mb-5 sm:mb-8">
-      {art ? <p className="section-label mb-1.5 text-primary">{SECTIONS[art]}</p> : null}
-      <h1 className="text-brand text-3xl leading-tight sm:text-4xl">{title}</h1>
-      {children ? <p className={`mt-2 max-w-3xl text-sm leading-relaxed text-base-content/60 sm:text-base ${compact ? "hidden sm:block" : ""}`}>{children}</p> : null}
+    <div className="relative mb-5 flex items-center gap-6 overflow-hidden rounded-box border border-line bg-base-200 px-5 py-5 sm:mb-8 sm:min-h-[170px] sm:px-[34px] sm:py-[30px]">
+      {/* a cyan glow in the upper right corner and a glowing edge along the bottom */}
+      <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-16 h-[340px] w-[460px] bg-[radial-gradient(closest-side,rgb(34_211_238/0.13),transparent)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-[linear-gradient(90deg,transparent,#0e7490_35%,#22d3ee_70%,transparent)] opacity-80" />
+      <div className="relative min-w-0 flex-1">
+        {art ? <p className="section-label mb-1.5 text-primary">{SECTIONS[art]}</p> : null}
+        <h1 className="text-brand text-3xl leading-tight sm:text-4xl">{title}</h1>
+        {children ? <p className={`mt-2 max-w-2xl text-sm leading-relaxed text-base-content/60 sm:text-[15.5px] ${compact ? "hidden sm:block" : ""}`}>{children}</p> : null}
+      </div>
+      {art ? <PageArt name={art} className="relative hidden h-[130px] w-[200px] shrink-0 md:block" /> : null}
     </div>
   );
 }
