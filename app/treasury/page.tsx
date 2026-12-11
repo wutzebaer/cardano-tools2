@@ -5,6 +5,7 @@ import { Loading, Notice, PageHeader } from "@components/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReactNode, Suspense } from "react";
+import { readSorting, SortHeader, Sorting, sortRows } from "../retired-pools/sorting";
 import { balanceChart, INITIAL_RESERVES, reservesLeftShare, sharePercent, spendingsByYear, TreasuryEpoch, TreasurySpending, treasuryTotals } from "./treasuryFacts";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,19 @@ export const metadata: Metadata = {
   description: "How much ADA the Cardano treasury holds, how much of everything it ever received is still there, and a list of every payment made out of it.",
   alternates: { canonical: "/treasury" },
 };
+
+/** The columns the payments of a year can be sorted by, each with the direction it starts in: the latest first by default */
+const COLUMNS = { date: "desc", title: "asc", recipients: "desc", amount: "desc" } as const;
+type Column = keyof typeof COLUMNS;
+const spendingTitle = (spending: TreasurySpending) => (spending.kind === "vote" ? (spending.title ?? "Treasury withdrawal without a title") : "Transfer by the founding entities");
+const VALUES: Record<Column, (spending: TreasurySpending) => string | number> = {
+  date: (spending) => spending.time,
+  title: (spending) => spendingTitle(spending).toLowerCase(),
+  recipients: (spending) => spending.recipients,
+  amount: (spending) => spending.amount,
+};
+/** The page in an order, leaving out what is the default */
+const pageHref = (sort: Column, dir: string) => (sort === "date" && dir === "desc" ? "/treasury" : `/treasury?sort=${sort}&dir=${dir}`);
 
 /** Amounts here run into the billions: in short, 1.44B, with the exact ADA on hover */
 const ada = (lovelace: number) => (
@@ -99,7 +113,7 @@ function BalanceChart({ history }: { history: TreasuryEpoch[] }) {
 function SpendingRow({ spending }: { spending: TreasurySpending }) {
   const voted = spending.kind === "vote";
   const href = voted ? `https://gov.tools/governance_actions/${spending.txHash}#${spending.index}` : spending.txHash ? explorerTxUrl(spending.txHash) : null;
-  const title = voted ? (spending.title ?? "Treasury withdrawal without a title") : "Transfer by the founding entities";
+  const title = spendingTitle(spending);
   return (
     <tr>
       <td className="whitespace-nowrap text-base-content/65">{day(spending.time)}</td>
@@ -123,7 +137,7 @@ function SpendingRow({ spending }: { spending: TreasurySpending }) {
   );
 }
 
-async function Treasury() {
+async function Treasury({ sorting }: { sorting: Sorting<Column> }) {
   const treasury = await getTreasury().catch(() => null);
   if (!treasury) return <Notice tone="warning">The treasury could not be read. Try again in a minute.</Notice>;
 
@@ -131,6 +145,11 @@ async function Treasury() {
   const years = spendingsByYear(treasury.spendings);
   const left = sharePercent(totals.leftShare);
   const reservesLeft = sharePercent(reservesLeftShare(treasury.reserves));
+  const header = (column: Column, label: string, align?: "right") => (
+    <SortHeader column={column} sorting={sorting} columns={COLUMNS} href={pageHref} align={align}>
+      {label}
+    </SortHeader>
+  );
   const share = (lovelace: number) => `${(totals.received > 0 ? (lovelace / totals.received) * 100 : 0).toFixed(2)}%`;
 
   return (
@@ -195,14 +214,14 @@ async function Treasury() {
             <table className="table table-sm">
               <thead>
                 <tr className="text-xs text-base-content/55">
-                  <th>Date</th>
-                  <th>What for</th>
-                  <th className="text-right">Recipients</th>
-                  <th className="text-right">Amount</th>
+                  {header("date", "Date")}
+                  {header("title", "What for")}
+                  {header("recipients", "Recipients", "right")}
+                  {header("amount", "Amount", "right")}
                 </tr>
               </thead>
               <tbody>
-                {year.spendings.map((spending) => (
+                {sortRows(year.spendings, sorting.dir, VALUES[sorting.key]).map((spending) => (
                   <SpendingRow key={`${spending.kind}-${spending.epoch}-${spending.txHash ?? ""}-${spending.index ?? ""}`} spending={spending} />
                 ))}
               </tbody>
@@ -223,14 +242,15 @@ async function Treasury() {
   );
 }
 
-export default function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ sort?: string; dir?: string }> }) {
+  const sorting = readSorting(await searchParams, COLUMNS);
   return (
     <>
       <PageHeader title="Cardano treasury" art="treasury">
         A fifth of all rewards and fees goes into the treasury of Cardano, and ADA holders decide by vote what it is spent on. This is what it holds and every payment made out of it so far.
       </PageHeader>
       <Suspense fallback={<Loading>Loading the treasury</Loading>}>
-        <Treasury />
+        <Treasury sorting={sorting} />
       </Suspense>
     </>
   );
