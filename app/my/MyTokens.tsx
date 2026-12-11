@@ -93,9 +93,9 @@ export default function MyTokens() {
   const ada = (value: number) => formatLovelace(value * LOVELACE_PER_ADA, { maxDigits: value < 100 ? 2 : 0 });
   const worthParts = worth
     ? [
-        { label: "ADA", value: worth.lovelace == null ? null : worth.ada, color: "bg-sky-400" },
-        { label: "Tokens", value: worth.priced, color: "bg-violet-400" },
-        { label: "NFTs", value: worth.nfts, color: "bg-amber-400" },
+        { label: "ADA", value: worth.lovelace == null ? null : worth.ada, color: "bg-primary" },
+        { label: "Tokens", value: worth.priced, color: "bg-white" },
+        { label: "NFTs", value: worth.nfts, color: "bg-[#0e7490]" },
       ]
     : [];
   // values in the chosen currency; in ADA while its price is not known

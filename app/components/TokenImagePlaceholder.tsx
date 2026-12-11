@@ -34,8 +34,8 @@ function GroupArt() {
     <svg viewBox="0 0 200 200" className="w-3/5" role="img" aria-label="Group of a drop">
       <defs>
         <linearGradient id="drop-group" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#38bdf8" />
-          <stop offset="1" stopColor="#818cf8" />
+          <stop offset="0" stopColor="#22d3ee" />
+          <stop offset="1" stopColor="#0e7490" />
         </linearGradient>
       </defs>
       {Array.from({ length: 9 }, (_, index) => {

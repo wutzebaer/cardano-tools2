@@ -10,7 +10,7 @@ export const OG = { background: "#08090b", surface: "#0f1114", raised: "#15181c"
 
 let logo: Promise<string> | undefined;
 /** The logo as a data address, read once; empty if the file is not there, the card then shows the name alone. */
-const logoUri = () =>
+export const logoUri = () =>
   (logo ??= readFile(join(process.cwd(), "public/images/cardano-tools-logo.svg"))
     .then((file) => `data:image/svg+xml;base64,${file.toString("base64")}`)
     .catch(() => ""));
@@ -22,7 +22,7 @@ let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 800; style: "norm
  * Size and fonts of a preview image: Inter, heavy for the title and regular for the rest, as on the site. Without the
  * font files the picture falls back to the font that comes with the renderer.
  */
-export async function ogOptions() {
+export async function ogOptions(size: { width: number; height: number } = OG_SIZE) {
   fonts ??= Promise.all([fontFile(400), fontFile(800)])
     .then(([regular, heavy]) => [
       { name: "Inter", data: regular, weight: 400 as const, style: "normal" as const },
@@ -30,7 +30,7 @@ export async function ogOptions() {
     ])
     .catch(() => []);
   const loaded = await fonts;
-  return loaded.length ? { ...OG_SIZE, fonts: loaded } : OG_SIZE;
+  return loaded.length ? { ...size, fonts: loaded } : size;
 }
 
 interface OgCard {

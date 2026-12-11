@@ -41,7 +41,7 @@ import { getPolicyCollection, getTokenDetails } from "@cardano/dbsync";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { uploadToIpfs } from "../mint/uploadToIpfs";
-import { coverImage, nftImage } from "./nftImage";
+import { coverImage, coverImageCyan, MINT_LOOK, nftImage, nftImageCyan } from "./nftImage";
 import { policyRegistration, REGISTRATION_LABEL } from "@cardano/registration";
 import { loadWrapped, Wrapped, wrappedYear } from "./wrappedLogic";
 
@@ -150,7 +150,7 @@ async function tokenOf(input: string, number?: number): Promise<{ data: Wrapped;
   const key = `${data.stakeAddress}:${year}:${number ?? 0}:${data.persona.title}:${data.badges.join(",")}`;
   let hash = number ? stored.get(key) : "";
   if (number && !hash) {
-    const picture = nftImage(data, number);
+    const picture = MINT_LOOK === "cyan" ? await nftImageCyan(data, number) : nftImage(data, number);
     const file = new File([await picture.arrayBuffer()], `cardano-wrapped-${year}.png`, { type: "image/png" });
     const uploaded = await uploadToIpfs(file);
     if (!uploaded.ok) throw new UserError(uploaded.error);
@@ -418,7 +418,7 @@ export async function buildWrappedCollection(changeAddressHex: string, utxosHex:
 
     const now = unixToSlot(Math.floor(Date.now() / 1000));
     const royalty = { rate: "0", addr: addressPieces(process.env.MCP_PAY_TO ?? "") };
-    const cover = await uploadToIpfs(new File([await coverImage(year).arrayBuffer()], `cardano-wrapped-${year}-cover.png`, { type: "image/png" }));
+    const cover = await uploadToIpfs(new File([await (MINT_LOOK === "cyan" ? await coverImageCyan(year) : coverImage(year)).arrayBuffer()], `cardano-wrapped-${year}-cover.png`, { type: "image/png" }));
     if (!cover.ok) throw new UserError(cover.error);
     const registration = policyRegistration({
       policyId,

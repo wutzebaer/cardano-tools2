@@ -1,62 +1,62 @@
 import { chainFetch } from "@cardano/chain";
-import { getPoolCheck, getPoolEpoch, getPoolEpochFacts } from "@cardano/dbsync";
-import { epochStartUnix, explorerBlockUrl } from "@cardano/network";
+import { getPoolEpoch, getPoolEpochFacts } from "@cardano/dbsync";
+import { epochStartUnix, explorerBlockUrl, NETWORK } from "@cardano/network";
 import { POOL_ID, POOL_TICKER } from "@cardano/pool";
 import { SITE_URL } from "@cardano/site";
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
-import { battleNote, battlesByEpoch, blockCaption, blockTimeNote, epochStartNote, formatExpected, formatStake, funFact, luck, planCaption, planFunFact, PoolBlock, resultCaption, shortAda } from "@/app/alerts/poolPosts";
+import { battleNote, battlesByEpoch, blockCaption, blockTimeNote, epochStartNote, formatExpected, formatStake, funFact, luck, planCaption, planFunFact, PoolBlock, resultCaption } from "@/app/alerts/poolPosts";
 import { pushgatewayMetrics } from "@/app/alerts/pushgateway";
-import { AdaSign, AngryMob, BlockForge, PlanArt, ResultArt } from "../../poolPostArt";
+import { AdaSign, AngryMob, BlockForge } from "../../poolPostArt";
+import { OG, logoUri, ogOptions } from "@components/ogCard";
 
-const SIZE = { width: 1200, height: 630 };
+/** 16:9, as X and Telegram show a picture without cropping it */
+const SIZE = { width: 1600, height: 900 };
 
-const BRAND = "linear-gradient(90deg, #22d3ee, #6f95ff, #a78bfa)";
-
-/** Heights of the rows in a tile: every tile has the same, so values and notes line up whatever their size. */
-const VALUE_HEIGHT = 92;
-const NOTE_HEIGHT = 56;
-
-function Tile({ label, value, accent = false, note = "", noteRow = false }: { label: string; value: string; accent?: boolean; note?: string; noteRow?: boolean }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        flexGrow: 1,
-        flexBasis: 0,
-        gap: 10,
-        padding: "26px 30px",
-        borderRadius: 24,
-        border: `2px solid ${accent ? "rgba(139, 158, 255, 0.55)" : "rgba(255, 255, 255, 0.1)"}`,
-        background: accent ? "rgba(77, 124, 254, 0.16)" : "rgba(255, 255, 255, 0.04)",
-      }}
-    >
-      <div style={{ display: "flex", fontSize: 20, letterSpacing: 2, whiteSpace: "nowrap", color: "#8b93a7" }}>{label}</div>
-      <div style={{ display: "flex", alignItems: "center", height: VALUE_HEIGHT, fontSize: value.length <= 6 ? 76 : value.length <= 8 ? 60 : 48, fontWeight: 700, color: accent ? "#ffffff" : "#e6e8ee" }}>
-        {value}
-      </div>
-      {noteRow ? (
-        <div style={{ display: "flex", alignItems: "center", height: NOTE_HEIGHT, gap: 12, fontSize: 22, color: note.includes("lost to") || note.includes("missed") ? "#fdba74" : "#8b93a7" }}>
-          {note.includes("lost to") ? <AngryMob /> : null}
-          {/* several winners take two lines rather than leave the tile */}
-          <span style={{ display: "flex", textAlign: "center", maxWidth: note.includes("lost to") ? 150 : 270 }}>{note}</span>
-        </div>
-      ) : null}
-    </div>
-  );
+/** A piece of the sentence under the number: the part that matters stands in white, the rest in grey. */
+interface Phrase {
+  text: string;
+  strong?: boolean;
+  /** For what went wrong: a lost battle, a missed block */
+  warn?: boolean;
 }
 
-interface TileContent {
+interface Figure {
   label: string;
   value: string;
-  accent: boolean;
-  note?: string;
+  /** The one figure that is the news of the picture, in cyan */
+  accent?: boolean;
+  /** An amount of ADA: the sign is drawn behind it, the font has none */
+  ada?: boolean;
 }
 
-/** The picture all posts about the pool share: what it is about, the pool, a row of tiles and the stake below. */
-function postPicture({ badge, poolName, subtitle, art, tiles, stake, delegators }: { badge: string; poolName?: string | null; subtitle: string; art?: ReactNode; tiles: TileContent[]; stake: number; delegators: number }) {
+/** The bar of a picture, only where it measures something: how far into the epoch, or how many of the blocks were made. */
+interface Bar {
+  /** 0 to 1 */
+  share: number;
+  /** A point at the end of the fill: a moment, not an amount */
+  point?: boolean;
+  left: string;
+  right: string;
+}
+
+/** A label written in capitals, as the facts come, in the quiet writing of the figures: "ADA MOVED" becomes "ADA moved". */
+const quiet = (label: string) => {
+  const lower = label.toLowerCase();
+  return (lower.charAt(0).toUpperCase() + lower.slice(1)).replace(/\bada\b/gi, "ADA");
+};
+
+const weekTime = (unix: number) => {
+  const time = new Date(unix * 1000);
+  return `${time.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })} ${time.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })}`;
+};
+
+/**
+ * The picture all posts about the pool share: what it is about in cyan and the pool at the top, one huge number, a
+ * sentence, the glowing bar where it measures something, and a row of figures with the address of the pool below.
+ */
+async function postPicture({ badge, number, phrases, art, mob, bar, figures }: { badge: string; number: string; phrases: Phrase[]; art?: ReactNode; mob?: boolean; bar?: Bar; figures: Figure[] }) {
+  const logoSrc = await logoUri();
   return new ImageResponse(
     (
       <div
@@ -66,44 +66,96 @@ function postPicture({ badge, poolName, subtitle, art, tiles, stake, delegators 
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: 64,
-          color: "#e6e8ee",
-          background: "radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.22), transparent 50%), radial-gradient(circle at 12% 100%, rgba(139, 92, 246, 0.3), transparent 55%), #0b0d11",
+          padding: "92px 96px 84px",
+          color: OG.text,
+          fontFamily: "Inter",
+          background: `radial-gradient(circle at 52% 78%, rgba(34, 211, 238, 0.14), transparent 46%), ${OG.background}`,
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 30, color: "#8b93a7", letterSpacing: 4 }}>
-          <span>{badge}</span>
-          <span>{poolName ? poolName.toUpperCase() : "STAKE POOL"}</span>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 28 }}>
-            <div style={{ display: "flex", fontSize: 104, fontWeight: 700, backgroundImage: BRAND, backgroundClip: "text", color: "transparent" }}>[{POOL_TICKER}]</div>
-            <div style={{ display: "flex", fontSize: 64, fontWeight: 600, color: "#c9cdd8" }}>{subtitle}</div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 40, fontSize: 24, letterSpacing: 4 }}>
+          <span style={{ color: OG.cyan }}>{badge}</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 16, color: OG.muted }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- drawn into a picture, not a page */}
+            {logoSrc ? <img src={logoSrc} width={46} height={46} alt="" /> : null}
+            <span>{`[${POOL_TICKER}] · CARDANO TOOLS`}</span>
           </div>
-          {art}
         </div>
-        <div style={{ display: "flex", gap: 24 }}>
-          {tiles.map((tile) => (
-            <Tile key={tile.label} {...tile} noteRow={tiles.some((other) => other.note)} />
-          ))}
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 30, color: "#8b93a7" }}>
-          <span>cardano-tools.io/pool</span>
-          {stake > 0 ? (
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span>{formatStake(stake).replace(" ₳", "")}</span>
-              <AdaSign />
-              <span>staked by {delegators.toLocaleString("en-US")} delegators</span>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 40 }}>
+            <div style={{ display: "flex", flexShrink: 0, fontSize: art ? 176 : 210, fontWeight: 800, lineHeight: 1, letterSpacing: art ? -7 : -9, color: OG.text }}>{number}</div>
+            {art}
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", fontSize: 33, color: OG.muted }}>
+              {phrases.map((phrase, index) => (
+                <span key={index} style={{ whiteSpace: "pre", color: phrase.warn ? "#fdba74" : phrase.strong ? "#ffffff" : OG.muted }}>
+                  {phrase.text}
+                </span>
+              ))}
             </div>
-          ) : (
-            <span>Stake with [{POOL_TICKER}]</span>
-          )}
+            {mob ? <AngryMob /> : null}
+          </div>
+          {bar ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 22 }}>
+              <div style={{ display: "flex", position: "relative", height: 10, borderRadius: 5, background: OG.raised }}>
+                <div
+                  style={{
+                    display: "flex",
+                    width: `${Math.min(Math.max(bar.share, 0), 1) * 100}%`,
+                    height: 10,
+                    borderRadius: 5,
+                    background: `linear-gradient(90deg, ${OG.cyanDeep}, ${OG.cyan})`,
+                    boxShadow: "0 0 22px rgba(34, 211, 238, 0.55)",
+                  }}
+                />
+                {bar.point ? (
+                  <div
+                    style={{
+                      display: "flex",
+                      position: "absolute",
+                      top: -8,
+                      left: `${Math.min(Math.max(bar.share, 0.008), 0.992) * 100}%`,
+                      marginLeft: -13,
+                      width: 26,
+                      height: 26,
+                      borderRadius: 13,
+                      background: "#ffffff",
+                      border: `4px solid ${OG.cyan}`,
+                      boxShadow: "0 0 20px rgba(34, 211, 238, 0.8)",
+                    }}
+                  />
+                ) : null}
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 19, color: OG.muted }}>
+                <span>{bar.left}</span>
+                <span>{bar.right}</span>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 40 }}>
+          <div style={{ display: "flex", gap: 76 }}>
+            {figures.map((figure) => (
+              <div key={figure.label} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <span style={{ fontSize: 21, color: OG.muted }}>{figure.label}</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 46, fontWeight: 800, letterSpacing: -1, color: figure.accent ? OG.cyan : "#ffffff" }}>
+                  <span>{figure.value}</span>
+                  {figure.ada ? <AdaSign size={38} color="#ffffff" weight={3.4} /> : null}
+                </div>
+              </div>
+            ))}
+          </div>
+          <span style={{ fontSize: 27, color: OG.cyan, paddingBottom: 6 }}>cardano-tools.io/pool</span>
         </div>
       </div>
     ),
-    SIZE
+    await ogOptions(SIZE)
   );
 }
+
+const staked = (lovelace: number): Figure => ({ label: "Staked", value: formatStake(lovelace).replace(/\s*₳/, ""), ada: true });
 
 /** The picture of a block the pool has made. Only its newest block has one, the number in the address has to name it. */
 async function blockPicture(blockNo: number, scheduled: number | undefined, asText: boolean) {
@@ -113,21 +165,24 @@ async function blockPicture(blockNo: number, scheduled: number | undefined, asTe
   if (!block || block.blockNo !== blockNo) return new Response("Not found", { status: 404 });
   // the words the bot writes under the picture, for posting it somewhere else by hand
   if (asText) return new Response(blockCaption(POOL_TICKER, block, scheduled, explorerBlockUrl(block.hash)), { headers: { "content-type": "text/plain; charset=utf-8" } });
-  const [facts, pool] = await Promise.all([getPoolEpoch(POOL_ID, block.epoch), getPoolCheck(POOL_ID)]);
+  const facts = await getPoolEpoch(POOL_ID, block.epoch);
   const planned = scheduled != null && scheduled >= block.epochBlocks;
+  const start = epochStartUnix(block.epoch);
+  const share = Math.min(Math.max((block.unixTime - start) / NETWORK.epochSeconds, 0), 1);
+  const figures: Figure[] = [
+    planned ? { label: "Forged", value: `${block.epochBlocks} / ${scheduled}` } : { label: "Blocks this epoch", value: `${block.epochBlocks}` },
+    { label: "Transactions", value: block.transactions.toLocaleString("en-US") },
+    { label: "Blocks in all", value: block.lifetimeBlocks.toLocaleString("en-US") },
+  ];
+  if (facts?.stake) figures.push(staked(facts.stake));
   return postPicture({
     badge: "FRESH FROM THE FORGE",
-    poolName: pool?.name,
-    subtitle: `Epoch ${block.epoch}`,
-    art: <BlockForge />,
-    tiles: [
-      // three tiles: the number of a block needs the width
-      { label: "BLOCK", value: block.blockNo.toLocaleString("en-US"), accent: true, note: blockTimeNote(block.unixTime) },
-      { label: planned ? "FORGED / SCHEDULED" : "BLOCKS THIS EPOCH", value: planned ? `${block.epochBlocks} / ${scheduled}` : `${block.epochBlocks}`, accent: false, note: `${block.lifetimeBlocks.toLocaleString("en-US")} blocks in all` },
-      { label: "TRANSACTIONS", value: block.transactions.toLocaleString("en-US"), accent: false, note: block.transactions > 0 ? `moving ${shortAda(block.lovelaceMoved)} ADA` : "an empty block" },
-    ],
-    stake: facts?.stake ?? 0,
-    delegators: facts?.delegators ?? 0,
+    number: block.blockNo.toLocaleString("en-US"),
+    phrases: [{ text: `Block forged in epoch ${block.epoch} at ` }, { text: blockTimeNote(block.unixTime), strong: true }, { text: `, ${Math.round(share * 100)} % into the epoch` }],
+    art: <BlockForge width={300} />,
+    // when in the epoch the block came: it is on the chain, so its time is no secret
+    bar: { share, point: true, left: `start · ${weekTime(start)}`, right: `end · ${weekTime(start + NETWORK.epochSeconds)}` },
+    figures,
   });
 }
 
@@ -157,9 +212,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
   const factStart = factText != null && /^\d{1,2}$/.test(factText) ? Number(factText) : undefined;
   if (kind === "plan" && scheduled == null) return new Response("Not found", { status: 404 });
 
-  const [facts, pool, metrics, numbers] = await Promise.all([
+  const [facts, metrics, numbers] = await Promise.all([
     getPoolEpoch(POOL_ID, epoch),
-    getPoolCheck(POOL_ID),
     kind === "result" ? pushgatewayMetrics() : Promise.resolve(""),
     // a plan speaks of the pool's history up to the last finished epoch, two before its own
     getPoolEpochFacts(POOL_ID, kind === "plan" ? epoch - 2 : epoch),
@@ -169,19 +223,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
   const battles = kind === "result" ? battlesByEpoch(metrics).get(epoch) : undefined;
   const counted = kind === "plan" ? scheduled! : facts.blocks;
   const percent = luck(counted, facts.expectedBlocks);
-  const tiles: TileContent[] =
-    kind === "plan"
-      ? [{ label: "SCHEDULED BLOCKS", value: `${scheduled}`, accent: true, note: epochStartNote(epochStartUnix(epoch)) }]
-      : [
-          {
-            label: scheduled != null ? "BLOCKS FORGED" : "BLOCKS",
-            value: scheduled != null ? `${facts.blocks} / ${scheduled}` : `${facts.blocks}`,
-            accent: true,
-            // every tile has a line under its number, or the row looks crooked
-            note: battleNote(battles) || blocksNote(facts.blocks, scheduled),
-          },
-        ];
-  // the result tells a different little fact each epoch; the expectation moves under the percentage
+  // the result tells a different little fact each epoch
   const fact =
     kind === "result"
       ? funFact(numbers, facts.stake, facts.delegators, factStart)
@@ -191,9 +233,37 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
     const caption = kind === "plan" ? planCaption(POOL_TICKER, facts, scheduled!, SITE_URL, fact) : resultCaption(POOL_TICKER, facts, scheduled, SITE_URL, battles, fact);
     return new Response(caption, { headers: { "content-type": "text/plain; charset=utf-8" } });
   }
-  if (fact) tiles.push({ label: fact.label, value: fact.value, accent: false, note: fact.note });
-  else if (facts.expectedBlocks != null) tiles.push({ label: "EXPECTED BY STAKE", value: formatExpected(facts.expectedBlocks), accent: false, note: "blocks on average" });
-  if (percent != null) tiles.push({ label: "OF THE AVERAGE", value: `${percent} %`, accent: false, note: fact && facts.expectedBlocks != null ? `expected ${formatExpected(facts.expectedBlocks)}` : kind === "plan" ? "luck of the draw" : "luck of the epoch" });
 
-  return postPicture({ badge: kind === "plan" ? "COMING EPOCH" : "EPOCH RESULT", poolName: pool?.name, subtitle: `Epoch ${epoch}`, art: kind === "plan" ? <PlanArt /> : <ResultArt />, tiles, stake: facts.stake, delegators: facts.delegators });
+  const figures: Figure[] = [];
+  if (fact) figures.push({ label: quiet(fact.label), value: fact.value });
+  if (facts.expectedBlocks != null) figures.push({ label: "Expected", value: formatExpected(facts.expectedBlocks) });
+  if (percent != null) figures.push({ label: "Of the average", value: `${percent} %`, accent: true });
+  if (facts.stake > 0) figures.push(staked(facts.stake));
+
+  if (kind === "plan") {
+    // no bar: the picture knows how many blocks are scheduled, never when. The slots do not leave the block producer.
+    return postPicture({
+      badge: "COMING EPOCH",
+      number: `${scheduled} block${scheduled === 1 ? "" : "s"}`,
+      phrases: [{ text: `scheduled in epoch ${epoch}, which ` }, { text: epochStartNote(epochStartUnix(epoch)), strong: true }],
+      figures,
+    });
+  }
+
+  const lost = battleNote(battles);
+  const made = scheduled != null ? `scheduled block${scheduled === 1 ? "" : "s"} forged in epoch ${epoch}` : `block${facts.blocks === 1 ? "" : "s"} forged in epoch ${epoch}`;
+  const allMade = scheduled != null && scheduled > 0 && facts.blocks >= scheduled;
+  return postPicture({
+    badge: "EPOCH RESULT",
+    number: scheduled != null ? `${facts.blocks} / ${scheduled}` : `${facts.blocks}`,
+    phrases: lost
+      ? [{ text: `${made}, ` }, { text: lost, warn: true }]
+      : scheduled != null
+        ? [{ text: `${made}, ` }, { text: allMade ? "nothing missed" : blocksNote(facts.blocks, scheduled), strong: true }]
+        : [{ text: made }],
+    mob: lost.includes("lost to"),
+    // how many of the scheduled blocks were made: full when all of them were
+    bar: scheduled != null && scheduled > 0 ? { share: facts.blocks / scheduled, left: `epoch ${epoch}`, right: allMade ? "all scheduled blocks forged" : `${facts.blocks} of ${scheduled} scheduled blocks forged` } : undefined,
+    figures,
+  });
 }
