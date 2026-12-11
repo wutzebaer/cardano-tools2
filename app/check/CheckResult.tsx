@@ -3,7 +3,7 @@
 import { useBrowserFormat } from "@components/useBrowserFormat";
 import { explorerPoolUrl, IS_MAINNET } from "@cardano/network";
 import { POOL_ID, POOL_TICKER } from "@cardano/pool";
-import { formatAda, formatNumber, shortenId } from "@cardano/format";
+import { formatAda, formatNumber, formatShort, LOVELACE_PER_ADA, shortenId } from "@cardano/format";
 import CopyButton from "@components/CopyButton";
 import TelegramStart from "@components/TelegramStart";
 import { ExternalLink, secondaryButtonClass } from "@components/ui";
@@ -16,6 +16,7 @@ import {
   InformationCircleIcon,
   ScaleIcon,
   ServerStackIcon,
+  ShieldCheckIcon,
   Squares2X2Icon,
   XCircleIcon,
 } from "@heroicons/react/24/outline";
@@ -114,6 +115,46 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+const VERDICT: Record<Level, { dot: string; box: string }> = {
+  ok: { dot: "bg-success shadow-[0_0_10px_var(--color-success)]", box: "border-success/25 bg-success/[0.06]" },
+  info: { dot: "bg-primary", box: "border-line bg-base-300/40" },
+  warning: { dot: "bg-warning", box: "border-warning/30 bg-warning/[0.06]" },
+  problem: { dot: "bg-error", box: "border-error/35 bg-error/[0.06]" },
+};
+
+const shortAda = (lovelace: number) => `${formatShort(lovelace / LOVELACE_PER_ADA)} ₳`;
+
+/** One of the six figures of the pool, in the row under the address. */
+function Figure({ label, title, accent, children }: { label: string; title?: string; accent?: boolean; children: ReactNode }) {
+  return (
+    <div className="min-w-0 bg-base-200 p-4 sm:p-5" title={title}>
+      <dt className="text-xs text-base-content/55">{label}</dt>
+      <dd className={`text-brand mt-1 truncate text-xl sm:text-2xl ${accent ? "!text-primary" : ""}`}>{children}</dd>
+    </div>
+  );
+}
+
+/** The blocks of the last epochs as glowing bars with the epoch below; an epoch without a block is a flat grey line. */
+function BlockChart({ performance }: { performance: PoolPerformance }) {
+  const most = Math.max(1, ...performance.blocks.map((epoch) => epoch.blocks));
+  return (
+    <div className="flex h-44 items-stretch gap-1 sm:gap-2.5" role="img" aria-label={`Blocks per epoch: ${performance.blocks.map((epoch) => `${epoch.epoch}: ${epoch.blocks}`).join(", ")}`}>
+      {performance.blocks.map((epoch) => (
+        <div key={epoch.epoch} className="flex min-w-0 flex-1 flex-col items-center gap-2" title={`Epoch ${epoch.epoch}: ${epoch.blocks} block${epoch.blocks === 1 ? "" : "s"}`}>
+          <div className="flex w-full flex-1 items-end justify-center">
+            {epoch.blocks > 0 ? (
+              <div className="w-full max-w-9 rounded-md bg-linear-to-b from-primary to-cyan-deep shadow-[0_0_14px_rgb(34_211_238/0.35)]" style={{ height: `${Math.max(12, (epoch.blocks / most) * 100)}%` }} />
+            ) : (
+              <div className="h-[3px] w-full max-w-9 rounded-full bg-line-strong" />
+            )}
+          </div>
+          <span className="text-[10px] text-base-content/40 tabular-nums">{epoch.epoch}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** One bar per epoch, an epoch without a block keeps a stub so the gap is visible. */
 function BlockBars({ performance }: { performance: PoolPerformance }) {
   const most = Math.max(1, ...performance.blocks.map((epoch) => epoch.blocks));
@@ -177,22 +218,100 @@ export default function CheckResult({ data }: { data: CheckData }) {
   const drep = drepFinding(check.drepId, check.drepStatus);
   const drepLabel = drepName ?? `one without a name, ${shortenId(check.drepId ?? "", 10)}`;
   const marginCost = pool ? marginCostPerYear(stake, pool.margin, performance?.roa ?? performance?.networkRoa ?? 0) : 0;
+  const blocksLately = performance?.blocks.reduce((sum, epoch) => sum + epoch.blocks, 0) ?? 0;
+  // the line under the address: the most serious thing about the staking, in one sentence
+  const verdict: Finding = !check.registered
+    ? { level: "problem", title: "This address is not delegated yet", text: "It earns no staking rewards. The pools to pick from are below." }
+    : !pool
+      ? { level: "problem", title: "This address is not delegated to a pool", text: "The stake key is registered but points to no pool, so it earns no rewards." }
+      : findings[0]?.level === "ok" || !findings[0]
+        ? { level: "ok", title: "Nothing stands out", text: findings[0]?.text ?? "The pool is active and not retiring." }
+        : findings[0];
+
+  const rewardsCard = check.registered ? (
+    <Card title="Rewards" icon={GiftIcon}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-brand text-2xl font-semibold tracking-tight">{formatAda(check.rewardsAvailable)}</p>
+          <p className="text-sm text-base-content/55">
+            {check.rewardsAvailable > 0 ? "waiting to be withdrawn. They already count for staking, withdrawing only moves them into the spendable balance." : "Nothing to withdraw right now."}
+          </p>
+        </div>
+        {check.rewardsAvailable > 0 && vote !== "none" ? <WithdrawRewards stakeAddress={stakeAddress} lovelace={check.rewardsAvailable} /> : null}
+      </div>
+      {check.rewardsAvailable > 0 && vote === "none" ? <p className="text-xs text-warning">Before they can be withdrawn, make the choice under &quot;Your voting rights&quot;.</p> : null}
+    </Card>
+  ) : null;
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-brand max-w-full truncate text-xl font-semibold tracking-tight">{label.startsWith("$") ? label : shortenId(stakeAddress, 14)}</p>
-          <p className="text-sm text-base-content/55">{known ? `${formatAda(stake)} staked or stakeable, epoch ${check.currentEpoch}` : "A new address, the chain has not seen it yet"}</p>
-        </div>
-        <div className="shrink-0">
-          <CopyButton text={`https://cardano-tools.io${sharePath}`}>
-            <span>
-              Copy link<span className="hidden sm:inline"> to this check</span>
+      <section className="surface flex flex-col gap-4 p-4 sm:gap-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <span className="icon-brand flex size-12 shrink-0 items-center justify-center rounded-field text-xl font-extrabold">
+              {label.startsWith("$") ? "$" : <ShieldCheckIcon className="size-6" />}
             </span>
-          </CopyButton>
+            <div className="min-w-0">
+              <p className="text-brand max-w-full truncate text-xl sm:text-2xl">{label.startsWith("$") ? label : shortenId(stakeAddress, 14)}</p>
+              <p className="mt-0.5 text-sm text-base-content/55">
+                {label.startsWith("$") ? `${shortenId(stakeAddress, 8)} · ` : ""}
+                {!known
+                  ? "a new address, the chain has not seen it yet"
+                  : pool
+                    ? `delegates to ${poolTitle(pool)}${check.delegationActiveEpoch != null ? ` ${check.delegationActiveEpoch > check.currentEpoch ? "from" : "since"} epoch ${check.delegationActiveEpoch}` : ""}`
+                    : "not delegated to a pool"}
+              </p>
+            </div>
+          </div>
+          <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:flex-col sm:items-end sm:gap-2">
+            {known ? (
+              <div className="sm:text-right">
+                <p className="text-brand text-2xl sm:text-4xl">{formatAda(stake)}</p>
+                <p className="text-xs text-base-content/55">staked or stakeable · epoch {check.currentEpoch}</p>
+              </div>
+            ) : null}
+            <CopyButton text={`https://cardano-tools.io${sharePath}`}>
+              <span>
+                Copy link<span className="hidden sm:inline"> to this check</span>
+              </span>
+            </CopyButton>
+          </div>
         </div>
-      </div>
+        <p className={`flex items-start gap-3 rounded-field border px-4 py-3 text-sm ${VERDICT[verdict.level].box}`}>
+          <span aria-hidden="true" className={`mt-1.5 size-2 shrink-0 rounded-full ${VERDICT[verdict.level].dot}`} />
+          <span>
+            <span className="font-semibold">{verdict.title}.</span> <span className="text-base-content/75">{verdict.text}</span>
+          </span>
+        </p>
+      </section>
+
+      {pool ? (
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-box border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
+          <Figure label="Margin">{percent(pool.margin)}</Figure>
+          <Figure label="Fixed fee">{formatAda(pool.fixedCost)}</Figure>
+          <Figure label="Stake" title={formatAda(pool.activeStake)}>{shortAda(pool.activeStake)}</Figure>
+          <Figure label="Delegators">{formatNumber(pool.delegators)}</Figure>
+          <Figure label="Pledge" title={formatAda(pool.pledge)}>{shortAda(pool.pledge)}</Figure>
+          <Figure label="Return / year" accent>
+            {performance?.roa != null ? `${formatNumber(performance.roa)} %` : "–"}
+          </Figure>
+        </dl>
+      ) : null}
+
+      {pool && performance ? (
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+          <section className="surface flex flex-col gap-4 p-4 sm:p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-semibold tracking-tight">Blocks per epoch</h2>
+              <p className="text-xs text-base-content/55 tabular-nums">
+                {blocksLately} in the last {performance.blocks.length} · {formatNumber(performance.lifetimeBlocks)} in total
+              </p>
+            </div>
+            <BlockChart performance={performance} />
+          </section>
+          {rewardsCard}
+        </div>
+      ) : null}
 
       <Card title="Stake pool" icon={ServerStackIcon}>
         {!check.registered ? (
@@ -222,7 +341,10 @@ export default function CheckResult({ data }: { data: CheckData }) {
                 <FindingRow key={finding.title} finding={finding} />
               ))}
             </ul>
-            <PoolFacts pool={pool} performance={performance} />
+            <p className="text-sm text-base-content/65 tabular-nums">
+              Saturation {percent(saturation(pool))}
+              {performance ? ` · return in epochs ${performance.fromEpoch} to ${performance.toEpoch}, the network average is ${formatNumber(performance.networkRoa)} % per year` : ""}
+            </p>
             <div className="flex flex-col gap-1 border-t border-line pt-4">
               <h3 className="text-[11px] uppercase tracking-wide text-base-content/45">What the pool&apos;s margin costs you</h3>
               <p className="font-semibold tracking-tight">{pool.margin > 0 ? `About ${formatAda(marginCost)} per year` : "Nothing, the pool takes no margin"}</p>
@@ -286,20 +408,7 @@ export default function CheckResult({ data }: { data: CheckData }) {
         </Card>
       ) : null}
 
-      {check.registered ? (
-        <Card title="Rewards" icon={GiftIcon}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-brand text-2xl font-semibold tracking-tight">{formatAda(check.rewardsAvailable)}</p>
-              <p className="text-sm text-base-content/55">
-                {check.rewardsAvailable > 0 ? "waiting to be withdrawn. They already count for staking, withdrawing only moves them into the spendable balance." : "Nothing to withdraw right now."}
-              </p>
-            </div>
-            {check.rewardsAvailable > 0 && vote !== "none" ? <WithdrawRewards stakeAddress={stakeAddress} lovelace={check.rewardsAvailable} /> : null}
-          </div>
-          {check.rewardsAvailable > 0 && vote === "none" ? <p className="text-xs text-warning">Before they can be withdrawn, make the choice under &quot;Your voting rights&quot; above.</p> : null}
-        </Card>
-      ) : null}
+      {pool && performance ? null : rewardsCard}
 
       {alternatives.length > 0 ? (
         <Card title={pool ? "Pools to consider instead" : "Pools to consider"} icon={Squares2X2Icon}>

@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 import { Currency, loadStatement, StatementRow } from "../statement/loadStatement";
 import { downloadCsv, formatFiat, useLoadOnce, usePrices } from "../statement/pricedReport";
 import { priceAt } from "../statement/statement";
-import { isPaid, monthCsv, monthTotals, rewardCsv, rewardEntries, yearTotals } from "./rewardReport";
+import { isPaid, monthCsv, monthTotals, rewardCsv, rewardEntries, yearCoverage, yearTotals } from "./rewardReport";
 
 const formatDay = (isoTime: string) => new Date(isoTime).toLocaleDateString(undefined, { dateStyle: "medium" });
 
@@ -63,6 +63,9 @@ export default function TaxReport() {
   const shownYear = year ?? totals[0]?.year;
   const shown = entries.filter((entry) => new Date(entry.payoutTime).getFullYear() === shownYear).reverse();
   const shownTotal = totals.find((total) => total.year === shownYear);
+  // read once, in the browser: the report only shows after the reader asked for it
+  const [nowUnix] = useState(() => Date.now() / 1000);
+  const coverage = shownYear == null ? null : yearCoverage(shownYear, nowUnix, NETWORK.epochAnchorUnix - NETWORK.epochAtAnchor * NETWORK.epochSeconds, NETWORK.epochSeconds);
   const months = useMemo(() => (shownYear == null ? [] : monthTotals(entries, shownYear)), [entries, shownYear]);
 
   return (
@@ -148,6 +151,18 @@ export default function TaxReport() {
               <dd className="text-lg font-semibold tabular-nums">{shownTotal.rewards}</dd>
             </div>
           </dl>
+          {coverage ? (
+            <div className="flex flex-col gap-2 print:hidden">
+              <span className="bar" role="progressbar" aria-label={`Share of ${shownTotal.year} that is covered`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(coverage.share * 100)}>
+                <span className="bar-fill" style={{ width: `${coverage.share * 100}%` }} />
+              </span>
+              <span className="text-xs text-base-content/55 tabular-nums">
+                {coverage.passed >= coverage.epochs
+                  ? "whole year covered"
+                  : `${Math.round(coverage.share * 100)} % of the year covered · ${coverage.epochs - coverage.passed} epoch${coverage.epochs - coverage.passed === 1 ? "" : "s"} to go`}
+              </span>
+            </div>
+          ) : null}
           {shownTotal.unpriced > 0 ? (
             <Notice tone="warning">
               {shownTotal.unpriced} payout{shownTotal.unpriced === 1 ? " has" : "s have"} no {currency} price and {shownTotal.unpriced === 1 ? "is" : "are"} missing from the value.

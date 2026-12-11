@@ -142,3 +142,26 @@ export function rewardCsv(entries: RewardEntry[], currency: string) {
   ]);
   return csvText([header, ...rows]);
 }
+
+export interface YearCoverage {
+  /** Epoch starts of the year, each of them a payout day */
+  epochs: number;
+  /** How many of them have passed */
+  passed: number;
+  /** 0 to 1 */
+  share: number;
+}
+
+/**
+ * How much of a year's payouts are in. Rewards arrive when an epoch begins, so the share of the year is the share of
+ * its epoch starts that have passed. The year runs in the reader's time zone, like the totals. `anchorUnix` is the
+ * start of any epoch, `epochSeconds` the length of one.
+ */
+export function yearCoverage(year: number, nowUnix: number, anchorUnix: number, epochSeconds: number): YearCoverage {
+  // number of epoch starts before a moment, counted from the anchor
+  const startsBefore = (unix: number) => Math.ceil((unix - anchorUnix) / epochSeconds);
+  const first = startsBefore(new Date(year, 0, 1).getTime() / 1000);
+  const epochs = startsBefore(new Date(year + 1, 0, 1).getTime() / 1000) - first;
+  const passed = Math.min(Math.max(Math.floor((nowUnix - anchorUnix) / epochSeconds) + 1 - first, 0), epochs);
+  return { epochs, passed, share: epochs > 0 ? passed / epochs : 0 };
+}
