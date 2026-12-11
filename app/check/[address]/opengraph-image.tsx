@@ -1,4 +1,4 @@
-import { OG_SIZE, ogCard, OgText } from "@components/ogCard";
+import { OG_SIZE, ogCard, ogOptions, OgText } from "@components/ogCard";
 import { ImageResponse } from "next/og";
 import { checkSummary } from "../summary";
 
@@ -18,6 +18,6 @@ export default async function Image({ params }: { params: Promise<{ address: str
       link: "cardano-tools.io/check",
       footer: "Pool · fees · voting rights · rewards",
     }),
-    size
+    await ogOptions()
   );
 }

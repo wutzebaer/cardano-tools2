@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/{stakeAddress}/recentRewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staking rewards of a stake address for each of the last 12 epochs, by the epoch they were paid in, oldest first. 0 for an epoch without a payout */
+        get: operations["getRecentRewards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/{stakeAddress}/stakeCheck": {
         parameters: {
             query?: never;
@@ -975,6 +992,12 @@ export interface components {
             tickerName: string;
             poolHash: string;
         };
+        EpochReward: {
+            /** Format: int32 */
+            epoch: number;
+            /** Format: int64 */
+            amount: number;
+        };
         EpochBlocks: {
             /** Format: int32 */
             epoch: number;
@@ -1273,6 +1296,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StakeHandle"][];
+                };
+            };
+        };
+    };
+    getRecentRewards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example stake1u9k8maputfwef7kjl6nvguupxcvllplpa967amss06fxwngzsj30w */
+                stakeAddress: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpochReward"][];
                 };
             };
         };

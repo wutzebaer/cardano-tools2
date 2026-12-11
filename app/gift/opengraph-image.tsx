@@ -1,4 +1,4 @@
-import { OG, OG_SIZE, ogCard, OgText } from "@components/ogCard";
+import { OG, OG_SIZE, ogCard, ogOptions, OgText } from "@components/ogCard";
 import { ImageResponse } from "next/og";
 
 export const alt = "A gift for you on Cardano: open the link to claim it to any wallet";
@@ -30,6 +30,6 @@ export default async function Image() {
       link: "cardano-tools.io/gift",
       footer: "No account · no signature",
     }),
-    size
+    await ogOptions()
   );
 }

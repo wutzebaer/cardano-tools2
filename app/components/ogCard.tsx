@@ -15,6 +15,24 @@ const logoUri = () =>
     .then((file) => `data:image/svg+xml;base64,${file.toString("base64")}`)
     .catch(() => ""));
 
+const fontFile = (weight: number) => readFile(join(process.cwd(), `public/fonts/inter-latin-${weight}-normal.woff`));
+let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 800; style: "normal" }[]> | undefined;
+
+/**
+ * Size and fonts of a preview image: Inter, heavy for the title and regular for the rest, as on the site. Without the
+ * font files the picture falls back to the font that comes with the renderer.
+ */
+export async function ogOptions() {
+  fonts ??= Promise.all([fontFile(400), fontFile(800)])
+    .then(([regular, heavy]) => [
+      { name: "Inter", data: regular, weight: 400 as const, style: "normal" as const },
+      { name: "Inter", data: heavy, weight: 800 as const, style: "normal" as const },
+    ])
+    .catch(() => []);
+  const loaded = await fonts;
+  return loaded.length ? { ...OG_SIZE, fonts: loaded } : OG_SIZE;
+}
+
 interface OgCard {
   /** The line at the top left, in cyan capitals */
   kicker: string;
@@ -46,6 +64,7 @@ export async function ogCard({ kicker, title, titleSize = 88, children, aside, l
         justifyContent: "space-between",
         padding: "60px 72px",
         color: OG.text,
+        fontFamily: "Inter",
         background: `radial-gradient(circle at 82% 64%, rgba(34, 211, 238, 0.15), transparent 52%), ${OG.background}`,
       }}
     >

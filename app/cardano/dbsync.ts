@@ -259,6 +259,11 @@ export async function getStakeAddress(address: string) {
   return (await optional(client.GET("/{address}/stakeAddress", { params: { path: { address } } })))?.address ?? null;
 }
 
+/** The staking rewards of a stake address in each of the last 12 epochs, oldest first; null if the API cannot tell. */
+export async function getRecentRewards(stakeAddress: string) {
+  return optional(client.GET("/{stakeAddress}/recentRewards", { params: { path: { stakeAddress } }, next: { revalidate: 300 } }));
+}
+
 /** Registration, pool, DRep and withdrawable rewards of a stake address, null if the chain does not know it. */
 export async function getStakeCheck(stakeAddress: string) {
   return optional(client.GET("/{stakeAddress}/stakeCheck", { params: { path: { stakeAddress } }, cache: "no-store" }));

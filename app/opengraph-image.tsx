@@ -1,4 +1,4 @@
-import { OG_SIZE, ogCard, OgText } from "@components/ogCard";
+import { OG_SIZE, ogCard, ogOptions, OgText } from "@components/ogCard";
 import { ImageResponse } from "next/og";
 
 export const alt = "Cardano Tools: free toolbox for your Cardano wallet";
@@ -16,6 +16,6 @@ export default async function Image() {
       link: "cardano-tools.io",
       footer: "No account, no service fee",
     }),
-    size
+    await ogOptions()
   );
 }

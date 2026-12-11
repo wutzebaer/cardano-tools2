@@ -24,7 +24,7 @@ import Link from "next/link";
 import { ComponentType, ReactNode, SVGProps } from "react";
 import { DelegateToPool, StopStaking, VoteDelegation, WithdrawRewards } from "./CheckActions";
 import { drepFinding, drepKind, Finding, Level, marginCostPerYear, saturation } from "./checkLogic";
-import type { CheckData, PoolCheck, PoolPerformance } from "./loadCheck";
+import type { CheckData, EpochReward, PoolCheck, PoolPerformance } from "./loadCheck";
 
 const LEVEL_STYLE: Record<Level, { icon: ReactNode; border: string }> = {
   problem: { icon: <XCircleIcon className="size-5 shrink-0 text-error" />, border: "border-error/40" },
@@ -155,6 +155,50 @@ function BlockChart({ performance }: { performance: PoolPerformance }) {
   );
 }
 
+/**
+ * What the address was paid over the last epochs, as a curve that adds up: it climbs with every payout and stays flat
+ * through an epoch without one. Below it the first and the last epoch.
+ */
+function RewardsChart({ rewards }: { rewards: EpochReward[] }) {
+  const WIDTH = 480;
+  const HEIGHT = 150;
+  const total = rewards.reduce((sum, epoch) => sum + epoch.amount, 0);
+  const points = rewards.map((_, index) => {
+    const sum = rewards.slice(0, index + 1).reduce((paid, epoch) => paid + epoch.amount, 0);
+    // the curve keeps clear of the top edge, so that its glow is not cut off
+    return { x: (index / Math.max(rewards.length - 1, 1)) * WIDTH, y: HEIGHT - (total > 0 ? sum / total : 0) * (HEIGHT - 12) };
+  });
+  const line = points.map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join("");
+  return (
+    <div className="flex flex-col gap-2">
+      <svg
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        preserveAspectRatio="none"
+        className="h-[150px] w-full overflow-visible"
+        role="img"
+        aria-label={`Rewards per epoch: ${rewards.map((epoch) => `${epoch.epoch}: ${formatAda(epoch.amount)}`).join(", ")}`}
+      >
+        <defs>
+          <linearGradient id="rewards-area" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#22d3ee" stopOpacity="0.28" />
+            <stop offset="1" stopColor="#22d3ee" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[0.25, 0.5, 0.75].map((share) => (
+          <path key={share} d={`M0 ${HEIGHT * share}H${WIDTH}`} stroke="#1f242a" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        ))}
+        <path d={`${line}L${WIDTH} ${HEIGHT}L0 ${HEIGHT}Z`} fill="url(#rewards-area)" />
+        <path d={line} fill="none" stroke="#22d3ee" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ filter: "drop-shadow(0 0 6px rgb(34 211 238 / 0.6))" }} />
+      </svg>
+      <div className="flex justify-between text-[10px] text-base-content/40 tabular-nums">
+        <span>{rewards[0]?.epoch}</span>
+        <span>added up, epoch by epoch</span>
+        <span>{rewards[rewards.length - 1]?.epoch}</span>
+      </div>
+    </div>
+  );
+}
+
 /** One bar per epoch, an epoch without a block keeps a stub so the gap is visible. */
 function BlockBars({ performance }: { performance: PoolPerformance }) {
   const most = Math.max(1, ...performance.blocks.map((epoch) => epoch.blocks));
@@ -208,7 +252,7 @@ const DISCLAIMER = "Chain data as of the current epoch. A short-term return says
 
 export default function CheckResult({ data }: { data: CheckData }) {
   useBrowserFormat();
-  const { check, known, performance, drepName, findings, alternatives, stakeAddress, label } = data;
+  const { check, known, performance, rewards, drepName, findings, alternatives, stakeAddress, label } = data;
   const sharePath = `/check/${encodeURIComponent(label)}`;
 
   const pool = check.pool ?? null;
@@ -218,7 +262,8 @@ export default function CheckResult({ data }: { data: CheckData }) {
   const drep = drepFinding(check.drepId, check.drepStatus);
   const drepLabel = drepName ?? `one without a name, ${shortenId(check.drepId ?? "", 10)}`;
   const marginCost = pool ? marginCostPerYear(stake, pool.margin, performance?.roa ?? performance?.networkRoa ?? 0) : 0;
-  const blocksLately = performance?.blocks.reduce((sum, epoch) => sum + epoch.blocks, 0) ?? 0;
+  const paidLately = rewards?.reduce((sum, epoch) => sum + epoch.amount, 0) ?? 0;
+  const blocksLately =performance?.blocks.reduce((sum, epoch) => sum + epoch.blocks, 0) ?? 0;
   // the line under the address: the most serious thing about the staking, in one sentence
   const verdict: Finding = !check.registered
     ? { level: "problem", title: "This address is not delegated yet", text: "It earns no staking rewards. The pools to pick from are below." }
@@ -309,7 +354,19 @@ export default function CheckResult({ data }: { data: CheckData }) {
             </div>
             <BlockChart performance={performance} />
           </section>
-          {rewardsCard}
+          {paidLately > 0 && rewards ? (
+            <section className="surface flex flex-col gap-4 p-4 sm:p-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-semibold tracking-tight">Your rewards</h2>
+                <p className="text-xs text-base-content/55 tabular-nums">
+                  last {rewards.length} epochs · {formatAda(paidLately)}
+                </p>
+              </div>
+              <RewardsChart rewards={rewards} />
+            </section>
+          ) : (
+            rewardsCard
+          )}
         </div>
       ) : null}
 
@@ -408,7 +465,8 @@ export default function CheckResult({ data }: { data: CheckData }) {
         </Card>
       ) : null}
 
-      {pool && performance ? null : rewardsCard}
+      {/* next to the blocks when there is no curve to show there, otherwise here */}
+      {pool && performance && paidLately === 0 ? null : rewardsCard}
 
       {alternatives.length > 0 ? (
         <Card title={pool ? "Pools to consider instead" : "Pools to consider"} icon={Squares2X2Icon}>

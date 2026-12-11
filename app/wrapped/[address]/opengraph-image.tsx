@@ -1,4 +1,4 @@
-import { OG, OG_SIZE, ogCard } from "@components/ogCard";
+import { OG, OG_SIZE, ogCard, ogOptions } from "@components/ogCard";
 import { ImageResponse } from "next/og";
 import { loadWrapped, wrappedYear } from "../wrappedLogic";
 
@@ -65,6 +65,6 @@ export default async function Image({ params }: { params: Promise<{ address: str
       link: "cardano-tools.io/wrapped",
       footer: "What was your year?",
     }),
-    size
+    await ogOptions()
   );
 }
