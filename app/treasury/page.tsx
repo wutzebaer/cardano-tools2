@@ -167,15 +167,16 @@ async function Treasury({ sorting }: { sorting: Sorting<Column> }) {
           </h2>
           <p className="text-sm text-base-content/65">Received in total: {ada(totals.received)}</p>
         </div>
-        <div className="flex h-5 w-full overflow-hidden rounded-full bg-base-300" role="img" aria-label={`${left}% of the ADA the treasury received is still in it`}>
-          <div className="h-full bg-linear-to-r from-[#22d3ee] to-[#4d7cfe]" style={{ width: share(treasury.balance) }} />
-          <div className="h-full bg-[#a78bfa]" style={{ width: share(totals.voted) }} />
-          <div className="h-full bg-base-content/30" style={{ width: share(totals.transferred) }} />
+        {/* the glowing part is what is left; what was paid out follows in two greys */}
+        <div className="relative flex h-2.5 w-full rounded-full bg-[#1a1d22]" role="img" aria-label={`${left}% of the ADA the treasury received is still in it`}>
+          <div className="h-full rounded-l-full bg-linear-to-r from-cyan-deep to-primary shadow-[0_0_18px_rgb(34_211_238/0.55)]" style={{ width: share(treasury.balance) }} />
+          <div className="h-full bg-base-content/45" style={{ width: share(totals.voted) }} />
+          <div className="h-full rounded-r-full bg-base-content/20" style={{ width: share(totals.transferred) }} />
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <Legend color="bg-[#22d3ee]" label="Still in the treasury" value={ada(treasury.balance)} />
-          <Legend color="bg-[#a78bfa]" label="Paid out after a vote" value={ada(totals.voted)} />
-          <Legend color="bg-base-content/30" label="Paid out before governance" value={ada(totals.transferred)} />
+          <Legend color="bg-primary" label="Still in the treasury" value={ada(treasury.balance)} />
+          <Legend color="bg-base-content/45" label="Paid out after a vote" value={ada(totals.voted)} />
+          <Legend color="bg-base-content/20" label="Paid out before governance" value={ada(totals.transferred)} />
         </div>
       </section>
 
@@ -188,11 +189,11 @@ async function Treasury({ sorting }: { sorting: Sorting<Column> }) {
           </h2>
           <p className="text-sm text-base-content/65">At the start: {ada(INITIAL_RESERVES)}</p>
         </div>
-        <div className="flex h-5 w-full overflow-hidden rounded-full bg-base-300" role="img" aria-label={`${reservesLeft}% of the reserves of Cardano are still left`}>
-          <div className="h-full bg-linear-to-r from-[#fbbf24] to-[#f59e0b]" style={{ width: `${(reservesLeftShare(treasury.reserves) * 100).toFixed(2)}%` }} />
+        <div className="bar h-2.5" role="img" aria-label={`${reservesLeft}% of the reserves of Cardano are still left`}>
+          <div className="bar-fill" style={{ width: `${(reservesLeftShare(treasury.reserves) * 100).toFixed(2)}%` }} />
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <Legend color="bg-[#fbbf24]" label="Still in the reserves" value={ada(treasury.reserves)} />
+          <Legend color="bg-primary" label="Still in the reserves" value={ada(treasury.reserves)} />
           <Legend color="bg-base-300" label="Handed out so far" value={ada(INITIAL_RESERVES - treasury.reserves)} />
         </div>
         <p className="text-xs text-base-content/45">

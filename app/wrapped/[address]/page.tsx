@@ -58,7 +58,7 @@ function Months({ data }: { data: Wrapped }) {
         {monthsAda.map((ada, month) => (
           <div key={MONTHS[month]} className="flex h-full flex-1 flex-col items-center justify-end gap-2" title={`${MONTH_NAMES[month]}: ${Math.round(ada)} ADA`}>
             <div
-              className={`w-full rounded-t-md ${month === bestMonth ? "bg-linear-to-t from-primary to-accent" : ada > 0 ? "bg-primary/35" : "bg-base-300"}`}
+              className={`w-full rounded-t-md ${month === bestMonth ? "bg-linear-to-t from-cyan-deep to-primary shadow-[0_0_18px_rgb(34_211_238/0.45)]" : ada > 0 ? "bg-primary/30" : "bg-base-300"}`}
               style={{ height: `${Math.max((ada / highest) * 100, ada > 0 ? 4 : 2)}%` }}
             />
             <span className={`text-[10px] sm:text-xs ${month === bestMonth ? "font-semibold text-accent" : "text-base-content/50"}`}>{MONTHS[month]}</span>
@@ -73,7 +73,7 @@ function Months({ data }: { data: Wrapped }) {
 function ReturnCompare({ own, network, input }: { own: number; network: number; input: string }) {
   const top = Math.max(own, network) * 1.15;
   const rows = [
-    { label: "Your stake", value: own, bar: "bg-linear-to-r from-primary to-accent" },
+    { label: "Your stake", value: own, bar: "bg-linear-to-r from-cyan-deep to-primary shadow-[0_0_18px_rgb(34_211_238/0.45)]" },
     { label: "Network average", value: network, bar: "bg-base-content/30" },
   ];
   return (
@@ -137,13 +137,12 @@ function Result({ data, input }: { data: Wrapped; input: string }) {
   const intent = `https://x.com/intent/post?text=${encodeURIComponent(shareText(data))}&url=${encodeURIComponent(url)}`;
   return (
     <div className="flex flex-col gap-6">
-      <section className="relative overflow-hidden rounded-box border border-line bg-linear-to-br from-[#070b1d] via-[#151a4a] to-[#2a1458] px-6 py-10 sm:px-10">
-        <div className="pointer-events-none absolute -top-24 -right-16 size-80 rounded-full bg-primary/25 blur-3xl" />
+      <section className="surface px-6 py-10 sm:px-10">
         <div className="relative flex flex-col gap-3">
-          <p className="section-label text-accent">
+          <p className="section-label text-primary">
             {data.name} · Cardano Wrapped {data.year}
           </p>
-          <h2 className="bg-linear-to-r from-accent via-primary to-[#a78bfa] bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-6xl">{data.persona.title}</h2>
+          <h2 className="text-4xl leading-[1.05] font-extrabold tracking-[-0.04em] text-white sm:text-6xl">{data.persona.title}</h2>
           <p className="max-w-xl text-base leading-relaxed text-white/75">{data.persona.text}</p>
           {data.badges.length ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -156,7 +155,7 @@ function Result({ data, input }: { data: Wrapped; input: string }) {
             </div>
           ) : null}
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Link href={mintHref} className="btn btn-primary btn-lg shadow-lg shadow-primary/30">
+            <Link href={mintHref} className="btn btn-primary btn-lg">
               <SparklesIcon className="size-5" />
               Mint my Wrapped as NFT
             </Link>
@@ -187,7 +186,7 @@ function Result({ data, input }: { data: Wrapped; input: string }) {
 
       <Facts data={data} />
 
-      <section className="relative overflow-hidden rounded-box border border-primary/40 bg-linear-to-r from-primary/15 via-base-200 to-accent/15 p-6 sm:p-8">
+      <section className="alert-card relative overflow-hidden rounded-box p-6 sm:p-8">
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
             <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">Keep your {data.year} forever: mint it as an NFT</h3>

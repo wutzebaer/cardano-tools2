@@ -5,6 +5,7 @@ import { POOL_ID, POOL_TICKER } from "@cardano/pool";
 import { delegateToPool } from "@cardano/transaction";
 import { formatAda } from "@cardano/format";
 import { enableWallet, getSelectedWallet, SelectionMode } from "@cardano/wallet";
+import { EpochMini } from "@components/EpochProgress";
 import { ApplicationContext } from "@components/StateProvider";
 import { useStakeInfo, watchDelegation } from "@components/useStakeInfo";
 import { CheckBadgeIcon } from "@heroicons/react/24/solid";
@@ -53,9 +54,10 @@ const StakeNow = () => {
         <Image className="rounded-full" src="/images/cardano-tools-pool.png" alt="" width={36} height={36} />
         <div className="min-w-0">
           <p className="text-sm font-semibold">Stake with [{POOL_TICKER}]</p>
-          <p className="text-xs text-base-content/55">Support Cardano Tools</p>
+          <p className="text-xs text-base-content/55">0 % margin · keeps the tools free</p>
         </div>
       </div>
+      <EpochMini />
       {pending ? (
         <p className="flex items-center gap-2 text-xs text-base-content/55">
           <span className="loading loading-spinner loading-xs" />

@@ -10,7 +10,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 ARG NEXT_PUBLIC_CARDANO_NETWORK=mainnet
-ENV NEXT_PUBLIC_CARDANO_NETWORK=$NEXT_PUBLIC_CARDANO_NETWORK NEXT_TELEMETRY_DISABLED=1
+# the address the site is reached at, also compiled in; empty stands for https://cardano-tools.io
+ARG NEXT_PUBLIC_SITE_URL=
+ENV NEXT_PUBLIC_CARDANO_NETWORK=$NEXT_PUBLIC_CARDANO_NETWORK NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 FROM node:26-alpine

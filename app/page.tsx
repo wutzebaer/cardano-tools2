@@ -21,8 +21,9 @@ import {
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ReactNode } from "react";
+import { ReactNode, Suspense } from "react";
 import CheckForm from "./check/CheckForm";
+import LiveBox from "./LiveBox";
 import { GUIDES } from "./guides/guides";
 
 export const metadata: Metadata = {
@@ -71,9 +72,9 @@ const GROUPS: { title: string; tools: Tool[] }[] = [
 ];
 
 const PROMISES = [
-  { title: "Free", text: "No account and no service fee. You only pay the network fee of Cardano." },
-  { title: "Your keys stay yours", text: "Every transaction is built in your browser and signed in your own wallet." },
-  { title: "Open source", text: "The code is on GitHub under the MIT license, for anybody to check." },
+  { title: "Your keys stay yours", short: "Keys stay in your wallet", icon: <ShieldCheckIcon />, text: "Every transaction is built in your browser and signed in your own wallet." },
+  { title: "Open source", short: "MIT licensed on GitHub", icon: <CodeBracketIcon />, text: "The code is on GitHub under the MIT license, for anybody to check." },
+  { title: "Free", short: "Only the Cardano network fee", icon: <WalletIcon />, text: "No account and no service fee. You only pay the network fee of Cardano." },
 ];
 
 const FAQ = [
@@ -118,47 +119,45 @@ const JSON_LD = [
   },
 ];
 
+/** The live box reads the pool from the chain: the page is put together anew every few minutes */
+export const revalidate = 300;
+
 export default function Page() {
   return (
     <div className="flex flex-col gap-12">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
 
-      <section className="relative overflow-hidden rounded-box border border-line bg-linear-to-br from-[#070b1d] via-[#151a4a] to-[#2a1458] px-6 py-10 sm:px-10 sm:py-14">
-        <div className="pointer-events-none absolute -top-24 -right-16 size-80 rounded-full bg-primary/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 left-1/3 size-80 rounded-full bg-accent/10 blur-3xl" />
-
-        <div className="relative flex max-w-2xl flex-col gap-5">
-          <p className="section-label text-accent">Free · non-custodial · open source</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-5xl sm:leading-[1.1]">
-            The toolbox for <span className="bg-linear-to-r from-accent via-primary to-[#a78bfa] bg-clip-text text-transparent">your Cardano wallet</span>
-          </h1>
-          <p className="text-base leading-relaxed text-white/70">
-            Check your staking, report your rewards for taxes, follow governance, mint and burn NFTs and tokens. Everything runs from your own wallet, without an
-            account and without a service fee.
+      <section className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex flex-col gap-5">
+          <p className="section-label text-primary">Free · non-custodial · open source</p>
+          <h1 className="text-4xl leading-[1.02] font-extrabold tracking-[-0.045em] sm:text-6xl">The toolbox for your Cardano wallet.</h1>
+          <p className="max-w-xl text-base leading-relaxed text-base-content/60 sm:text-lg">
+            Check your staking, report your rewards for taxes, follow governance, mint and burn NFTs and tokens. No account and no service fee.
           </p>
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium text-white/85">Start with a free staking check of any address:</p>
-            <CheckForm autoSubmit={false} />
+          <div className="max-w-xl">
+            <CheckForm autoSubmit={false} submitLabel="Check staking" />
           </div>
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-base-content/60">
+            {PROMISES.map((promise) => (
+              <li key={promise.title} className="flex items-center gap-2" title={promise.text}>
+                <span className="text-primary [&>svg]:size-4">{promise.icon}</span>
+                {promise.short}
+              </li>
+            ))}
+          </ul>
         </div>
-      </section>
-
-      <section className="grid gap-3 md:grid-cols-3">
-        {PROMISES.map((promise) => (
-          <div key={promise.title} className="surface flex flex-col gap-1 p-5">
-            <h2 className="text-brand text-lg font-semibold tracking-tight">{promise.title}</h2>
-            <p className="text-sm leading-relaxed text-base-content/60">{promise.text}</p>
-          </div>
-        ))}
+        <Suspense fallback={null}>
+          <LiveBox />
+        </Suspense>
       </section>
 
       {GROUPS.map((group) => (
         <section key={group.title} className="flex flex-col gap-4">
-          <h2 className="text-brand text-xl font-semibold tracking-tight">{group.title}</h2>
+          <h2 className="section-label">{group.title}</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {group.tools.map((tool) => (
               <Link key={tool.href} href={tool.href} className="surface group flex gap-4 p-5 transition-colors hover:border-primary/60">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-field bg-primary/15 text-primary [&>svg]:size-6">{tool.icon}</div>
+                <div className="icon-brand flex size-10 shrink-0 items-center justify-center rounded-field [&>svg]:size-5">{tool.icon}</div>
                 <div className="flex flex-col gap-1">
                   <h3 className="font-semibold group-hover:text-primary">{tool.title}</h3>
                   <p className="text-sm leading-relaxed text-base-content/60">{tool.text}</p>

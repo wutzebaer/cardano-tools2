@@ -4,13 +4,15 @@ import ErrorToast from "@components/ErrorToast";
 import { IS_MAINNET, NETWORK } from "@cardano/network";
 import { POOL_TICKER, TELEGRAM_URL } from "@cardano/pool";
 import { SITE_URL } from "@cardano/site";
-import { ArrowRightStartOnRectangleIcon, BookOpenIcon, BuildingLibraryIcon, CalculatorIcon, CodeBracketIcon, CpuChipIcon, DocumentTextIcon, FireIcon, GiftIcon, NoSymbolIcon, LockClosedIcon, PaperAirplaneIcon, RectangleStackIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
+import { ArrowRightStartOnRectangleIcon, BookOpenIcon, BuildingLibraryIcon, CalculatorIcon, CodeBracketIcon, CpuChipIcon, DocumentTextIcon, FireIcon, GiftIcon, HomeIcon, NoSymbolIcon, LockClosedIcon, PaperAirplaneIcon, RectangleStackIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import packageJson from "../package.json";
+import { EpochTopLine } from "@components/EpochProgress";
 import Navbar from "@components/Navbar";
+import TopBar from "@components/TopBar";
 import NavLink from "@components/NavLink";
 import SidebarHeader from "@components/SidebarHeader";
 import StakeNow from "@components/StakeNow";
@@ -44,6 +46,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable}>
       <body className="antialiased">
+        <EpochTopLine />
         <NavigationTracker />
         <VisitBeacon />
         <ErrorToast />
@@ -53,8 +56,9 @@ export default function RootLayout({
             <input id="my-drawer-2" type="checkbox" className="drawer-toggle" />
             <div className="drawer-content flex min-h-dvh flex-col">
               <Navbar />
+              <TopBar />
               <SyncBanner />
-              <main className="mx-auto w-full max-w-6xl grow px-4 py-5 sm:px-8 sm:py-8 lg:px-12 lg:py-12">
+              <main className="mx-auto w-full max-w-6xl grow px-4 py-5 sm:px-8 sm:py-8 lg:px-12 lg:py-10">
                 <ErrorBoundary>{children}</ErrorBoundary>
               </main>
             </div>
@@ -65,9 +69,12 @@ export default function RootLayout({
               <aside className="flex h-dvh w-72 flex-col gap-4 border-r border-line bg-base-100 p-4">
                 <SidebarHeader version={packageJson.version} />
 
-                <nav className="-mr-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-2 [scrollbar-width:thin]">
+                <nav className="-mx-4 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-4 [scrollbar-width:thin]">
+                  <NavLink href="/" icon={<HomeIcon className="size-5" />}>
+                    Home
+                  </NavLink>
                   {/* grouped by who a tool is for: everybody who holds ADA, collectors, token creators, pool operators */}
-                  <p className="section-label mb-1 px-3">Your ADA</p>
+                  <p className="section-label mb-1 mt-4 px-3">Your ADA</p>
                   <NavLink href="/check" icon={<ShieldCheckIcon className="size-5" />}>
                     Staking check
                   </NavLink>

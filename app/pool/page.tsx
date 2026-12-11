@@ -58,16 +58,11 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <div className="flex flex-col gap-10">
-      <section className="relative overflow-hidden rounded-box border border-line bg-linear-to-br from-[#070b1d] via-[#151a4a] to-[#2a1458] px-6 py-10 sm:px-10 sm:py-14">
-        <div className="pointer-events-none absolute -top-24 -right-16 size-80 rounded-full bg-primary/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 left-1/3 size-80 rounded-full bg-accent/10 blur-3xl" />
-
+      <section className="surface px-6 py-10 sm:px-10 sm:py-12">
         <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex max-w-xl flex-col gap-5">
-            <p className="section-label text-accent">Stake pool [{POOL_TICKER}]</p>
-            <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-5xl sm:leading-[1.1]">
-              Earn staking rewards. <span className="bg-linear-to-r from-accent via-primary to-[#a78bfa] bg-clip-text text-transparent">Keep Cardano Tools free.</span>
-            </h1>
+            <p className="section-label text-primary">Stake pool [{POOL_TICKER}]</p>
+            <h1 className="text-3xl leading-[1.05] font-extrabold tracking-[-0.04em] text-white sm:text-5xl">Earn staking rewards. Keep Cardano Tools free.</h1>
             <p className="text-base leading-relaxed text-white/70">
               Cardano Tools is run and paid for by its own stake pool. Delegate to [{POOL_TICKER}] and you earn staking rewards, with 0% margin, while your stake keeps
               this site online.
@@ -87,7 +82,7 @@ export default function Page() {
             width={1024}
             height={1024}
             priority
-            className="hidden size-56 shrink-0 rounded-full shadow-2xl shadow-black/50 ring-1 ring-white/15 lg:block xl:size-64"
+            className="hidden size-56 shrink-0 rounded-full ring-1 ring-line lg:block xl:size-64"
           />
         </div>
       </section>

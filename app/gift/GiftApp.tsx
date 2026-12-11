@@ -103,7 +103,6 @@ function TxStatus({ txHash, waiting, confirmed, onConfirmed }: { txHash: string;
 function GiftCard({ lovelace, tokens, message }: { lovelace: bigint; tokens: GiftToken[]; message: string }) {
   return (
     <div className="relative overflow-hidden rounded-box border border-line bg-base-200 p-6 sm:p-8">
-      <div className="absolute inset-0" style={{ background: "radial-gradient(60% 120% at 85% 0%, #a78bfa40, transparent 70%), radial-gradient(50% 100% at 0% 100%, #4d7cfe30, transparent 70%)" }} />
       <div className="relative flex flex-col gap-4">
         <span className="icon-brand flex size-12 items-center justify-center rounded-field">
           <GiftIcon className="size-6" />

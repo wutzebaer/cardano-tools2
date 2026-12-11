@@ -141,7 +141,8 @@ function WalletOverview() {
           Connecting…
         </button>
       ) : (
-        <button className="btn btn-primary w-full" onClick={reconnect}>
+        // on a wide screen the button stands at the top right of the page
+        <button className="btn w-full border-transparent bg-white font-semibold text-[#08090b] hover:bg-white/90 lg:hidden" onClick={reconnect}>
           Connect wallet
         </button>
       )}

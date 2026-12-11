@@ -268,6 +268,11 @@ export async function getPoolCheck(poolHash: string) {
   return optional(client.GET("/pool/{poolHash}/check", { params: { path: { poolHash } }, next: { revalidate: 300 } }));
 }
 
+/** The latest block a pool made, null if it never made one or the API cannot tell. */
+export async function getPoolLatestBlock(poolHash: string) {
+  return optional(client.GET("/pool/{poolHash}/latestBlock", { params: { path: { poolHash } }, next: { revalidate: 300 } }));
+}
+
 /** Blocks and returns of a pool over the last epochs. Slow for very large pools on the first call of an hour. */
 export async function getPoolPerformance(poolHash: string) {
   return optional(client.GET("/pool/{poolHash}/performance", { params: { path: { poolHash } }, next: { revalidate: 3600 } }));

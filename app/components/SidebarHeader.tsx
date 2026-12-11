@@ -10,11 +10,11 @@ const SidebarHeader = ({ version }: { version?: string }) => {
         alt="Cardano Tools logo"
         width={577}
         height={524}
-        className="h-8 w-auto lg:h-14"
+        className="h-8 w-auto lg:h-11"
         loading="eager"
       />
       <span className="flex flex-col">
-        <span className="text-base font-semibold tracking-tight lg:text-xl">Cardano Tools</span>
+        <span className="text-base font-bold tracking-tight lg:text-lg">Cardano Tools</span>
         {version ? (
           <span className="text-[11px] leading-tight text-base-content/45" title="Version">
             v{version}
