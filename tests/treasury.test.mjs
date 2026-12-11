@@ -3,7 +3,7 @@ process.env.TZ = "UTC";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { balanceChart, sharePercent, spendingsByYear, treasuryTotals } from "../app/treasury/treasuryFacts.ts";
+import { balanceChart, INITIAL_RESERVES, reservesLeftShare, sharePercent, spendingsByYear, treasuryTotals } from "../app/treasury/treasuryFacts.ts";
 
 const ADA = 1_000_000;
 const at = (date) => Date.parse(date) / 1000;
@@ -26,6 +26,13 @@ test("what is left is measured against everything that ever flowed into the trea
 test("an untouched treasury is all left, an empty chain does not divide by zero", () => {
   assert.equal(treasuryTotals(500 * ADA, []).leftShare, 1);
   assert.equal(treasuryTotals(0, []).leftShare, 1);
+});
+
+test("the reserves are measured against what they began with", () => {
+  assert.equal(INITIAL_RESERVES, 13_887_515_255 * ADA);
+  assert.equal(sharePercent(reservesLeftShare(5_952_083_199 * ADA)), "42.9");
+  assert.equal(reservesLeftShare(INITIAL_RESERVES * 2), 1);
+  assert.equal(reservesLeftShare(0), 0);
 });
 
 test("a share is not rounded to all or nothing", () => {

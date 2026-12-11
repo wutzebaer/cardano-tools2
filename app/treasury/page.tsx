@@ -5,7 +5,7 @@ import { Loading, Notice, PageHeader } from "@components/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReactNode, Suspense } from "react";
-import { balanceChart, sharePercent, spendingsByYear, TreasuryEpoch, TreasurySpending, treasuryTotals } from "./treasuryFacts";
+import { balanceChart, INITIAL_RESERVES, reservesLeftShare, sharePercent, spendingsByYear, TreasuryEpoch, TreasurySpending, treasuryTotals } from "./treasuryFacts";
 
 export const dynamic = "force-dynamic";
 
@@ -130,6 +130,7 @@ async function Treasury() {
   const totals = treasuryTotals(treasury.balance, treasury.spendings);
   const years = spendingsByYear(treasury.spendings);
   const left = sharePercent(totals.leftShare);
+  const reservesLeft = sharePercent(reservesLeftShare(treasury.reserves));
   const share = (lovelace: number) => `${(totals.received > 0 ? (lovelace / totals.received) * 100 : 0).toFixed(2)}%`;
 
   return (
@@ -160,6 +161,26 @@ async function Treasury() {
       </section>
 
       <BalanceChart history={treasury.history} />
+
+      <section className="surface flex flex-col gap-4 p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold">
+            <span className="text-brand">{reservesLeft}%</span> of the reserves are still left
+          </h2>
+          <p className="text-sm text-base-content/65">At the start: {ada(INITIAL_RESERVES)}</p>
+        </div>
+        <div className="flex h-5 w-full overflow-hidden rounded-full bg-base-300" role="img" aria-label={`${reservesLeft}% of the reserves of Cardano are still left`}>
+          <div className="h-full bg-linear-to-r from-[#fbbf24] to-[#f59e0b]" style={{ width: `${(reservesLeftShare(treasury.reserves) * 100).toFixed(2)}%` }} />
+        </div>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <Legend color="bg-[#fbbf24]" label="Still in the reserves" value={ada(treasury.reserves)} />
+          <Legend color="bg-base-300" label="Handed out so far" value={ada(INITIAL_RESERVES - treasury.reserves)} />
+        </div>
+        <p className="text-xs text-base-content/45">
+          The reserves are the ADA that is not in circulation yet. They were filled once, when Cardano started, and only shrink: every epoch a small part of them becomes staking rewards, and a fifth of that goes to the treasury. So the treasury is fed by the reserves, not the other way
+          round.
+        </p>
+      </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Everything paid out of the treasury</h2>

@@ -20,6 +20,15 @@ export interface TreasuryEpoch {
   balance: number;
 }
 
+/**
+ * Lovelace the reserves of mainnet began with: the 45 billion ADA there will ever be, less the 31,112,484,745 ADA
+ * handed out when the chain started. Nothing is ever added to the reserves.
+ */
+export const INITIAL_RESERVES = (45_000_000_000 - 31_112_484_745) * 1_000_000;
+
+/** Share of the reserves that has not been handed out yet, 0 to 1. */
+export const reservesLeftShare = (reserves: number) => Math.min(Math.max(reserves / INITIAL_RESERVES, 0), 1);
+
 export interface TreasuryTotals {
   /** Lovelace paid out since the beginning */
   spent: number;
