@@ -17,6 +17,7 @@ import SidebarHeader from "@components/SidebarHeader";
 import StakeNow from "@components/StakeNow";
 import StateProvider from "@components/StateProvider";
 import SyncBanner from "@components/SyncBanner";
+import DrawerCloser from "@components/DrawerCloser";
 import VisitBeacon from "@components/VisitBeacon";
 import WalletDialog from "@components/WalletDialog";
 import WalletOverview from "@components/WalletOverview";
@@ -47,6 +48,7 @@ export default function RootLayout({
       <body className="antialiased">
         <NavigationTracker />
         <VisitBeacon />
+        <DrawerCloser />
         <ErrorToast />
         <WalletDialog />
         <StateProvider>
