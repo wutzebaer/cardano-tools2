@@ -4,7 +4,7 @@ import ErrorToast from "@components/ErrorToast";
 import { IS_MAINNET, NETWORK } from "@cardano/network";
 import { POOL_TICKER, TELEGRAM_URL } from "@cardano/pool";
 import { SITE_URL } from "@cardano/site";
-import { ArrowRightStartOnRectangleIcon, BookOpenIcon, CalculatorIcon, CodeBracketIcon, CpuChipIcon, DocumentTextIcon, FireIcon, GiftIcon, NoSymbolIcon, LockClosedIcon, PaperAirplaneIcon, RectangleStackIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
+import { ArrowRightStartOnRectangleIcon, BookOpenIcon, BuildingLibraryIcon, CalculatorIcon, CodeBracketIcon, CpuChipIcon, DocumentTextIcon, FireIcon, GiftIcon, NoSymbolIcon, LockClosedIcon, PaperAirplaneIcon, RectangleStackIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Image from "next/image";
@@ -76,6 +76,9 @@ export default function RootLayout({
                   </NavLink>
                   <NavLink href="/votes" icon={<ScaleIcon className="size-5" />}>
                     Governance
+                  </NavLink>
+                  <NavLink href="/treasury" icon={<BuildingLibraryIcon className="size-5" />}>
+                    Treasury
                   </NavLink>
                   <NavLink href="/tax" icon={<CalculatorIcon className="size-5" />}>
                     Rewards report

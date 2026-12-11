@@ -2,6 +2,7 @@ import { POOL_TICKER } from "@cardano/pool";
 import { SITE_URL } from "@cardano/site";
 import {
   ArrowRightStartOnRectangleIcon,
+  BuildingLibraryIcon,
   CalculatorIcon,
   CodeBracketIcon,
   CpuChipIcon,
@@ -41,6 +42,7 @@ const GROUPS: { title: string; tools: Tool[] }[] = [
       { href: "/check", icon: <ShieldCheckIcon />, title: "Staking check", text: "Is your pool active, saturated or retiring, what do its fees cost you and are rewards waiting?" },
       { href: "/wrapped", icon: <SparklesIcon />, title: "Cardano Wrapped", text: "Your year on Cardano in one picture: rewards, transactions, pool, vote and the title you earned." },
       { href: "/votes", icon: <ScaleIcon />, title: "Governance", text: "What Cardano is voting on, in plain words, and how your DRep and your pool voted." },
+      { href: "/treasury", icon: <BuildingLibraryIcon />, title: "Treasury", text: "What the treasury of Cardano holds, how much of it is left and every payment made out of it." },
       { href: "/tax", icon: <CalculatorIcon />, title: "Rewards report", text: "Staking rewards per epoch with their EUR or USD value on the payout day, per year, as CSV or PDF." },
       { href: "/statement", icon: <DocumentTextIcon />, title: "Wallet statement", text: "Every transaction of a wallet with its value at the time, for your tax return." },
       { href: "/gift", icon: <GiftIcon />, title: "Gift link", text: "Put ADA, tokens or NFTs into a link and send it by chat or on a card. Until it is claimed you can take it back." },

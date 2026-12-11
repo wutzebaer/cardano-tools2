@@ -718,6 +718,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/treasury": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The treasury of Cardano: its balance per epoch and everything that was paid out of it, newest first */
+        get: operations["getTreasury"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dreps": {
         parameters: {
             query?: never;
@@ -1146,6 +1163,37 @@ export interface components {
             stakeAddress: string;
             /** Format: int64 */
             amount: number;
+        };
+        TreasuryEpoch: {
+            /** Format: int32 */
+            epoch: number;
+            /** Format: int64 */
+            balance: number;
+        };
+        TreasurySpending: {
+            kind: string;
+            /** Format: int32 */
+            epoch: number;
+            /** Format: int64 */
+            time: number;
+            /** Format: int64 */
+            amount: number;
+            /** Format: int32 */
+            recipients: number;
+            title?: string;
+            txHash?: string;
+            /** Format: int32 */
+            index?: number;
+        };
+        TreasuryOverview: {
+            /** Format: int32 */
+            epoch: number;
+            /** Format: int64 */
+            balance: number;
+            /** Format: int64 */
+            reserves: number;
+            spendings: components["schemas"]["TreasurySpending"][];
+            history: components["schemas"]["TreasuryEpoch"][];
         };
         DRepInfo: {
             drepId: string;
@@ -2161,6 +2209,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EpochStake"][];
+                };
+            };
+        };
+    };
+    getTreasury: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreasuryOverview"];
                 };
             };
         };

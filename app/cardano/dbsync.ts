@@ -300,6 +300,11 @@ export async function getGovernance(drepId?: string | null, poolHash?: string | 
   );
 }
 
+/** The treasury of Cardano: its balance per epoch and everything that was paid out of it, newest first. */
+export async function getTreasury() {
+  return handleRequest(client.GET("/treasury", { next: { revalidate: 3600 } }));
+}
+
 /** Active DReps with name and the ADA delegated to them, the largest first. */
 export async function getDreps() {
   try {

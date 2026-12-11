@@ -13,6 +13,7 @@ export type PageArtName =
   | "close"
   | "tidy"
   | "retired"
+  | "treasury"
   | "wrapped"
   | "tax"
   | "drops"
@@ -220,6 +221,23 @@ const ART: Record<PageArtName, { from: string; to: string; drawing: (stroke: str
         <rect x="268" y="72" width="64" height="24" rx="7" stroke={stroke} strokeWidth="2.5" />
         <rect x="268" y="104" width="64" height="24" rx="7" fill={fill} opacity="0.14" />
         <rect x="268" y="104" width="64" height="24" rx="7" stroke={stroke} strokeWidth="2.5" />
+      </>
+    ),
+  },
+  // the treasury as a house on columns, with coins leaving it
+  treasury: {
+    from: "#22d3ee",
+    to: "#fbbf24",
+    drawing: (stroke, fill) => (
+      <>
+        <path d="M176 62l62-34 62 34z" fill={fill} opacity="0.12" stroke={stroke} strokeWidth="3" strokeLinejoin="round" />
+        <path d="M190 74v44M222 74v44M254 74v44M286 74v44" stroke={stroke} strokeWidth="3" strokeLinecap="round" />
+        <path d="M176 130h124" stroke={stroke} strokeWidth="3" strokeLinecap="round" />
+        <circle cx="238" cy="47" r="5" fill={fill} opacity="0.7" />
+        <circle cx="322" cy="118" r="9" fill={fill} opacity="0.15" stroke={stroke} strokeWidth="2.5" />
+        <circle cx="342" cy="88" r="6" fill={fill} opacity="0.5" />
+        <circle cx="352" cy="62" r="4" fill={fill} opacity="0.4" />
+        <path d={sparkle(150, 48, 9)} fill={fill} opacity="0.6" />
       </>
     ),
   },
