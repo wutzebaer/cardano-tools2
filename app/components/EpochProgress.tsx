@@ -32,16 +32,6 @@ export function useEpochProgress() {
 const percent = (share: number) => `${Math.round(share * 100)} %`;
 const left = (hours: number) => (hours >= 48 ? `${Math.round(hours / 24)} d left` : `${hours} h left`);
 
-/** The 3 px line across the top of every page: the progress of the running epoch. */
-export function EpochTopLine() {
-  const progress = useEpochProgress();
-  return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] bg-base-300 print:hidden" role="progressbar" aria-label="Progress of the running epoch" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress ? Math.round(progress.share * 100) : undefined}>
-      <div className="bar-fill rounded-none transition-[width] duration-700" style={{ width: `${(progress?.share ?? 0) * 100}%` }} />
-    </div>
-  );
-}
-
 /** The epoch with its bar, for the line above a page. */
 export function EpochBar() {
   const progress = useEpochProgress();

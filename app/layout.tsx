@@ -10,7 +10,6 @@ import { Inter } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import packageJson from "../package.json";
-import { EpochTopLine } from "@components/EpochProgress";
 import Navbar from "@components/Navbar";
 import TopBar from "@components/TopBar";
 import NavLink from "@components/NavLink";
@@ -46,7 +45,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable}>
       <body className="antialiased">
-        <EpochTopLine />
         <NavigationTracker />
         <VisitBeacon />
         <ErrorToast />

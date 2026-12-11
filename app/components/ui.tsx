@@ -124,11 +124,11 @@ export function Notice({ children, tone = "info" }: { children: ReactNode; tone?
 }
 
 /** The button that connects a wallet, the one that glows: at the bottom of the sidebar and next to an empty address field. */
-export function ConnectWalletButton({ onClick, busy, className = "" }: { onClick: () => void; busy?: boolean; className?: string }) {
+export function ConnectWalletButton({ onClick, busy, compact, className = "" }: { onClick: () => void; busy?: boolean; /** On a phone the icon alone */ compact?: boolean; className?: string }) {
   return (
-    <button type="button" className={`btn btn-primary shrink-0 gap-2 font-semibold shadow-[0_0_28px_rgb(34_211_238/0.35)] ${className}`} onClick={onClick} disabled={busy}>
+    <button type="button" className={`btn btn-primary shrink-0 gap-2 font-semibold shadow-[0_0_28px_rgb(34_211_238/0.35)] ${className}`} onClick={onClick} disabled={busy} aria-label="Connect wallet">
       {busy ? <span className="loading loading-spinner loading-xs" /> : <WalletIcon className="size-5" />}
-      Connect wallet
+      <span className={compact ? "hidden sm:inline" : ""}>Connect wallet</span>
     </button>
   );
 }

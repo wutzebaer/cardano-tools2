@@ -68,11 +68,11 @@ export async function ogCard({ kicker, title, titleSize = 88, children, aside, l
         background: `radial-gradient(circle at 82% 64%, rgba(34, 211, 238, 0.15), transparent 52%), ${OG.background}`,
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 26, letterSpacing: 5 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 40, fontSize: 22, letterSpacing: 4 }}>
         <span style={{ color: OG.cyan }}>{kicker.toUpperCase()}</span>
         <div style={{ display: "flex", alignItems: "center", gap: 14, color: OG.muted }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- drawn into a picture, not a page */}
-          {logoSrc ? <img src={logoSrc} width={44} height={44} alt="" /> : null}
+          {logoSrc ? <img src={logoSrc} width={40} height={40} alt="" /> : null}
           <span>CARDANO TOOLS</span>
         </div>
       </div>

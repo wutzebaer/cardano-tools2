@@ -59,6 +59,7 @@ export default function CheckForm({
       {empty && !wallet ? (
         // nothing to check yet: the wallet is the quickest way to an address. Once connected it fills the field or is checked right away.
         <ConnectWalletButton
+          compact
           busy={connecting}
           onClick={() => {
             setInput(null);
