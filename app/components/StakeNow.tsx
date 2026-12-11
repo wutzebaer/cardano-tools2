@@ -54,11 +54,11 @@ const StakeNow = () => {
       <div className="flex items-center gap-2">
         <Image className="shrink-0 rounded-full" src="/images/cardano-tools-pool.png" alt="" width={26} height={26} />
         <div className="min-w-0 flex-1">
-          <p className="whitespace-nowrap text-[13px] font-semibold leading-tight">Stake with [{POOL_TICKER}]</p>
-          <p className="truncate text-[11px] text-base-content/55">0 % margin</p>
+          <p className="whitespace-nowrap text-[13px] font-semibold leading-4">Stake with [{POOL_TICKER}]</p>
+          <p className="truncate text-[11px] leading-4 text-base-content/55">0 % margin</p>
         </div>
         {pending ? null : (
-          <button className="btn btn-xs shrink-0 border-line bg-base-300 px-2 text-[11px] font-semibold text-white hover:border-line-strong" onClick={stake}>
+          <button className="btn h-8 min-h-0 shrink-0 self-center border-line bg-base-300 px-2 text-[11px] font-semibold text-white hover:border-line-strong" onClick={stake}>
             Delegate
           </button>
         )}
