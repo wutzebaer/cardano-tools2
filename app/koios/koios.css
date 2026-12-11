@@ -374,3 +374,18 @@ html.dark-mode .koios-docs .swagger-ui .prop-format {
 html.dark-mode .koios-docs .swagger-ui .prop-type {
   color: var(--color-primary);
 }
+
+/* the name of a group is a heading, not a link */
+html.dark-mode .koios-docs .swagger-ui .opblock-tag a,
+html.dark-mode .koios-docs .swagger-ui .opblock-tag a.nostyle:hover {
+  color: var(--color-base-content);
+}
+
+/* the padlocks: grey on an endpoint, cyan on the button that sets a token */
+html.dark-mode .koios-docs .swagger-ui .authorization__btn svg {
+  fill: #8b93a1 !important;
+}
+
+html.dark-mode .koios-docs .swagger-ui .btn.authorize svg {
+  fill: var(--color-primary) !important;
+}
