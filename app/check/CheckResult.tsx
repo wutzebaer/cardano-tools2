@@ -3,7 +3,7 @@
 import { useBrowserFormat } from "@components/useBrowserFormat";
 import { explorerPoolUrl, IS_MAINNET } from "@cardano/network";
 import { POOL_ID, POOL_TICKER } from "@cardano/pool";
-import { formatAda, formatNumber, formatShort, LOVELACE_PER_ADA, shortenId } from "@cardano/format";
+import { formatAda, formatLovelace, formatNumber, shortenId } from "@cardano/format";
 import CopyButton from "@components/CopyButton";
 import TelegramStart from "@components/TelegramStart";
 import { ExternalLink, secondaryButtonClass } from "@components/ui";
@@ -122,7 +122,10 @@ const VERDICT: Record<Level, { dot: string; box: string }> = {
   problem: { dot: "bg-error", box: "border-error/35 bg-error/[0.06]" },
 };
 
-const shortAda = (lovelace: number) => `${formatShort(lovelace / LOVELACE_PER_ADA)} ₳`;
+/** A large amount in the row of figures: whole ADA, written out as on the home page. */
+const wholeAda = (lovelace: number) => formatLovelace(lovelace, { whole: true, unit: "\xa0₳" });
+/** A fee: no decimals where there are none, 170 ₳ and not 170.0 ₳. */
+const feeAda = (lovelace: number) => formatLovelace(lovelace, { unit: "\xa0₳" });
 
 /** One of the six figures of the pool, in the row under the address. */
 function Figure({ label, title, accent, children }: { label: string; title?: string; accent?: boolean; children: ReactNode }) {
@@ -223,7 +226,7 @@ function PoolFacts({ pool, performance }: { pool: PoolCheck; performance: PoolPe
     <>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
         <Fact label="Margin">{percent(pool.margin)}</Fact>
-        <Fact label="Fixed fee per epoch">{formatAda(pool.fixedCost)}</Fact>
+        <Fact label="Fixed fee per epoch">{feeAda(pool.fixedCost)}</Fact>
         <Fact label="Stake">{formatAda(pool.activeStake)}</Fact>
         <Fact label="Saturation">{percent(saturation(pool))}</Fact>
         <Fact label="Delegators">{formatNumber(pool.delegators)}</Fact>
@@ -272,6 +275,7 @@ export default function CheckResult({ data }: { data: CheckData }) {
       : findings[0]?.level === "ok" || !findings[0]
         ? { level: "ok", title: "Nothing stands out", text: findings[0]?.text ?? "The pool is active and not retiring." }
         : findings[0];
+  const furtherFindings = findings.filter((finding) => finding.level !== "ok" && finding.title !== verdict.title);
 
   const rewardsCard = check.registered ? (
     <Card title="Rewards" icon={GiftIcon}>
@@ -333,10 +337,10 @@ export default function CheckResult({ data }: { data: CheckData }) {
       {pool ? (
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-box border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
           <Figure label="Margin">{percent(pool.margin)}</Figure>
-          <Figure label="Fixed fee">{formatAda(pool.fixedCost)}</Figure>
-          <Figure label="Stake" title={formatAda(pool.activeStake)}>{shortAda(pool.activeStake)}</Figure>
+          <Figure label="Fixed fee">{feeAda(pool.fixedCost)}</Figure>
+          <Figure label="Stake">{wholeAda(pool.activeStake)}</Figure>
           <Figure label="Delegators">{formatNumber(pool.delegators)}</Figure>
-          <Figure label="Pledge" title={formatAda(pool.pledge)}>{shortAda(pool.pledge)}</Figure>
+          <Figure label="Pledge">{wholeAda(pool.pledge)}</Figure>
           <Figure label="Return / year" accent>
             {performance?.roa != null ? `${formatNumber(performance.roa)} %` : "–"}
           </Figure>
@@ -393,11 +397,14 @@ export default function CheckResult({ data }: { data: CheckData }) {
                 cexplorer
               </ExternalLink>
             </div>
-            <ul className="flex flex-col gap-2">
-              {findings.map((finding) => (
-                <FindingRow key={finding.title} finding={finding} />
-              ))}
-            </ul>
+            {/* the most serious finding already stands under the address: here only what comes on top of it */}
+            {furtherFindings.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {furtherFindings.map((finding) => (
+                  <FindingRow key={finding.title} finding={finding} />
+                ))}
+              </ul>
+            ) : null}
             <p className="text-sm text-base-content/65 tabular-nums">
               Saturation {percent(saturation(pool))}
               {performance ? ` · return in epochs ${performance.fromEpoch} to ${performance.toEpoch}, the network average is ${formatNumber(performance.networkRoa)} % per year` : ""}
@@ -409,7 +416,7 @@ export default function CheckResult({ data }: { data: CheckData }) {
                 {pool.margin > 0
                   ? `Estimated for ${formatAda(stake)} from the pool's returns of the last epochs, compared with a pool that takes 0 %. `
                   : ""}
-                The margin is the share of the rewards a pool keeps. The return shown above is what delegators received after the margin and the fixed fee of {formatAda(pool.fixedCost)} per
+                The margin is the share of the rewards a pool keeps. The return shown above is what delegators received after the margin and the fixed fee of {feeAda(pool.fixedCost)} per
                 epoch, which nearly every pool takes.
               </p>
             </div>

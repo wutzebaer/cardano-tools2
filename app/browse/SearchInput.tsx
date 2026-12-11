@@ -33,7 +33,7 @@ const SearchInput: React.FC = () => {
   };
 
   return (
-    <label className="input w-full border-line bg-base-200 focus-within:border-primary focus-within:outline-none sm:w-80">
+    <label className="input w-full border-line bg-base-200 focus-within:border-primary focus-within:outline-none sm:w-96">
       <MagnifyingGlassIcon className="size-4 shrink-0 text-base-content/45" />
       <input type="text" value={searchTerm} onChange={handleInputChange} onKeyDown={handleKeyDown} placeholder="Policy ID or fingerprint" className="grow text-sm" />
       {searchTerm ? (

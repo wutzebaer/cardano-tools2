@@ -8,6 +8,7 @@ export type PageArtName =
   | "rewards"
   | "statement"
   | "tokens"
+  | "browse"
   | "check"
   | "governance"
   | "close"
@@ -288,6 +289,24 @@ const ART: Record<PageArtName, { drawing: (stroke: string, fill: string, accent:
         <path d="M200 64c12-2 24-1 36 4M200 82c12-2 24-1 36 4M200 100c12-2 24-1 36 4M264 68c12-5 24-6 36-4M264 86c12-5 24-6 36-4" stroke={accent} strokeWidth="2" strokeLinecap="round" />
         <path d={sparkle(250, 24, 9)} fill={fill} opacity="0.8" />
         <path d={sparkle(330, 22, 6)} fill={fill} opacity="0.6" />
+      </>
+    ),
+  },
+  // a wall of freshly minted tokens, one of them picked
+  browse: {
+    drawing: (stroke, fill, accent) => (
+      <>
+        <rect x="178" y="22" width="44" height="52" rx="9" stroke={stroke} strokeWidth="2.5" opacity="0.55" />
+        <rect x="232" y="22" width="44" height="52" rx="9" fill={fill} opacity="0.12" />
+        <rect x="232" y="22" width="44" height="52" rx="9" stroke={stroke} strokeWidth="2.5" />
+        <rect x="286" y="22" width="44" height="52" rx="9" stroke={stroke} strokeWidth="2.5" opacity="0.55" />
+        <rect x="178" y="86" width="44" height="52" rx="9" stroke={stroke} strokeWidth="2.5" opacity="0.55" />
+        <rect x="232" y="86" width="44" height="52" rx="9" stroke={stroke} strokeWidth="2.5" opacity="0.55" />
+        <rect x="286" y="86" width="44" height="52" rx="9" stroke={stroke} strokeWidth="2.5" opacity="0.3" />
+        <path d="M240 60l10-13 8 9 5-6 9 10Z" fill={accent} opacity="0.9" />
+        <circle cx="263" cy="36" r="4" fill={accent} />
+        <path d="M186 124h22M240 124h22M186 60h22M294 60h22" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" opacity="0.5" />
+        <path d={sparkle(338, 14, 7)} fill={fill} opacity="0.8" />
       </>
     ),
   },

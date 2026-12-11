@@ -20,6 +20,7 @@ const SECTIONS: Record<PageArtName, string> = {
   tidy: "Your ADA",
   close: "Your ADA",
   tokens: "Tokens",
+  browse: "Tokens",
   mint: "For creators",
   drops: "For creators",
   burn: "For creators",

@@ -6,7 +6,7 @@ import { formatLovelace, formatMoney, formatTokenAmount, LOVELACE_PER_ADA, short
 import { registrySubject } from "@cardano/tokenRegistry";
 import { Verified } from "@components/JpgStoreIcons";
 import TokenCard from "@components/TokenCard";
-import { Field, Notice, textareaClass, Clearable } from "@components/ui";
+import { ConnectWalletButton, Field, Notice, textareaClass, Clearable } from "@components/ui";
 import { useHandle } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
 import Link from "next/link";
@@ -36,7 +36,7 @@ const chooseCurrency = (currency: Currency) => {
 
 export default function MyTokens() {
   useBrowserFormat();
-  const { wallet } = useWallet();
+  const { wallet, connect, connecting } = useWallet();
   const router = useRouter();
   const pathname = usePathname();
   // the searched address lives in the URL, so coming back from a token shows the same list again
@@ -115,7 +115,7 @@ export default function MyTokens() {
   return (
     <div className="flex flex-col gap-5 sm:gap-8">
       <form onSubmit={search} className="surface flex flex-col gap-4 p-5">
-        <Field label="Stake addresses, payment addresses or $handles, one per line" hint="An address with a stake key stands for its whole wallet. Several addresses are added up.">
+        <Field label="Stake addresses, payment addresses or $handles, one per line" hint="An address with a stake key stands for its whole wallet. Several addresses are added up. Or connect a wallet to see what it holds.">
           <Clearable
             value={input}
             onClear={() => {
@@ -129,18 +129,28 @@ export default function MyTokens() {
           </Clearable>
         </Field>
         <div className="flex flex-wrap items-center gap-2">
-          <button className="btn btn-primary btn-sm" type="submit" disabled={loading}>
-            {loading ? <span className="loading loading-spinner loading-xs" /> : null}
-            Show wallet
-          </button>
-          <select className="select select-sm w-24 border-line bg-base-300" value={currency} onChange={(e) => chooseCurrency(e.target.value as Currency)} aria-label="Currency">
+          {input.trim() === "" && !wallet ? (
+            // nothing to show yet: the wallet is the quickest way to an address. Once connected it is shown right away.
+            <ConnectWalletButton
+              busy={connecting}
+              onClick={() => {
+                setInput(null);
+                connect();
+              }}
+            />
+          ) : (
+            <button className="btn btn-primary" type="submit" disabled={loading}>
+              {loading ? <span className="loading loading-spinner loading-xs" /> : null}
+              Show wallet
+            </button>
+          )}
+          <select className="select w-24 border-line bg-base-300" value={currency} onChange={(e) => chooseCurrency(e.target.value as Currency)} aria-label="Currency">
             <option>EUR</option>
             <option>USD</option>
           </select>
         </div>
       </form>
 
-      {!address ? <div className="surface px-6 py-16 text-center text-sm text-base-content/55">Connect a wallet or enter one or more addresses to see what they hold.</div> : null}
       {current?.error ? <Notice tone="error">{current.error}</Notice> : null}
       {current?.data && groups.length === 0 ? <div className="surface px-6 py-16 text-center text-sm text-base-content/55">No tokens found.</div> : null}
 

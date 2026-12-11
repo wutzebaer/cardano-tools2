@@ -81,7 +81,6 @@ export default function TaxReport() {
           {addresses.length === 0 && !wallet ? (
             // nothing to report on yet: the wallet is the quickest way to an address. Once connected it is loaded right away.
             <ConnectWalletButton
-              className="btn-sm"
               busy={connecting}
               onClick={() => {
                 setInput(null);
@@ -89,12 +88,12 @@ export default function TaxReport() {
               }}
             />
           ) : (
-            <button className="btn btn-primary btn-sm" onClick={load} disabled={addresses.length === 0 || loading}>
+            <button className="btn btn-primary" onClick={load} disabled={addresses.length === 0 || loading}>
               {loading ? <span className="loading loading-spinner loading-xs" /> : null}
               Create report
             </button>
           )}
-          <select className="select select-sm w-24 border-line bg-base-300" value={currency} onChange={(e) => changeCurrency(e.target.value as Currency)} aria-label="Currency">
+          <select className="select w-24 border-line bg-base-300" value={currency} onChange={(e) => changeCurrency(e.target.value as Currency)} aria-label="Currency">
             <option>EUR</option>
             <option>USD</option>
           </select>

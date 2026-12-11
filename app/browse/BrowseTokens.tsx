@@ -1,7 +1,7 @@
 import SearchInput from "./SearchInput";
 import TokenGrid from "./TokenGrid";
 import { loadFeedPage, loadSearchPage } from "./loadTokens";
-import { Loading, Notice } from "@components/ui";
+import { Loading, Notice, PageHeader } from "@components/ui";
 import { Suspense } from "react";
 
 async function Tokens({ query }: { query?: string }) {
@@ -14,22 +14,22 @@ async function Tokens({ query }: { query?: string }) {
 export default function BrowseTokens({ query }: { query?: string }) {
   return (
     <>
-      <div className="mb-5 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
-        <div className="min-w-0">
-          <h1 className="text-brand text-2xl font-semibold tracking-tight">Browse</h1>
-          <p className="mt-1 text-sm text-base-content/55">
-            {query ? (
-              <>
-                Results for <span className="break-all font-mono text-base-content/80">{query}</span>
-              </>
-            ) : (
-              "Latest tokens minted on Cardano"
-            )}
-          </p>
-        </div>
+      <PageHeader title="Browse" art="browse">
+        The newest NFTs and tokens on Cardano as they are minted. Search by policy id, fingerprint or $handle and see whether a policy is locked.
+      </PageHeader>
+      <div className="mb-5 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
         <Suspense>
           <SearchInput />
         </Suspense>
+        <p className="min-w-0 text-sm text-base-content/55">
+          {query ? (
+            <>
+              Results for <span className="break-all font-mono text-base-content/80">{query}</span>
+            </>
+          ) : (
+            "Latest tokens minted on Cardano"
+          )}
+        </p>
       </div>
       <Suspense key={query ?? "feed"} fallback={<Loading>Loading tokens</Loading>}>
         <Tokens query={query} />

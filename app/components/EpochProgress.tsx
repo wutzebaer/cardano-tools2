@@ -46,15 +46,15 @@ export function EpochBar() {
   );
 }
 
-/** The bar with a line below it, for the box of the pool in the sidebar. */
+/** A thin bar with the epoch next to it, in one line: for the box of the pool in the sidebar. */
 export function EpochMini() {
   const progress = useEpochProgress();
   return (
-    <div className="flex flex-col gap-2">
-      <span className="bar h-[5px]">
+    <div className="flex items-center gap-2.5">
+      <span className="bar h-[3px] min-w-0 flex-1">
         <span className="bar-fill transition-[width] duration-700" style={{ width: `${(progress?.share ?? 0) * 100}%` }} />
       </span>
-      <span className="text-xs text-base-content/55 tabular-nums">{progress ? `epoch ${progress.epoch} · ${percent(progress.share)}` : " "}</span>
+      <span className="shrink-0 text-[11px] text-base-content/55 tabular-nums">{progress ? `epoch ${progress.epoch} · ${percent(progress.share)}` : " "}</span>
     </div>
   );
 }
