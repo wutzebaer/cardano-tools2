@@ -8,6 +8,7 @@ import { enableWallet, getSelectedWallet, SelectionMode } from "@cardano/wallet"
 import { ApplicationContext } from "@components/StateProvider";
 import { useHandle } from "@components/useHandles";
 import { Value } from "@emurgo/cardano-serialization-lib-browser";
+import { WalletIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import { useContext, useEffect, useState } from "react";
 
@@ -141,8 +142,9 @@ function WalletOverview() {
           Connecting…
         </button>
       ) : (
-        // on a wide screen the button stands at the top right of the page
-        <button className="btn w-full border-transparent bg-white font-semibold text-[#08090b] hover:bg-white/90 lg:hidden" onClick={reconnect}>
+        // the one button of the sidebar that glows
+        <button className="btn btn-primary h-auto w-full gap-2.5 px-4 py-[13px] text-[15px] font-semibold shadow-[0_0_28px_rgb(34_211_238/0.35)]" onClick={reconnect}>
+          <WalletIcon className="size-5" />
           Connect wallet
         </button>
       )}

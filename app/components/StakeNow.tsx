@@ -64,7 +64,7 @@ const StakeNow = () => {
           Delegation submitted, waiting for confirmation
         </p>
       ) : (
-        <button className="btn btn-brand btn-sm w-full" onClick={stake}>
+        <button className="btn btn-sm w-full border-line bg-base-300 font-semibold text-white hover:border-line-strong" onClick={stake}>
           Delegate
         </button>
       )}
