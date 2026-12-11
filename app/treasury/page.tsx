@@ -1,6 +1,6 @@
 import { getTreasury } from "@cardano/dbsync";
 import { epochStartUnix, explorerTxUrl } from "@cardano/network";
-import { LocalNumber } from "@components/LocalNumber";
+import { LocalNumber, LocalShort } from "@components/LocalNumber";
 import { Loading, Notice, PageHeader } from "@components/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -15,9 +15,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/treasury" },
 };
 
+/** Amounts here run into the billions: in short, 1.44B, with the exact ADA on hover */
 const ada = (lovelace: number) => (
   <>
-    <LocalNumber value={Math.round(lovelace / 1_000_000)} /> ₳
+    <LocalShort value={Math.round(lovelace / 1_000_000)} /> ₳
   </>
 );
 
@@ -26,7 +27,7 @@ const day = (unixSeconds: number) => new Date(unixSeconds * 1000).toLocaleDateSt
 function Stat({ value, label }: { value: ReactNode; label: string }) {
   return (
     <div className="surface flex flex-col gap-1 p-5">
-      <p className="text-2xl font-semibold tracking-tight whitespace-nowrap text-brand">{value}</p>
+      <p className="text-2xl font-semibold tracking-tight whitespace-nowrap text-brand sm:text-3xl">{value}</p>
       <p className="text-sm text-base-content/65">{label}</p>
     </div>
   );
@@ -133,8 +134,7 @@ async function Treasury() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* nine-digit figures: side by side only where each has the room */}
-      <section className="grid gap-3 lg:grid-cols-3">
+      <section className="grid gap-3 sm:grid-cols-3">
         <Stat value={ada(treasury.balance)} label={`in the treasury at the start of epoch ${treasury.epoch}`} />
         <Stat value={ada(totals.spent)} label="paid out of it so far" />
         <Stat value={<LocalNumber value={treasury.spendings.length} />} label="payments since 2020" />

@@ -22,6 +22,21 @@ export const decimalSeparator = () => Intl.NumberFormat(locale).formatToParts(1.
 /** A number in few characters: 999, 574.2K, 1.2M */
 export const formatCompact = (value: number) => Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
 
+const SHORT_UNITS = ["", "K", "M", "B", "T"];
+
+/** A large number with the same letters in every language and always two decimals: 540.75K, 120.00M, 1.44B. Below a thousand as it is: 999 */
+export function formatShort(value: number) {
+  let unit = 0;
+  let scaled = Math.abs(value);
+  // 999,999 is 1.00M, not 1,000.00K
+  while (unit < SHORT_UNITS.length - 1 && Math.round(scaled * 100) / 100 >= 1000) {
+    scaled /= 1000;
+    unit++;
+  }
+  if (unit === 0) return value.toLocaleString(locale, { maximumFractionDigits: 2 });
+  return `${value < 0 ? "-" : ""}${scaled.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${SHORT_UNITS[unit]}`;
+}
+
 export interface AdaFormat {
   /** Fewest and most decimals, none to two if not given */
   minDigits?: number;

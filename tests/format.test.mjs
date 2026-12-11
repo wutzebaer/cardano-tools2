@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ONE_ADA } from "../app/cardano/distribution.ts";
-import { adaToLovelace, formatCompact, formatLovelace, LOVELACE_PER_ADA } from "../app/cardano/format.ts";
+import { adaToLovelace, formatCompact, formatLovelace, formatShort, LOVELACE_PER_ADA } from "../app/cardano/format.ts";
 import { csvAda, csvText } from "../app/statement/csv.ts";
 
 test("lovelace is written as ADA as exact as a text asks for", () => {
@@ -19,6 +19,13 @@ test("lovelace is written as ADA as exact as a text asks for", () => {
 
 test("large counts are cut short", () => {
   assert.deepEqual([999, 1000, 45_000_000_000, 1_250_000].map(formatCompact), ["999", "1K", "45B", "1.3M"]);
+});
+
+test("large amounts are written short with two decimals", () => {
+  assert.deepEqual(
+    [0, 999, 1532, 540_750, 999_999, 120_000_000, 1_444_573_004, 45_000_000_000_000, -2_500_000].map(formatShort),
+    ["0", "999", "1.53K", "540.75K", "1.00M", "120.00M", "1.44B", "45.00T", "-2.50M"]
+  );
 });
 
 test("an amount typed into a field becomes lovelace, anything else nothing", () => {
