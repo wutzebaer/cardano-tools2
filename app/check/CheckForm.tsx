@@ -1,6 +1,6 @@
 "use client";
 
-import { ClearButton, inputClass } from "@components/ui";
+import { ClearButton, ConnectWalletButton, inputClass } from "@components/ui";
 import { useHandle } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
@@ -26,7 +26,7 @@ export default function CheckForm({
   // a `$handle` reads better in a link than the address behind it
   const checkPath = (address: string) => `${base}/${encodeURIComponent(address)}`;
   const router = useRouter();
-  const { wallet } = useWallet();
+  const { wallet, connect, connecting } = useWallet();
   const walletHandle = useHandle(wallet?.stakeAddress);
   // null until something is typed: the field then holds the checked address or the connected wallet
   const [typed, setInput] = useState<string | null>(null);
@@ -43,9 +43,11 @@ export default function CheckForm({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const address = input.trim();
+    // an emptied field stands for the connected wallet
+    const address = input.trim() || walletHandle || walletAddress;
     if (address) router.push(checkPath(address));
   };
+  const empty = !input.trim();
 
   return (
     <form onSubmit={submit} className="flex gap-2">
@@ -54,9 +56,20 @@ export default function CheckForm({
         <input className="min-w-0 grow text-sm" value={input} onChange={(e) => setInput(e.target.value)} placeholder="stake1…, addr1… or $handle" aria-label="Address or handle" />
         <ClearButton show={input !== ""} onClear={() => setInput("")} />
       </label>
-      <button className="btn btn-primary shrink-0" type="submit" disabled={!input.trim()}>
-        {submitLabel}
-      </button>
+      {empty && !wallet ? (
+        // nothing to check yet: the wallet is the quickest way to an address. Once connected it fills the field or is checked right away.
+        <ConnectWalletButton
+          busy={connecting}
+          onClick={() => {
+            setInput(null);
+            connect();
+          }}
+        />
+      ) : (
+        <button className="btn btn-primary shrink-0" type="submit">
+          {empty && submitLabel.startsWith("Check") ? "Check my wallet" : submitLabel}
+        </button>
+      )}
     </form>
   );
 }

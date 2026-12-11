@@ -5,7 +5,7 @@ import { answered } from "@cardano/answer";
 import { explorerTxUrl } from "@cardano/network";
 import { formatAda, formatLocalTime, shortenId } from "@cardano/format";
 import { MAINNET_STAKE_ADDRESSES as STAKE_ADDRESS } from "@cardano/validation";
-import { ExternalLink, Field, Notice, secondaryButtonClass, textareaClass, Clearable } from "@components/ui";
+import { ConnectWalletButton, ExternalLink, Field, Notice, secondaryButtonClass, textareaClass, Clearable } from "@components/ui";
 import { useHandle, useHandles } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
 import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
@@ -32,7 +32,7 @@ const OPERATION_LABELS: Record<string, string> = {
 
 export default function WalletStatement() {
   useBrowserFormat();
-  const { wallet } = useWallet();
+  const { wallet, connect, connecting } = useWallet();
   // addresses of the last statement are remembered; null means the user has not typed yet
   const [typed, setInput] = useState<string | null>(null);
   const stored = useSyncExternalStore(subscribeNothing, () => localStorage.getItem(STORAGE_KEY) ?? "", () => "");
@@ -98,10 +98,22 @@ export default function WalletStatement() {
           </Clearable>
         </Field>
         <div className="flex flex-wrap items-center gap-2">
-          <button className="btn btn-primary btn-sm" onClick={load} disabled={addresses.length === 0 || loading}>
-            {loading ? <span className="loading loading-spinner loading-xs" /> : null}
-            Create statement
-          </button>
+          {addresses.length === 0 && !wallet ? (
+            // nothing to load yet: the wallet is the quickest way to an address. Once connected it is loaded right away.
+            <ConnectWalletButton
+              className="btn-sm"
+              busy={connecting}
+              onClick={() => {
+                setInput(null);
+                connect();
+              }}
+            />
+          ) : (
+            <button className="btn btn-primary btn-sm" onClick={load} disabled={addresses.length === 0 || loading}>
+              {loading ? <span className="loading loading-spinner loading-xs" /> : null}
+              Create statement
+            </button>
+          )}
           <select className="select select-sm w-24 border-line bg-base-300" value={currency} onChange={(e) => changeCurrency(e.target.value as Currency)} aria-label="Currency">
             <option>EUR</option>
             <option>USD</option>

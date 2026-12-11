@@ -152,3 +152,14 @@
     display: none;
   }
 }
+
+/*
+ * An icon inside a cyan button is as dark and as strong as the words next to it, whatever the icon was given for a
+ * dark ground. Outside the layers, so that it wins over the utilities on the icon itself.
+ */
+.btn-primary svg,
+.btn-brand svg {
+  color: var(--color-primary-content);
+  opacity: 1;
+  stroke-width: 2;
+}

@@ -4,7 +4,7 @@ import { useBrowserFormat } from "@components/useBrowserFormat";
 import { answered } from "@cardano/answer";
 import { NETWORK } from "@cardano/network";
 import { formatAda, formatLocale } from "@cardano/format";
-import { Field, Notice, secondaryButtonClass, textareaClass, Clearable } from "@components/ui";
+import { ConnectWalletButton, Field, Notice, secondaryButtonClass, textareaClass, Clearable } from "@components/ui";
 import { useHandle } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
 import { ArrowDownTrayIcon, PrinterIcon } from "@heroicons/react/24/outline";
@@ -21,7 +21,7 @@ const formatMonth = (month: string) => new Date(Number(month.slice(0, 4)), Numbe
 
 export default function TaxReport() {
   useBrowserFormat();
-  const { wallet } = useWallet();
+  const { wallet, connect, connecting } = useWallet();
   // null until something is typed: the field then holds the connected wallet
   const [typed, setInput] = useState<string | null>(null);
   const walletHandle = useHandle(wallet?.stakeAddress);
@@ -32,7 +32,8 @@ export default function TaxReport() {
   const [loading, setLoading] = useState(false);
   const [year, setYear] = useState<number | null>(null);
 
-  const addresses = useMemo(() => [...new Set(input.split(/[\s,;]+/).filter(Boolean))], [input]);
+  // an emptied field stands for the connected wallet
+  const addresses = useMemo(() => [...new Set((input.trim() || walletHandle || wallet?.stakeAddress || "").split(/[\s,;]+/).filter(Boolean))], [input, wallet, walletHandle]);
 
   const load = async () => {
     setLoading(true);
@@ -77,10 +78,22 @@ export default function TaxReport() {
           </Clearable>
         </Field>
         <div className="flex flex-wrap items-center gap-2">
-          <button className="btn btn-primary btn-sm" onClick={load} disabled={addresses.length === 0 || loading}>
-            {loading ? <span className="loading loading-spinner loading-xs" /> : null}
-            Create report
-          </button>
+          {addresses.length === 0 && !wallet ? (
+            // nothing to report on yet: the wallet is the quickest way to an address. Once connected it is loaded right away.
+            <ConnectWalletButton
+              className="btn-sm"
+              busy={connecting}
+              onClick={() => {
+                setInput(null);
+                connect();
+              }}
+            />
+          ) : (
+            <button className="btn btn-primary btn-sm" onClick={load} disabled={addresses.length === 0 || loading}>
+              {loading ? <span className="loading loading-spinner loading-xs" /> : null}
+              Create report
+            </button>
+          )}
           <select className="select select-sm w-24 border-line bg-base-300" value={currency} onChange={(e) => changeCurrency(e.target.value as Currency)} aria-label="Currency">
             <option>EUR</option>
             <option>USD</option>

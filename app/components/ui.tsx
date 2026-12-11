@@ -1,5 +1,5 @@
 import PageArt, { type PageArtName } from "@components/PageArt";
-import { ArrowTopRightOnSquareIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowTopRightOnSquareIcon, WalletIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { ReactNode } from "react";
 
@@ -121,4 +121,14 @@ export function Loading({ children = "Loading chain data" }: { children?: ReactN
 export function Notice({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "warning" | "error" }) {
   const color = tone === "error" ? "border-error/40 text-error" : tone === "warning" ? "border-warning/40 text-warning" : "border-line text-base-content/65";
   return <div className={`rounded-field border bg-base-200 px-4 py-3 text-sm ${color}`}>{children}</div>;
+}
+
+/** The button that connects a wallet, the one that glows: at the bottom of the sidebar and next to an empty address field. */
+export function ConnectWalletButton({ onClick, busy, className = "" }: { onClick: () => void; busy?: boolean; className?: string }) {
+  return (
+    <button type="button" className={`btn btn-primary shrink-0 gap-2 font-semibold shadow-[0_0_28px_rgb(34_211_238/0.35)] ${className}`} onClick={onClick} disabled={busy}>
+      {busy ? <span className="loading loading-spinner loading-xs" /> : <WalletIcon className="size-5" />}
+      Connect wallet
+    </button>
+  );
 }
