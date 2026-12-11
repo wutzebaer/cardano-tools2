@@ -139,7 +139,7 @@ export function coverImage(year: number) {
  * the site. A picture is uploaded to IPFS when its NFT is minted and never changes after that.
  */
 export type NftLook = "classic" | "cyan";
-export const MINT_LOOK: NftLook = "classic";
+export const MINT_LOOK: NftLook = "cyan";
 
 const GLOW = `radial-gradient(circle at 78% 70%, rgba(34, 211, 238, 0.16), transparent 50%), ${OG.background}`;
 
