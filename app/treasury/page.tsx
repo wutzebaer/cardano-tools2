@@ -26,7 +26,7 @@ const day = (unixSeconds: number) => new Date(unixSeconds * 1000).toLocaleDateSt
 function Stat({ value, label }: { value: ReactNode; label: string }) {
   return (
     <div className="surface flex flex-col gap-1 p-5">
-      <p className="text-2xl font-semibold tracking-tight text-brand sm:text-3xl">{value}</p>
+      <p className="text-2xl font-semibold tracking-tight whitespace-nowrap text-brand">{value}</p>
       <p className="text-sm text-base-content/65">{label}</p>
     </div>
   );
@@ -133,7 +133,8 @@ async function Treasury() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="grid gap-3 sm:grid-cols-3">
+      {/* nine-digit figures: side by side only where each has the room */}
+      <section className="grid gap-3 lg:grid-cols-3">
         <Stat value={ada(treasury.balance)} label={`in the treasury at the start of epoch ${treasury.epoch}`} />
         <Stat value={ada(totals.spent)} label="paid out of it so far" />
         <Stat value={<LocalNumber value={treasury.spendings.length} />} label="payments since 2020" />
