@@ -58,7 +58,7 @@ const StakeNow = () => {
           <p className="truncate text-[11px] leading-4 text-base-content/55">0 % margin</p>
         </div>
         {pending ? null : (
-          <button className="btn h-8 min-h-0 shrink-0 self-center border-line bg-base-300 px-2 text-[11px] font-semibold text-white hover:border-line-strong" onClick={stake}>
+          <button className="btn btn-xs shrink-0 self-start border-line bg-base-300 px-2 text-[11px] font-semibold text-white hover:border-line-strong" onClick={stake}>
             Delegate
           </button>
         )}
