@@ -23,7 +23,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ReactNode, Suspense } from "react";
 import CheckForm from "./check/CheckForm";
-import LiveBox from "./LiveBox";
+import LiveBox, { LiveBoxPlaceholder } from "./LiveBox";
 import { GUIDES } from "./guides/guides";
 
 export const metadata: Metadata = {
@@ -119,9 +119,6 @@ const JSON_LD = [
   },
 ];
 
-/** The live box reads the pool from the chain: the page is put together anew every few minutes */
-export const revalidate = 300;
-
 export default function Page() {
   return (
     <div className="flex flex-col gap-12">
@@ -146,7 +143,7 @@ export default function Page() {
             ))}
           </ul>
         </div>
-        <Suspense fallback={null}>
+        <Suspense fallback={<LiveBoxPlaceholder loading />}>
           <LiveBox />
         </Suspense>
       </section>
