@@ -7,8 +7,8 @@ import { resolveStakeAddress } from "../check/loadCheck";
 import { sortActions } from "./governanceLogic";
 
 type Overview = NonNullable<Awaited<ReturnType<typeof getGovernance>>>;
-/** An action as the API tells it, with the reasons of the pool for its vote where the file behind the vote could be read */
-export type GovAction = Overview["actions"][number] & { poolVoteReasons?: string };
+/** An action as the API tells it, with the reasons of the pool and of the DRep for their votes where the file behind a vote could be read */
+export type GovAction = Overview["actions"][number] & { poolVoteReasons?: string; drepVoteReasons?: string };
 
 export interface GovernanceData {
   currentEpoch: number;
@@ -74,7 +74,7 @@ async function anchorTitle(url: string) {
 async function voteReasons(url: string) {
   const body = await anchorBody(url);
   if (!body) return undefined;
-  const parts = [body.comment, body.summary, body.rationaleStatement].map((part) => anchorText(part, REASONS_LENGTH)).filter((part): part is string => !!part);
+  const parts = [body.comment, body.summary, body.rationaleStatement, body.rationale, body.motivation].map((part) => anchorText(part, REASONS_LENGTH)).filter((part): part is string => !!part);
   return parts.length ? parts.join("\n\n").slice(0, REASONS_LENGTH) : undefined;
 }
 
@@ -107,11 +107,18 @@ export async function loadGovernance(input?: string): Promise<GovernanceData | {
 
   const actions = await Promise.all(
     overview.actions.map(async (action): Promise<GovAction> => {
-      const [fetched, poolVoteReasons] = await Promise.all([
+      const [fetched, poolVoteReasons, drepVoteReasons] = await Promise.all([
         action.title || !action.anchorUrl ? null : anchorTitle(action.anchorUrl),
         action.poolVote && action.poolVoteAnchorUrl ? voteReasons(action.poolVoteAnchorUrl) : undefined,
+        action.drepVote && action.drepVoteAnchorUrl ? voteReasons(action.drepVoteAnchorUrl) : undefined,
       ]);
-      return { ...action, title: fetched?.title ?? action.title, summary: fetched?.summary ?? action.summary, ...(poolVoteReasons ? { poolVoteReasons } : {}) };
+      return {
+        ...action,
+        title: fetched?.title ?? action.title,
+        summary: fetched?.summary ?? action.summary,
+        ...(poolVoteReasons ? { poolVoteReasons } : {}),
+        ...(drepVoteReasons ? { drepVoteReasons } : {}),
+      };
     })
   );
   return { currentEpoch: overview.currentEpoch, actions: sortActions(actions, overview.currentEpoch), voter };
