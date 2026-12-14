@@ -1173,6 +1173,7 @@ export interface components {
             drepVote?: string;
             poolVote?: string;
             poolVoteAnchorUrl?: string;
+            drepVoteAnchorUrl?: string;
             /** Format: int64 */
             submittedUnix: number;
         };

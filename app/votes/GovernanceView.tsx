@@ -70,6 +70,38 @@ function VoteLine({ who, vote, text, children }: { who: ReactNode; vote?: string
   );
 }
 
+/** What a voter wrote about a vote, folded away under the vote. Without readable text the file behind the vote is linked, if the web can reach it. */
+function Reasons({ whose, text, url }: { whose: "its" | "their"; text?: string; url?: string | null }) {
+  const file = url?.startsWith("https://") ? url : null;
+  if (!text) {
+    return file ? (
+      <a href={file} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">
+        {whose === "its" ? "Its" : "Their"} reasons, as the file behind the vote
+      </a>
+    ) : null;
+  }
+  return (
+    <details className="group text-sm">
+      <summary className="cursor-pointer list-none text-primary hover:underline [&::-webkit-details-marker]:hidden">
+        <span className="group-open:hidden">Read {whose} reasons</span>
+        <span className="hidden group-open:inline">Hide {whose} reasons</span>
+      </summary>
+      <div className="mt-2 mb-2 flex flex-col gap-2 border-l-2 border-line pl-3 leading-relaxed text-base-content/80">
+        {text.split(/\n\s*\n/).map((paragraph, index) => (
+          <p key={index} className="whitespace-pre-line break-words">
+            {paragraph}
+          </p>
+        ))}
+        {file ? (
+          <a href={file} target="_blank" rel="noopener noreferrer" className="text-xs text-base-content/55 hover:underline">
+            The signed file behind this vote
+          </a>
+        ) : null}
+      </div>
+    </details>
+  );
+}
+
 function Action({ action, data }: { action: GovAction; data: GovernanceData }) {
   useBrowserFormat();
   const { voter, currentEpoch } = data;
@@ -110,33 +142,11 @@ function Action({ action, data }: { action: GovAction; data: GovernanceData }) {
             text={voteOfAddress(voter.vote, action.drepVote, status.state)}
           />
         ) : null}
+        {voter.vote === "drep" && action.drepVote ? <Reasons whose={voter.drepOnly ? "its" : "their"} text={action.drepVoteReasons} url={action.drepVoteAnchorUrl} /> : null}
         {voter.poolHash ? (
           <VoteLine who={voter.stakeAddress ? `Your pool ${poolName}` : `This site's pool ${poolName}`} vote={action.poolVote} text={voteOfPool(action.type, action.poolVote, status.state)} />
         ) : null}
-        {voter.poolHash && action.poolVote && action.poolVoteReasons ? (
-          <details className="group text-sm">
-            <summary className="cursor-pointer list-none text-primary hover:underline [&::-webkit-details-marker]:hidden">
-              <span className="group-open:hidden">Read its reasons</span>
-              <span className="hidden group-open:inline">Hide its reasons</span>
-            </summary>
-            <div className="mt-2 flex flex-col gap-2 border-l-2 border-line pl-3 leading-relaxed text-base-content/80">
-              {action.poolVoteReasons.split(/\n\s*\n/).map((paragraph, index) => (
-                <p key={index} className="whitespace-pre-line break-words">
-                  {paragraph}
-                </p>
-              ))}
-              {action.poolVoteAnchorUrl?.startsWith("https://") ? (
-                <a href={action.poolVoteAnchorUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-base-content/55 hover:underline">
-                  The signed file behind this vote
-                </a>
-              ) : null}
-            </div>
-          </details>
-        ) : voter.poolHash && action.poolVote && action.poolVoteAnchorUrl?.startsWith("https://") ? (
-          <a href={action.poolVoteAnchorUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">
-            Its reasons, as the file behind the vote
-          </a>
-        ) : null}
+        {voter.poolHash && action.poolVote ? <Reasons whose="its" text={action.poolVoteReasons} url={action.poolVoteAnchorUrl} /> : null}
         {voter.poolHash ? null : voter.stakeAddress ? (
           <VoteLine who="Your pool" text="this address is not delegated to a pool" />
         ) : null}
