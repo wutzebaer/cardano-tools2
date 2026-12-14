@@ -46,14 +46,15 @@ test("a vote reads differently for who votes and for what is voted on", () => {
   assert.equal(voteOfPool("InfoAction", null, "expired"), "did not vote");
 });
 
-test("open actions come first, the one ending soonest on top, then the closed ones newest first", () => {
+test("open actions come first, the one submitted last on top, then the closed ones newest first", () => {
   const actions = [
     govAction({ title: "closed old", expiresEpoch: 660, expiredEpoch: 660 }),
-    govAction({ title: "open late", expiresEpoch: 675 }),
+    govAction({ title: "open old", submittedEpoch: 664, expiresEpoch: 671 }),
     govAction({ title: "closed new", expiresEpoch: 668, enactedEpoch: 669 }),
-    govAction({ title: "open soon", expiresEpoch: 671 }),
+    govAction({ title: "open new, earlier that epoch", submittedEpoch: 668, submittedUnix: 1000, expiresEpoch: 675 }),
+    govAction({ title: "open new, later that epoch", submittedEpoch: 668, submittedUnix: 2000, expiresEpoch: 675 }),
   ];
-  assert.deepEqual(sortActions(actions, 669).map((action) => action.title), ["open soon", "open late", "closed new", "closed old"]);
+  assert.deepEqual(sortActions(actions, 669).map((action) => action.title), ["open new, later that epoch", "open new, earlier that epoch", "open old", "closed new", "closed old"]);
 });
 
 test("the rewards of a year are totalled per month, with a line for a month without a payout", () => {
