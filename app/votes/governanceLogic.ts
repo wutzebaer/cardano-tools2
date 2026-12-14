@@ -10,6 +10,7 @@ export interface ActionFacts {
   type: string;
   title?: string | null;
   submittedEpoch: number;
+  submittedUnix?: number | null;
   expiresEpoch: number;
   ratifiedEpoch?: number | null;
   enactedEpoch?: number | null;
@@ -101,11 +102,11 @@ export function voteOfPool(type: string, poolVote: string | null | undefined, st
   return state === "open" ? "has not voted yet" : "did not vote";
 }
 
-/** Open actions first, the one that ends soonest on top, then the closed ones, newest first. */
+/** Open actions first, the one submitted last on top, then the closed ones, the one decided last on top. */
 export function sortActions<T extends ActionFacts>(actions: T[], currentEpoch: number): T[] {
   const open = (action: T) => actionStatus(action, currentEpoch).state === "open";
   return [...actions].sort((a, b) => {
     if (open(a) !== open(b)) return open(a) ? -1 : 1;
-    return open(a) ? a.expiresEpoch - b.expiresEpoch || b.submittedEpoch - a.submittedEpoch : b.expiresEpoch - a.expiresEpoch;
+    return open(a) ? b.submittedEpoch - a.submittedEpoch || (b.submittedUnix ?? 0) - (a.submittedUnix ?? 0) : b.expiresEpoch - a.expiresEpoch;
   });
 }
