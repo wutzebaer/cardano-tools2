@@ -111,17 +111,33 @@ function Action({ action, data }: { action: GovAction; data: GovernanceData }) {
           />
         ) : null}
         {voter.poolHash ? (
-          <VoteLine who={voter.stakeAddress ? `Your pool ${poolName}` : `This site's pool ${poolName}`} vote={action.poolVote} text={voteOfPool(action.type, action.poolVote, status.state)}>
-            {action.poolVote && action.poolVoteAnchorUrl?.startsWith("https://") ? (
-              <>
-                {" · "}
-                <a href={action.poolVoteAnchorUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                  its reasons
+          <VoteLine who={voter.stakeAddress ? `Your pool ${poolName}` : `This site's pool ${poolName}`} vote={action.poolVote} text={voteOfPool(action.type, action.poolVote, status.state)} />
+        ) : null}
+        {voter.poolHash && action.poolVote && action.poolVoteReasons ? (
+          <details className="group text-sm">
+            <summary className="cursor-pointer list-none text-primary hover:underline [&::-webkit-details-marker]:hidden">
+              <span className="group-open:hidden">Read its reasons</span>
+              <span className="hidden group-open:inline">Hide its reasons</span>
+            </summary>
+            <div className="mt-2 flex flex-col gap-2 border-l-2 border-line pl-3 leading-relaxed text-base-content/80">
+              {action.poolVoteReasons.split(/\n\s*\n/).map((paragraph, index) => (
+                <p key={index} className="whitespace-pre-line break-words">
+                  {paragraph}
+                </p>
+              ))}
+              {action.poolVoteAnchorUrl?.startsWith("https://") ? (
+                <a href={action.poolVoteAnchorUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-base-content/55 hover:underline">
+                  The signed file behind this vote
                 </a>
-              </>
-            ) : null}
-          </VoteLine>
-        ) : voter.stakeAddress ? (
+              ) : null}
+            </div>
+          </details>
+        ) : voter.poolHash && action.poolVote && action.poolVoteAnchorUrl?.startsWith("https://") ? (
+          <a href={action.poolVoteAnchorUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">
+            Its reasons, as the file behind the vote
+          </a>
+        ) : null}
+        {voter.poolHash ? null : voter.stakeAddress ? (
           <VoteLine who="Your pool" text="this address is not delegated to a pool" />
         ) : null}
       </div>

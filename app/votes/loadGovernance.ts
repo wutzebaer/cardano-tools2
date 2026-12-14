@@ -7,7 +7,8 @@ import { resolveStakeAddress } from "../check/loadCheck";
 import { sortActions } from "./governanceLogic";
 
 type Overview = NonNullable<Awaited<ReturnType<typeof getGovernance>>>;
-export type GovAction = Overview["actions"][number];
+/** An action as the API tells it, with the reasons of the pool for its vote where the file behind the vote could be read */
+export type GovAction = Overview["actions"][number] & { poolVoteReasons?: string };
 
 export interface GovernanceData {
   currentEpoch: number;
@@ -29,17 +30,15 @@ export interface GovernanceData {
 
 const ANCHOR_TIMEOUT_MS = 4000;
 const ANCHOR_BYTES = 200_000;
+const REASONS_LENGTH = 6000;
 
-/** Titles read from the metadata of an action, kept for as long as the server runs: an anchor never changes. */
-const anchorTitles = new Map<string, { title?: string; summary?: string } | null>();
+/** Metadata files read once, kept for as long as the server runs: an anchor never changes. */
+const anchorBodies = new Map<string, Record<string, unknown> | null>();
 
-/**
- * Title and summary of an action whose metadata db-sync could not fetch, read here from the IPFS node or the web.
- * Nothing found is fine, the page describes the action by its type then.
- */
-async function anchorTitle(url: string) {
-  if (anchorTitles.has(url)) return anchorTitles.get(url)!;
-  let found: { title?: string; summary?: string } | null = null;
+/** The body of a metadata file (CIP-100 and its extensions), read from the IPFS node or the web. Null when it cannot be read. */
+async function anchorBody(url: string) {
+  if (anchorBodies.has(url)) return anchorBodies.get(url)!;
+  let found: Record<string, unknown> | null = null;
   try {
     const ipfsApi = ipfsApiUrl();
     const cid = url.startsWith("ipfs://") ? url.slice("ipfs://".length) : null;
@@ -50,15 +49,33 @@ async function anchorTitle(url: string) {
       response = await fetch(url, { signal: AbortSignal.timeout(ANCHOR_TIMEOUT_MS), cache: "no-store" });
     }
     if (response?.ok) {
-      const body = (JSON.parse((await response.text()).slice(0, ANCHOR_BYTES)) as { body?: { title?: unknown; abstract?: unknown } }).body;
-      const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim().slice(0, 2000) : undefined);
-      found = { title: text(body?.title), summary: text(body?.abstract) };
+      const body = (JSON.parse((await response.text()).slice(0, ANCHOR_BYTES)) as { body?: unknown }).body;
+      if (body && typeof body === "object" && !Array.isArray(body)) found = body as Record<string, unknown>;
     }
   } catch {
     // unreachable or not the expected format: tried again after the next start of the server
   }
-  anchorTitles.set(url, found);
+  anchorBodies.set(url, found);
   return found;
+}
+
+const anchorText = (value: unknown, length = 2000) => (typeof value === "string" && value.trim() ? value.trim().slice(0, length) : undefined);
+
+/**
+ * Title and summary of an action whose metadata db-sync could not fetch.
+ * Nothing found is fine, the page describes the action by its type then.
+ */
+async function anchorTitle(url: string) {
+  const body = await anchorBody(url);
+  return body ? { title: anchorText(body.title), summary: anchorText(body.abstract) } : null;
+}
+
+/** What a voter wrote about a vote, as plain text: the comment of CIP-100, or the summary and statement of a CIP-136 rationale. */
+async function voteReasons(url: string) {
+  const body = await anchorBody(url);
+  if (!body) return undefined;
+  const parts = [body.comment, body.summary, body.rationaleStatement].map((part) => anchorText(part, REASONS_LENGTH)).filter((part): part is string => !!part);
+  return parts.length ? parts.join("\n\n").slice(0, REASONS_LENGTH) : undefined;
 }
 
 /** The actions with the votes of an address, or of this site's pool without one. */
@@ -89,10 +106,12 @@ export async function loadGovernance(input?: string): Promise<GovernanceData | {
   voter.drepName = overview.drepName ?? null;
 
   const actions = await Promise.all(
-    overview.actions.map(async (action) => {
-      if (action.title || !action.anchorUrl) return action;
-      const fetched = await anchorTitle(action.anchorUrl);
-      return fetched ? { ...action, title: fetched.title ?? action.title, summary: fetched.summary ?? action.summary } : action;
+    overview.actions.map(async (action): Promise<GovAction> => {
+      const [fetched, poolVoteReasons] = await Promise.all([
+        action.title || !action.anchorUrl ? null : anchorTitle(action.anchorUrl),
+        action.poolVote && action.poolVoteAnchorUrl ? voteReasons(action.poolVoteAnchorUrl) : undefined,
+      ]);
+      return { ...action, title: fetched?.title ?? action.title, summary: fetched?.summary ?? action.summary, ...(poolVoteReasons ? { poolVoteReasons } : {}) };
     })
   );
   return { currentEpoch: overview.currentEpoch, actions: sortActions(actions, overview.currentEpoch), voter };
