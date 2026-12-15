@@ -5,7 +5,7 @@ import { getReturnAddresses } from "@cardano/dbsync";
 import { RewardPosition } from "@cardano/distribution";
 import { adaToLovelace, formatAda, shortenId } from "@cardano/format";
 import { utf8Length } from "@cardano/hex";
-import { explorerTxUrl } from "@cardano/network";
+import { epochStartUnix, explorerTxUrl } from "@cardano/network";
 import { batchPositions, DistributionProgress, minLovelaceForOutput, sendRewards } from "@cardano/rewards";
 import { walletUtxos } from "@cardano/transaction";
 import { MESSAGE_LINE_BYTES, messageLines } from "@cardano/txMessage";
@@ -35,6 +35,21 @@ const ACTIVITY_CHOICES = [
   { value: "365", label: "Last year" },
   { value: "730", label: "Last 2 years" },
 ];
+
+/** How long ago the retirement was that stranded an address */
+const STRANDED_CHOICES = [
+  { value: "", label: "Any time" },
+  { value: "90", label: "Less than 90 days" },
+  { value: "180", label: "Less than 180 days" },
+  { value: "365", label: "Less than a year" },
+  { value: "730", label: "Less than 2 years" },
+];
+
+/** A retired pool to filter by */
+export interface PoolChoice {
+  poolHash: string;
+  label: string;
+}
 
 /** The columns to sort by, each with the direction it starts in */
 const COLUMNS = { amount: "desc", active: "desc", address: "asc", since: "desc" } as const;
@@ -71,12 +86,36 @@ function Stat({ value, label }: { value: ReactNode; label: string }) {
 }
 
 /**
- * The addresses stranded by one retirement of a pool: filtered by ADA and by when their owner last signed a
- * transaction, and the ones picked get a small amount with a message from the connected wallet.
+ * The addresses stranded on a retired pool, or on all of them where `pools` are given and the pool is one filter among
+ * the others: by ADA, by when their owner last signed a transaction and by how long ago the retirement was. The ones
+ * picked get a small amount with a message from the connected wallet.
  */
-export default function StrandedDelegators({ delegators, now }: { delegators: StrandedDelegator[]; now: number }) {
+export default function StrandedDelegators({
+  delegators: loaded,
+  now,
+  pools,
+  initialPool = "",
+  floorAda = 0,
+}: {
+  delegators: StrandedDelegator[];
+  now: number;
+  /** The retired pools to filter by: given where the addresses are those of all pools */
+  pools?: PoolChoice[];
+  initialPool?: string;
+  /** Addresses with less ADA than this are not loaded */
+  floorAda?: number;
+}) {
   const [minAda, setMinAda] = useState("");
   const [activeDays, setActiveDays] = useState("");
+  const [pool, setPool] = useState(initialPool);
+  const [strandedDays, setStrandedDays] = useState("");
+  // what the pool and the time of the retirement leave: everything below counts and filters within these
+  const delegators = useMemo(
+    () => loaded.filter((delegator) => (!pool || delegator.poolHash === pool) && (!strandedDays || now - epochStartUnix(delegator.retiringEpoch) < Number(strandedDays) * DAY)),
+    [loaded, pool, strandedDays, now]
+  );
+  const poolLabels = useMemo(() => new Map((pools ?? []).map((choice) => [choice.poolHash, choice.label])), [pools]);
+  const showPool = pools != null && !pool;
   const [sorting, setSorting] = useState<{ key: Column; dir: Dir }>({ key: "amount", dir: "desc" });
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
 
@@ -147,7 +186,30 @@ export default function StrandedDelegators({ delegators, now }: { delegators: St
       </section>
 
       <section className="surface grid gap-4 p-5 sm:grid-cols-2">
-        <Field label="Minimum ₳ on the address">
+        {pools ? (
+          <>
+            <Field label="Retired pool">
+              <select className={inputClass} value={pool} onChange={(e) => setPool(e.target.value)}>
+                <option value="">All retired pools</option>
+                {pools.map((choice) => (
+                  <option key={choice.poolHash} value={choice.poolHash}>
+                    {choice.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Pool retired">
+              <select className={inputClass} value={strandedDays} onChange={(e) => setStrandedDays(e.target.value)}>
+                {STRANDED_CHOICES.map((choice) => (
+                  <option key={choice.value} value={choice.value}>
+                    {choice.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </>
+        ) : null}
+        <Field label="Minimum ₳ on the address" hint={floorAda > 0 ? `Addresses with less than ${floorAda.toLocaleString("en-US")} ₳ are not loaded here` : undefined}>
           <input className={inputClass} type="number" min="0" value={minAda} onChange={(e) => setMinAda(e.target.value)} placeholder="0" />
         </Field>
         <Field label="Own transaction in">
@@ -161,7 +223,7 @@ export default function StrandedDelegators({ delegators, now }: { delegators: St
         </Field>
         <label className="flex flex-col gap-1.5 text-sm sm:col-span-2">
           <span className="flex justify-between gap-3 text-base-content/65">
-            <span>Share of the pool&apos;s ADA to reach, with as few addresses as possible</span>
+            <span>Share of {pools ? "this" : "the pool&apos;s"} ADA to reach, with as few addresses as possible</span>
             <span className="font-semibold text-base-content tabular-nums">{Math.round(filteredShare)} %</span>
           </span>
           <input
@@ -172,7 +234,7 @@ export default function StrandedDelegators({ delegators, now }: { delegators: St
             step={1}
             value={Math.round(filteredShare)}
             onChange={(e) => reachShare(Math.min(Number(e.target.value), reachable))}
-            aria-label="Share of the pool's ADA to reach"
+            aria-label="Share of the ADA to reach"
           />
           {reachable < 99.5 ? (
             <span className="text-xs text-base-content/45">With this activity filter at most {Math.round(reachable)} % can be reached.</span>
@@ -180,7 +242,7 @@ export default function StrandedDelegators({ delegators, now }: { delegators: St
         </label>
         <p className="text-sm text-base-content/65 sm:col-span-2">
           <LocalNumber value={recipients.length} /> of <LocalNumber value={delegators.length} /> addresses picked, holding {ada(pickedLovelace)}:{" "}
-          <span className="font-semibold text-base-content"><LocalNumber value={totalLovelace > 0 ? Math.round((pickedLovelace / totalLovelace) * 1000) / 10 : 0} /> %</span> of the ADA stranded on this pool.
+          <span className="font-semibold text-base-content"><LocalNumber value={totalLovelace > 0 ? Math.round((pickedLovelace / totalLovelace) * 1000) / 10 : 0} /> %</span> of the ADA stranded {pools && !pool ? "on these pools" : "on this pool"}.
         </p>
       </section>
 
@@ -198,6 +260,7 @@ export default function StrandedDelegators({ delegators, now }: { delegators: St
             <thead>
               <tr className="text-xs text-base-content/55">
                 {header("address", "Stake address")}
+                {showPool ? <th>Pool</th> : null}
                 {header("amount", "ADA", "right")}
                 {header("active", "Last own transaction", "right")}
                 {severalRetirements ? header("since", "Stranded since", "right") : null}
@@ -212,6 +275,13 @@ export default function StrandedDelegators({ delegators, now }: { delegators: St
                       {shortenId(delegator.stakeAddress, 10)}
                     </Link>
                   </td>
+                  {showPool ? (
+                    <td className="max-w-40 truncate text-xs">
+                      <button type="button" className="hover:text-primary hover:underline" title="Show only this pool" onClick={() => setPool(delegator.poolHash)}>
+                        {poolLabels.get(delegator.poolHash) ?? shortenId(delegator.poolHash, 8)}
+                      </button>
+                    </td>
+                  ) : null}
                   <td className="text-right whitespace-nowrap tabular-nums">{ada(delegator.amount)}</td>
                   <td className="text-right whitespace-nowrap" title={delegator.lastTransaction ? new Date(delegator.lastTransaction * 1000).toISOString().slice(0, 10) : undefined}>
                     {delegator.lastTransaction ? ago(delegator.lastTransaction, now) : "never"}

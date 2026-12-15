@@ -163,7 +163,13 @@ export default async function Page({ searchParams }: Props) {
       </PageHeader>
       <div className="flex flex-col gap-6">
         <section className="surface flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-base-content/65">Not sure about your own pool? The staking check tells you in seconds, no wallet needed.</p>
+          <p className="text-sm text-base-content/65">
+            Not sure about your own pool? The staking check tells you in seconds, no wallet needed. Want to warn the others?{" "}
+            <Link href="/retired-pools/delegators" className="link">
+              The delegators of all retired pools
+            </Link>{" "}
+            in one list.
+          </p>
           <Link href="/check" className="btn btn-primary btn-sm shrink-0">
             Check my staking
           </Link>

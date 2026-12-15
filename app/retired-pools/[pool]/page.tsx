@@ -69,6 +69,10 @@ export default async function Page({ params }: Props) {
         <section className="surface flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-base-content/65">
             Send them a small amount with a message: it shows up in their wallet. <Link href="/retired-pools" className="link">All retired pools</Link> ·{" "}
+            <Link href={`/retired-pools/delegators?pool=${poolHash}`} className="link">
+              With the delegators of other pools
+            </Link>{" "}
+            ·{" "}
             <a href={`https://cexplorer.io/pool/${poolHash}`} target="_blank" rel="noopener noreferrer" className="link">
               Pool on cexplorer
             </a>

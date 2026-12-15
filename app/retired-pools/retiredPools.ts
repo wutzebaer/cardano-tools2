@@ -49,9 +49,16 @@ export interface StrandedDelegator {
   amount: number;
   /** Seconds since 1970 of the last transaction that spent one of its outputs, null if none */
   lastTransaction: number | null;
+  /** The retired pool the address is stranded on */
+  poolHash: string;
 }
 
-/** The addresses still stranded on a retired pool, the largest first. Updated by the API once per epoch. */
-export async function getStrandedDelegators(poolHash: string): Promise<StrandedDelegator[]> {
-  return (await chainJson<StrandedDelegator[]>(`/retiredPools/${encodeURIComponent(poolHash)}/activity`)) ?? [];
+/**
+ * The addresses still stranded on a retired pool, or on all of them without one, the largest first. Those of all
+ * pools are many: the API lists the 20,000 largest, so a minimum keeps the list whole. Updated once per epoch.
+ */
+export async function getStrandedDelegators(poolHash?: string, minLovelace = 0): Promise<StrandedDelegator[]> {
+  const query = new URLSearchParams({ minAmount: String(Math.max(0, Math.round(minLovelace))) });
+  if (poolHash) query.set("poolHash", poolHash);
+  return (await chainJson<StrandedDelegator[]>(`/strandedDelegators?${query}`)) ?? [];
 }
