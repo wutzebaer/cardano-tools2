@@ -927,6 +927,7 @@ export interface components {
             /** Format: int64 */
             sum: number;
             operations: string[];
+            message?: string;
         };
         StakeAddress: {
             address?: string;

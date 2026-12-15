@@ -73,6 +73,8 @@ export default function WalletStatement() {
 
   const lines = useMemo(() => (rows ? statementLines(rows, prices[currency] ?? []) : []), [rows, prices, currency]);
   const visible = showAll ? lines : lines.slice(0, VISIBLE_ROWS);
+  // the column takes room: only there when a transaction of the statement carries a message
+  const hasMessages = lines.some((line) => line.message);
   const missingPrices = lines.some((line) => line.price == null);
 
   return (
@@ -143,6 +145,7 @@ export default function WalletStatement() {
                 <th className="text-right">{currency}</th>
                 <th className="text-right">Balance</th>
                 <th>Operations</th>
+                {hasMessages ? <th>Message</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -163,6 +166,7 @@ export default function WalletStatement() {
                   </td>
                   <td className="whitespace-nowrap text-right tabular-nums">{formatAda(line.balance)}</td>
                   <td className="text-xs text-base-content/65">{line.operations.map((operation) => OPERATION_LABELS[operation] ?? operation).join(", ")}</td>
+                  {hasMessages ? <td className="max-w-xs min-w-40 text-xs break-words whitespace-pre-line">{line.message}</td> : null}
                 </tr>
               ))}
             </tbody>
