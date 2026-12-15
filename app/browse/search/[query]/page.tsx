@@ -2,7 +2,11 @@ import BrowseTokens from "@/app/browse/BrowseTokens";
 import CollectionHeader from "@/app/browse/CollectionHeader";
 import { isPolicyId } from "@cardano/validation";
 import { getCollectionInfo } from "@cardano/wayup";
+import type { Metadata } from "next";
 import { Suspense } from "react";
+
+// one page per typed query, with the title of the whole site: none of them belongs in search engines
+export const metadata: Metadata = { title: "Token search", robots: { index: false } };
 
 /** A search for a policy shows its tokens, so what is known about the collection goes on top. */
 async function Collection({ policyId }: { policyId: string }) {

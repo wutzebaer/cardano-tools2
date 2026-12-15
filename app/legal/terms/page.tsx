@@ -3,7 +3,7 @@ import { PageHeader } from "@components/ui";
 import Link from "next/link";
 import { CONTACT_EMAIL, LegalHeading, LegalText } from "../Legal";
 
-export const metadata = { title: "Terms of Service" };
+export const metadata = { title: "Terms of Service", alternates: { canonical: "/legal/terms" } };
 
 export default function Page() {
   return (

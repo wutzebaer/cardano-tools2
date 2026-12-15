@@ -5,6 +5,7 @@ import CheckForm from "@/app/check/CheckForm";
 import Governance from "./Governance";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/votes" },
   title: "Cardano governance",
   description: "What Cardano is voting on right now and what was decided lately, in plain words, and how your representative and your stake pool voted.",
 };

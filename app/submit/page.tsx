@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ReactNode } from "react";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/submit" },
   title: "Submit API",
   description: "A public submit API for Cardano mainnet, served by the stake pool behind Cardano Tools: post a signed transaction and it goes to the network, no token needed.",
 };

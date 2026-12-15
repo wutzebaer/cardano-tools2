@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import TidyWallet from "./TidyWallet";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/tidy" },
   title: "Tidy wallet",
   description: "Clean up the UTxOs of a Cardano wallet: tokens bundled into few outputs, the ADA tied to them freed, and outputs set aside for collateral.",
 };

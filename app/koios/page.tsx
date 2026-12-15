@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import KoiosDocs from "./KoiosDocs";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/koios" },
   title: "Koios API",
   description: "A public Koios API for Cardano mainnet, served by the stake pool behind Cardano Tools: no token needed, every endpoint can be tried on the page.",
 };

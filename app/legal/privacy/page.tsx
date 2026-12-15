@@ -1,7 +1,7 @@
 import { PageHeader } from "@components/ui";
 import { CONTACT_EMAIL, LegalHeading, LegalText } from "../Legal";
 
-export const metadata = { title: "Privacy" };
+export const metadata = { title: "Privacy", alternates: { canonical: "/legal/privacy" } };
 
 export default function Page() {
   return (
