@@ -10,7 +10,7 @@ const INTRO = "Pick a token and buy it: it is minted for you in the same transac
 export async function generateMetadata({ params }: { params: Promise<{ policyId: string }> }) {
   const { policyId } = await params;
   const collection = await getPolicyCollection(policyId);
-  return { title: collection?.name ?? "NFT drop", description: collection?.description };
+  return { title: collection?.name ?? "NFT drop", description: collection?.description, alternates: { canonical: `/drop/${policyId}` } };
 }
 
 /** The heading of the drop, with what the seller registered about the collection: nobody checked it. */

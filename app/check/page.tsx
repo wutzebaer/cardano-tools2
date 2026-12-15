@@ -5,6 +5,7 @@ import type { ComponentType, SVGProps } from "react";
 import CheckForm from "./CheckForm";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/check" },
   title: "Staking check",
   description: "Check any Cardano address: is its stake pool active, retiring or saturated, what do its fees cost, is the choice about its voting rights made and are rewards waiting?",
 };

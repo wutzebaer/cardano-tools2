@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import MoveWallet from "./MoveWallet";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/close" },
   title: "Close wallet",
   description: "Empty a Cardano wallet into a new one: all ADA and tokens in one go, with the staking deposit and rewards if you stop staking.",
 };

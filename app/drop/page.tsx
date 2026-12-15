@@ -2,7 +2,7 @@ import { PageHeader } from "@components/ui";
 import Link from "next/link";
 import { YourDrops } from "./CreateDrop";
 
-export const metadata = { title: "My drops" };
+export const metadata = { title: "My drops", robots: { index: false } };
 
 /** The drops created in this browser, and a field to open any other. A drop is created on the mint page, where its tokens are put together. */
 export default function Page() {
