@@ -30,3 +30,10 @@ export const isAssetNameHex = (text: string) => /^([0-9a-f]{2}){1,32}$/.test(tex
 
 /** A transaction hash in lower-case hex, as the chain data and the wallets write it. */
 export const isTxHash = (text: string) => /^[0-9a-f]{64}$/.test(text);
+
+/**
+ * Whether a value may stand as one part of the path of a request to the chain data API: an address, a hash, a
+ * fingerprint, a handle or a number. Nothing that could end the part or leave it: "/", "?" and "#" are out, and so are
+ * "." and "..", which an address is resolved against even when they arrive percent-encoded.
+ */
+export const isPathPart = (value: unknown) => (typeof value === "number" ? Number.isSafeInteger(value) : typeof value === "string" && /^[A-Za-z0-9_.$@-]{1,200}$/.test(value) && !/^\.+$/.test(value));
