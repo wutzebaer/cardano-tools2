@@ -1,7 +1,7 @@
 // What counts as an address or an id. Run with `npm test`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isAssetNameHex, isDrepId, isMainnetStakeAddress, isPaymentAddress, isPolicyId, isPoolId, isStakeAddress, isTxHash, MAINNET_STAKE_ADDRESSES } from "../app/cardano/validation.ts";
+import { isAssetNameHex, isDrepId, isMainnetStakeAddress, isPathPart, isPaymentAddress, isPolicyId, isPoolId, isStakeAddress, isTxHash, MAINNET_STAKE_ADDRESSES } from "../app/cardano/validation.ts";
 
 const STAKE = "stake1u8gnr7qurn3j0k7vmqtv8c3zunppuym0s0s0s9a7pya9pfqdjvep8";
 const TEST_STAKE = `stake_test1${STAKE.slice(6)}`;
@@ -62,4 +62,9 @@ test("policy ids, asset names and transaction hashes are lower-case hex of their
   assert.equal(isTxHash("0F".repeat(32)), false);
   assert.equal(isTxHash("0f".repeat(31)), false);
   assert.equal(isTxHash("zz".repeat(32)), false);
+});
+
+test("a part of a request path is an id, never something that leaves the part", () => {
+  for (const good of ["stake1u9k8maputfwef7kjl6nvguupxcvllplpa967amss06fxwngzsj30w", "asset1abc", "my_handle", "sub@handle", "a.b-c", "$x", 673, "9f"]) assert.equal(isPathPart(good), true, String(good));
+  for (const bad of ["", ".", "..", "...", "../x", "a/b", "a?b", "a#b", "a b", "%2e%2e", "a".repeat(201), 1.5, null, undefined]) assert.equal(isPathPart(bad), false, String(bad));
 });

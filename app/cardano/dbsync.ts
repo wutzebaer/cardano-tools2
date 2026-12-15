@@ -3,10 +3,22 @@
 import { Answer, answer, UserError } from "@cardano/answer";
 import { chainApiUrl, chainFetch } from "@cardano/chain";
 import { paths } from "@cardano/dbsync.schema";
-import { isAssetNameHex, isPolicyId, isPoolId, isStakeAddress } from "@cardano/validation";
+import { isAssetNameHex, isPathPart, isPolicyId, isPoolId, isStakeAddress } from "@cardano/validation";
 import createClient from "openapi-fetch";
 
-const client = createClient<paths>({ baseUrl: chainApiUrl() });
+/**
+ * Every export of this module can be called from a browser with any text. A value that goes into the path of a
+ * request is therefore checked here, for all of them at once: a ".." would otherwise reach another endpoint of the API.
+ */
+function checkedPath(pathname: string, pathParams: Record<string, unknown>) {
+  return pathname.replace(/\{([^}]+)\}/g, (_, name: string) => {
+    const value = pathParams[name];
+    if (!isPathPart(value)) throw new Error("Not a valid address or id");
+    return encodeURIComponent(String(value));
+  });
+}
+
+const client = createClient<paths>({ baseUrl: chainApiUrl(), pathSerializer: checkedPath });
 
 async function handleRequest<T>(request: Promise<{ data?: T; error?: unknown }>): Promise<T> {
   const response = await request;
@@ -52,6 +64,15 @@ export async function getPoolOwners(poolHash: string): Promise<string[]> {
   return Array.isArray(owners) ? owners.filter((owner): owner is string => typeof owner === "string") : [];
 }
 
+/** A filter that arrives percent-encoded, as it is, and as it is if it is not properly encoded. */
+function decoded(text: string) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
 export async function getTokenFeed(beforeMintid?: number, afterMintid?: number) {
   return handleRequest(
     client.GET("/tokenFeed", {
@@ -64,8 +85,8 @@ export async function getTokenFeed(beforeMintid?: number, afterMintid?: number) 
 export async function getTokenSearch(filter: string, after?: string) {
   return handleRequest(
     client.GET("/tokenSearch", {
-      params: { query: { filter: decodeURIComponent(filter), after } },
-      querySerializer: { allowReserved: true },
+      // written into the address by the client, encoded: a filter cannot add a parameter of its own
+      params: { query: { filter: decoded(filter), after } },
       next: { revalidate: 10 },
     })
   );
