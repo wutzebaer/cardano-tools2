@@ -36,6 +36,9 @@ const ACTIVITY_CHOICES = [
   { value: "730", label: "Last 2 years" },
 ];
 
+/** The table lists at most this many addresses: the filters and the sending work on all of them */
+const ROWS_SHOWN = 500;
+
 /** How long ago the retirement was that stranded an address */
 const STRANDED_CHOICES = [
   { value: "", label: "Any time" },
@@ -268,7 +271,7 @@ export default function StrandedDelegators({
               </tr>
             </thead>
             <tbody>
-              {sorted.map((delegator) => (
+              {sorted.slice(0, ROWS_SHOWN).map((delegator) => (
                 <tr key={delegator.stakeAddress} className={excluded.has(delegator.stakeAddress) ? "opacity-40" : isActive(delegator) ? "" : "text-base-content/55"}>
                   <td className="font-mono text-xs" title={delegator.stakeAddress}>
                     <Link href={`/my?address=${delegator.stakeAddress}`} target="_blank" className="hover:text-primary hover:underline">
@@ -301,6 +304,11 @@ export default function StrandedDelegators({
             </tbody>
           </table>
           {sorted.length === 0 ? <p className="px-3 py-2 text-sm text-base-content/55">No address matches these filters.</p> : null}
+          {sorted.length > ROWS_SHOWN ? (
+            <p className="px-3 py-2 text-sm text-base-content/55">
+              The first <LocalNumber value={ROWS_SHOWN} /> of <LocalNumber value={sorted.length} /> addresses are listed. The filters and the sending take all of them.
+            </p>
+          ) : null}
         </div>
       </div>
       <p className="text-xs text-base-content/45">
