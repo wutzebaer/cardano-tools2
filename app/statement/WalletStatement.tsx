@@ -19,6 +19,9 @@ const VISIBLE_ROWS = 500;
 
 const subscribeNothing = () => () => {};
 
+/** A message as running text: wallets cut it into lines of 64 bytes, which is no place to break it. */
+const oneLine = (message?: string | null) => message?.split(/\s*\n\s*/).join(" ");
+
 const OPERATION_LABELS: Record<string, string> = {
   IN: "received",
   OUT: "sent",
@@ -166,7 +169,7 @@ export default function WalletStatement() {
                   </td>
                   <td className="whitespace-nowrap text-right tabular-nums">{formatAda(line.balance)}</td>
                   <td className="text-xs text-base-content/65">{line.operations.map((operation) => OPERATION_LABELS[operation] ?? operation).join(", ")}</td>
-                  {hasMessages ? <td className="max-w-xs min-w-40 text-xs break-words whitespace-pre-line">{line.message}</td> : null}
+                  {hasMessages ? <td className="max-w-xs min-w-40 text-xs break-words">{oneLine(line.message)}</td> : null}
                 </tr>
               ))}
             </tbody>
