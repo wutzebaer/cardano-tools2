@@ -8,6 +8,8 @@ export interface StatementInput {
   txHash?: string | null;
   change: number;
   operations: string[];
+  /** The message sent along with the transaction, its lines separated by line breaks */
+  message?: string | null;
 }
 
 export interface StatementLine extends StatementInput {
@@ -48,7 +50,7 @@ export function statementLines(rows: StatementInput[], prices: [number, number][
 }
 
 export function statementCsv(lines: StatementLine[], currency: string) {
-  const header = ["Timestamp", "Epoch", "TxHash", "Change ADA", `Price ${currency}`, `Change ${currency}`, "Balance ADA", "Operations"];
+  const header = ["Timestamp", "Epoch", "TxHash", "Change ADA", `Price ${currency}`, `Change ${currency}`, "Balance ADA", "Operations", "Message"];
   const rows = lines.map((line) => [
     line.timestamp,
     line.epoch,
@@ -58,6 +60,8 @@ export function statementCsv(lines: StatementLine[], currency: string) {
     line.fiat?.toFixed(2),
     csvAda(line.balance),
     line.operations.join(" "),
+    // one line per row: a line break inside a cell is more than many spreadsheet imports take
+    line.message?.replace(/\s*\n\s*/g, " "),
   ]);
   return csvText([header, ...rows]);
 }
