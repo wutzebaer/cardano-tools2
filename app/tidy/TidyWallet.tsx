@@ -10,6 +10,7 @@ import ConnectWallet from "@components/ConnectWallet";
 import TxResult from "@components/TxResult";
 import { Notice } from "@components/ui";
 import { useBrowserFormat } from "@components/useBrowserFormat";
+import { useHandle } from "@components/useHandles";
 import { ConnectedWallet } from "@components/useWallet";
 import * as lib from "@emurgo/cardano-serialization-lib-browser";
 import { useEffect, useState } from "react";
@@ -25,6 +26,7 @@ function Tidy({ wallet }: { wallet: ConnectedWallet }) {
   useBrowserFormat();
   const [loaded, setLoaded] = useState<{ wallet: ConnectedWallet; plan?: TidyPlan; error?: string } | null>(null);
   const [reload, setReload] = useState(0);
+  const handle = useHandle(wallet.stakeAddress);
   const [progress, setProgress] = useState<{ transaction: number; of: number } | null>(null);
   const [sending, setSending] = useState(false);
   const [txHashes, setTxHashes] = useState<string[] | null>(null);
@@ -154,7 +156,7 @@ function Tidy({ wallet }: { wallet: ConnectedWallet }) {
 
             <ul className="flex list-disc flex-col gap-1 pl-5 text-xs text-base-content/55">
               <li>
-                Everything goes to the wallet&apos;s own address <span className="font-mono">{shortenId(wallet.changeAddress, 12)}</span>, tokens of a policy next to each other, at most 30
+                Everything goes to the wallet&apos;s own address <span className="font-mono" title={wallet.changeAddress}>{shortenId(wallet.changeAddress, 12)}</span>{handle ? ` (${handle})` : ""}, tokens of a policy next to each other, at most 30
                 kinds in one output.
               </li>
               <li>A wallet that received on several addresses shows in this transaction that they belong together.</li>

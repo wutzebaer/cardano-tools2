@@ -1,4 +1,5 @@
-import { getPolicyRoyalties, getStakeHandles, getTokenDetailsByFingerprint, getTokenHolders } from "@cardano/dbsync";
+import { getPolicyRoyalties, getTokenDetailsByFingerprint, getTokenHolders } from "@cardano/dbsync";
+import { loadHandles } from "@cardano/handles";
 import { currentSlot, explorerAddressUrl, explorerAssetUrl, IS_MAINNET, slotToUnix } from "@cardano/network";
 import LocalTime from "@components/LocalTime";
 import { assetNameText } from "@cardano/readableName";
@@ -127,7 +128,7 @@ async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string;
   // the API reads the holders once an hour; they are known by their ADA Handle where they have one
   const shownHolders = holders.slice(0, tokenDetails.totalSupply === 1 ? 1 : 5);
   const stakeHolders = shownHolders.map((holder) => holder.address).filter((address) => address.startsWith("stake"));
-  const handles = new Map(stakeHolders.length ? (await getStakeHandles(stakeHolders).catch(() => [])).map((entry) => [entry.stakeAddress, entry.handle]) : []);
+  const handles = await loadHandles([...stakeHolders, ...(royalties?.address ? [royalties.address] : [])]);
   const royaltyRate = Number(royalties?.rate);
   const assetName = assetNameFromHex(tokenDetails.maName);
   // CIP-27: the token without a name is the one whose mint set the royalties of its policy
@@ -280,7 +281,7 @@ async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string;
                 <DetailRow label={holders.length === 1 ? "Owner" : "Holders"}>
                   <span className="flex flex-col items-end gap-1">
                     {shownHolders.map((holder) => {
-                      const handle = handles.get(holder.address);
+                      const handle = handles[holder.address];
                       return (
                         <span key={holder.address}>
                           <Link href={`/my?address=${encodeURIComponent(holder.address)}`} className="hover:text-primary" title={`${holder.address}: show the tokens of this wallet`}>
@@ -321,7 +322,7 @@ async function TokenDetail({ fingerprint, closeOverlay }: { fingerprint: string;
                     <>
                       <span className="font-sans text-base-content/55"> to </span>
                       <Link href={explorerAddressUrl(royalties.address)} target="_blank" className="hover:text-primary" title={royalties.address}>
-                        {shortenId(royalties.address, 12)}
+                        {handles[royalties.address] ? <span className="font-sans font-medium">${handles[royalties.address]}</span> : shortenId(royalties.address, 12)}
                       </Link>
                     </>
                   ) : null}

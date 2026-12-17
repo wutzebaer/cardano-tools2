@@ -5,7 +5,7 @@ import { answered } from "@cardano/answer";
 import { NETWORK } from "@cardano/network";
 import { formatAda, formatLocale } from "@cardano/format";
 import { ConnectWalletButton, Field, Notice, secondaryButtonClass, textareaClass, Clearable } from "@components/ui";
-import { useHandle } from "@components/useHandles";
+import { useHandle, useHandles } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
 import { ArrowDownTrayIcon, PrinterIcon } from "@heroicons/react/24/outline";
 import { useMemo, useState } from "react";
@@ -29,6 +29,8 @@ export default function TaxReport() {
   // without prices the rewards themselves are still worth listing
   const { currency, setCurrency, prices, priceError, ensurePrices } = usePrices();
   const [loaded, setLoaded] = useState<{ rows: StatementRow[]; addresses: string[]; at: number } | null>(null);
+  // on the printed report the handle stands next to the address, which is what counts as the proof
+  const reportHandles = useHandles(loaded?.addresses ?? []);
   const [loading, setLoading] = useState(false);
   const [year, setYear] = useState<number | null>(null);
 
@@ -147,7 +149,7 @@ export default function TaxReport() {
         <div className="surface flex flex-col gap-4 p-4 sm:p-5">
           <div>
             <h2 className="text-lg font-semibold tracking-tight">Staking rewards {shownTotal.year}</h2>
-            <p className="mt-1 break-all font-mono text-[11px] text-base-content/55">{loaded?.addresses.join(", ")}</p>
+            <p className="mt-1 break-all font-mono text-[11px] text-base-content/55">{loaded?.addresses.map((address) => (reportHandles[address] ? `$${reportHandles[address]} (${address})` : address)).join(", ")}</p>
           </div>
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
             <div>

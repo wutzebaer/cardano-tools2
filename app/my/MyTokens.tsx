@@ -7,7 +7,7 @@ import { registrySubject } from "@cardano/tokenRegistry";
 import { Verified } from "@components/JpgStoreIcons";
 import TokenCard from "@components/TokenCard";
 import { ConnectWalletButton, Field, Notice, textareaClass, Clearable } from "@components/ui";
-import { useHandle } from "@components/useHandles";
+import { useHandle, useHandles } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -45,8 +45,10 @@ export default function MyTokens() {
   const [typed, setInput] = useState<string | null>(null);
   const walletHandle = useHandle(wallet?.stakeAddress);
   const stored = useSyncExternalStore(subscribeNothing, () => localStorage.getItem(ADDRESSES_KEY) ?? "", () => "");
-  // one address per line in the field, however they were given
-  const input = typed ?? ((query || stored).split(/[\s,;]+/).filter(Boolean).join("\n") || walletHandle || wallet?.stakeAddress || "");
+  // one address per line in the field, however they were given, and as the handle where its wallet owns one
+  const searched = (query || stored).split(/[\s,;]+/).filter(Boolean);
+  const searchedHandles = useHandles(searched);
+  const input = typed ?? (searched.map((address) => (searchedHandles[address] ? `$${searchedHandles[address]}` : address)).join("\n") || walletHandle || wallet?.stakeAddress || "");
   const [result, setResult] = useState<{ query: string; data?: AddressTokens; error?: string } | null>(null);
   const currency = useSyncExternalStore(onCurrency, storedCurrency, (): Currency => "EUR");
 
