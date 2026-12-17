@@ -4,7 +4,7 @@ import ErrorToast from "@components/ErrorToast";
 import { IS_MAINNET, NETWORK } from "@cardano/network";
 import { POOL_TICKER, TELEGRAM_URL } from "@cardano/pool";
 import { SITE_URL } from "@cardano/site";
-import { ArrowRightStartOnRectangleIcon, BookOpenIcon, BuildingLibraryIcon, CalculatorIcon, CodeBracketIcon, CpuChipIcon, DocumentTextIcon, FireIcon, GiftIcon, HomeIcon, NoSymbolIcon, LockClosedIcon, PaperAirplaneIcon, RectangleStackIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
+import { ArrowRightStartOnRectangleIcon, BookOpenIcon, BuildingLibraryIcon, CalculatorIcon, CheckBadgeIcon, CodeBracketIcon, CpuChipIcon, DocumentTextIcon, FireIcon, GiftIcon, HomeIcon, NoSymbolIcon, LockClosedIcon, PaperAirplaneIcon, RectangleStackIcon, ScaleIcon, RocketLaunchIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, Squares2X2Icon, WalletIcon } from "@heroicons/react/24/outline";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Image from "next/image";
@@ -120,6 +120,9 @@ export default function RootLayout({
                   </NavLink>
                   <NavLink href="/drop" icon={<ShoppingBagIcon className="size-5" />}>
                     My drops
+                  </NavLink>
+                  <NavLink href="/collection" icon={<CheckBadgeIcon className="size-5" />}>
+                    Get verified
                   </NavLink>
                   <NavLink href="/burn" icon={<FireIcon className="size-5" />}>
                     Burn

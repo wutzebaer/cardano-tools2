@@ -18,6 +18,7 @@ export type PageArtName =
   | "wrapped"
   | "tax"
   | "drops"
+  | "verify"
   | "guides"
   | "koios"
   | "submit"
@@ -276,6 +277,19 @@ const ART: Record<PageArtName, { drawing: (stroke: string, fill: string, accent:
         <path d={sparkle(322, 44, 10)} fill={fill} opacity="0.8" />
         <path d={sparkle(176, 112, 8)} fill={fill} opacity="0.65" />
         <path d={sparkle(184, 40, 6)} fill={fill} opacity="0.5" />
+      </>
+    ),
+  },
+  verify: {
+    drawing: (stroke, fill, accent) => (
+      <>
+        <path d="M250 38L260 46L272 44L276 56L288 60L286 72L294 82L286 92L288 104L276 108L272 120L260 118L250 126L240 118L228 120L224 108L212 104L214 92L206 82L214 72L212 60L224 56L228 44L240 46Z" fill={fill} opacity="0.12" />
+        <path d="M250 38L260 46L272 44L276 56L288 60L286 72L294 82L286 92L288 104L276 108L272 120L260 118L250 126L240 118L228 120L224 108L212 104L214 92L206 82L214 72L212 60L224 56L228 44L240 46Z" stroke={stroke} strokeWidth="2.5" strokeLinejoin="round" />
+        <circle cx="250" cy="82" r="25" stroke={stroke} strokeWidth="1.5" opacity="0.5" />
+        <path d="M238 83l8 8 17-18" stroke={accent} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={sparkle(318, 36, 13)} fill={fill} />
+        <path d={sparkle(176, 50, 8)} fill={fill} opacity="0.7" />
+        <path d={sparkle(320, 124, 7)} fill={fill} opacity="0.6" />
       </>
     ),
   },

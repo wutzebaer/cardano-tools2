@@ -25,6 +25,7 @@ const SECTIONS: Record<PageArtName, string> = {
   browse: "Tokens",
   mint: "For creators",
   drops: "For creators",
+  verify: "For creators",
   burn: "For creators",
   rewards: "For pool operators",
   retired: "For pool operators",

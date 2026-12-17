@@ -15,6 +15,7 @@ import TxResult from "@components/TxResult";
 import { ExternalLink, Notice, secondaryButtonClass, StepNumber } from "@components/ui";
 import { ConnectedWallet } from "@components/useWallet";
 import { CodeBracketIcon, ExclamationTriangleIcon, MinusIcon, PlusIcon } from "@heroicons/react/24/outline";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import MetadataEditor from "./MetadataEditor";
@@ -105,6 +106,11 @@ function PolicyChoice({ wallet, selection, step, onRoyaltyStatus }: { wallet: Co
   return (
     <PolicySelector keyHash={wallet.keyHash} selection={selection} step={step}>
       {policy && !selection.loading ? <RoyaltyPrompt key={policy.policyId} wallet={wallet} policy={policy} minted={selection.minted.has(policy.policyId)} onStatus={onRoyaltyStatus} /> : null}
+      {policy && selection.minted.has(policy.policyId) ? (
+        <Link className="link self-start text-sm" href={`/collection/${policy.policyId}`}>
+          Get this collection verified on Wayup
+        </Link>
+      ) : null}
     </PolicySelector>
   );
 }

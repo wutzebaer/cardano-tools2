@@ -1,6 +1,6 @@
 import { getTokenDetailsByFingerprint } from "@cardano/dbsync";
 import { shortenId } from "@cardano/format";
-import { assetNameFromHex } from "@cardano/hex";
+import { assetNameText } from "@cardano/readableName";
 import { parseMetadata } from "@cardano/tokenMetadata";
 import TokenDetail from "@components/TokenDetail";
 import { Loading } from "@components/ui";
@@ -14,7 +14,8 @@ type Props = { params: Promise<{ fingerprint: string }> };
 function tokenName(details: { metadata?: unknown; maPolicyId: string; maName: string }, fingerprint: string) {
   const metadata = parseMetadata(details.metadata, details.maPolicyId, details.maName);
   const name = typeof metadata.name === "string" ? metadata.name.trim() : "";
-  return name || assetNameFromHex(details.maName).replace(/[\u0000-\u001f]/g, "").trim() || shortenId(fingerprint, 10);
+  // contracts name tokens by a hash, whose bytes read as gibberish: those get the fingerprint
+  return name || assetNameText(details.maName)?.trim() || shortenId(fingerprint, 10);
 }
 
 /**
