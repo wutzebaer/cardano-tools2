@@ -34,6 +34,29 @@ export default async function TokenListing({ policyId, assetNameHex, name, image
   // the fee goes to DexHunter's handle, looked up only for a token that still needs it
   const feeAddress = dexHunter === false ? await getAddressByHandle(DEXHUNTER_FEE_HANDLE).then((found) => found?.paymentAddress ?? null, () => null) : null;
 
+  const minswapSteps = (
+    <>
+      <div className="flex flex-col">
+        <Row state={logoAccepted ? "done" : "open"} title="Logo">
+          {registry?.logo ? (
+            <>Found in the Cardano Token Registry.</>
+          ) : logoAccepted ? (
+            <>Found in the token&apos;s own CIP-68 metadata.</>
+          ) : (
+            <>Minswap needs a logo in the Cardano Token Registry or in the token&apos;s CIP-68 metadata. Add one with the steps of the line Name and logo in wallets.</>
+          )}
+        </Row>
+        <Row state="unknown" title="A pool with at least 1,000 ADA on Minswap">
+          Check it yourself on Minswap: search the token there and look at its pool. Without such a pool the request is turned down.
+        </Row>
+        <Row state="unknown" title="The policy ID, public">
+          Post the policy ID on the project&apos;s X account, or show it on the start page of its website. Minswap checks that it is there.
+        </Row>
+      </div>
+      <MinswapSteps id={id} policyId={policyId} decimals={units.decimals} found={{ project: title, ticker, website: website ?? registry?.url, twitter }} />
+    </>
+  );
+
   return (
     <section id={`token-${assetNameHex}`} className="surface flex scroll-mt-6 flex-col gap-5 p-5">
       <div className="flex items-center gap-4">
@@ -46,19 +69,26 @@ export default async function TokenListing({ policyId, assetNameHex, name, image
       </div>
 
       <div className="flex flex-col">
-        <Row state={registry || onChain ? "done" : "open"} title="Name and logo in wallets">
+        <Row
+          state={registry || onChain ? "done" : "open"}
+          title="Name and logo in wallets"
+          steps={registryOpen ? <RegistrySteps policyId={policyId} assetNameHex={assetNameHex} name={title} ticker={ticker} url={website} decimals={units.decimals} /> : undefined}
+        >
           {registry ? (
             <>Done: the token is in the Cardano Token Registry. </>
           ) : onChain ? (
-            <>Done: a CIP-68 token, wallets read its name and logo from the chain. The Token Registry is not needed. </>
+            <>Done: a CIP-68 token, wallets read its name, ticker and logo from the chain.</>
           ) : (
-            <>Not yet: without it wallets know no ticker, decimals or logo of the token. Put it into the Cardano Token Registry, the steps are below. </>
+            <>Not yet: without it wallets know no ticker, decimals or logo of the token. Put it into the Cardano Token Registry, free. </>
           )}
-          <ExternalLink className="link inline-flex items-center gap-1 whitespace-nowrap" href={REGISTRY_REPO}>
-            The registry
-          </ExternalLink>
+          {/* a CIP-68 token has nothing to do with the registry: no link to it */}
+          {onChain ? null : (
+            <ExternalLink className="link inline-flex items-center gap-1 whitespace-nowrap" href={REGISTRY_REPO}>
+              The registry
+            </ExternalLink>
+          )}
         </Row>
-        <Row state={listing === "verified" ? "done" : listing === null ? "unknown" : "open"} title="Verified on Minswap">
+        <Row state={listing === "verified" ? "done" : listing === null ? "unknown" : "open"} title="Verified on Minswap" steps={listing === "verified" ? undefined : minswapSteps}>
           {listing === "verified" ? (
             <>Done: the token is on Minswap&apos;s list of verified tokens. </>
           ) : listing === "unverified" ? (
@@ -66,58 +96,26 @@ export default async function TokenListing({ policyId, assetNameHex, name, image
           ) : listing === null ? (
             <>GitHub did not answer. Try again in a minute. </>
           ) : (
-            <>Not yet. Check the three conditions below, then follow the steps. </>
+            <>Not yet. Three conditions, then a fee of 100 ADA and a request on GitHub. </>
           )}
           <ExternalLink className="link inline-flex items-center gap-1 whitespace-nowrap" href={MINSWAP_REPO}>
             Minswap&apos;s list
           </ExternalLink>
         </Row>
-        {listing === "verified" ? null : (
-          <>
-            <Row state={logoAccepted ? "done" : "open"} title="Logo">
-              {registry?.logo ? (
-                <>Found in the Cardano Token Registry.</>
-              ) : logoAccepted ? (
-                <>Found in the token&apos;s own CIP-68 metadata.</>
-              ) : (
-                <>Minswap needs a logo in the Cardano Token Registry or in the token&apos;s CIP-68 metadata. Add one with the registry steps above.</>
-              )}
-            </Row>
-            <Row state="unknown" title="A pool with at least 1,000 ADA on Minswap">
-              Check it yourself on Minswap: search the token there and look at its pool. Without such a pool the request is turned down.
-            </Row>
-            <Row state="unknown" title="The policy ID, public">
-              Post the policy ID on the project&apos;s X account, or show it on the start page of its website. Minswap checks that it is there.
-            </Row>
-          </>
-        )}
-        <Row state={dexHunter ? "done" : dexHunter === null ? "unknown" : "open"} title="Verified on DexHunter">
+        <Row
+          state={dexHunter ? "done" : dexHunter === null ? "unknown" : "open"}
+          title="Verified on DexHunter"
+          steps={dexHunter === false ? <DexHunterSteps id={id} policyId={policyId} feeAddress={feeAddress} logo={logo} found={{ ticker, x: xUsername(twitter) }} /> : undefined}
+        >
           {dexHunter ? (
             <>Done: DexHunter lists the token as verified.</>
           ) : dexHunter === null ? (
             <>DexHunter did not answer. Try again in a minute.</>
           ) : (
-            <>Not yet. DexHunter takes requests through a form in its Discord, with a fee: the steps are below.</>
+            <>Not yet. A fee of 150 ADA, then a form its team posted in its Discord.</>
           )}
         </Row>
       </div>
-
-      {registryOpen ? (
-        <div className="flex flex-col gap-4">
-          <h3 className="section-label">Into the Cardano Token Registry · free</h3>
-          <RegistrySteps policyId={policyId} assetNameHex={assetNameHex} name={title} ticker={ticker} url={website} decimals={units.decimals} />
-        </div>
-      ) : null}
-
-      {listing === "verified" ? null : <h3 className="section-label">Onto Minswap&apos;s list</h3>}
-      {listing === "verified" ? null : <MinswapSteps id={id} policyId={policyId} decimals={units.decimals} found={{ project: title, ticker, website: website ?? registry?.url, twitter }} />}
-
-      {dexHunter === false ? (
-        <div className="flex flex-col gap-4">
-          <h3 className="section-label">Onto DexHunter&apos;s list</h3>
-          <DexHunterSteps id={id} policyId={policyId} feeAddress={feeAddress} logo={logo} found={{ ticker, x: xUsername(twitter) }} />
-        </div>
-      ) : null}
     </section>
   );
 }

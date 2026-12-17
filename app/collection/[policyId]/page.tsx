@@ -9,7 +9,7 @@ import Row from "./Row";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { ReactNode, Suspense } from "react";
 import WayupSteps from "./WayupSteps";
 import TokenListing from "./TokenListing";
 import { cip67Label } from "@cardano/hex";
@@ -72,20 +72,20 @@ async function CollectionStatus({ policyId }: { policyId: string }) {
     <div className="flex flex-col gap-5">
       {collection ? (
         <>
-          <div className="surface flex items-center gap-4 p-5">
-            {picture ? <IpfsImage width="64" height="64" className="size-16 shrink-0 rounded-field object-cover" src={toIpfsUrl(picture)} alt="" unoptimized /> : null}
-            <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-white">{name ?? "Collection without a name"}</h2>
-              <p className="break-all font-mono text-xs text-base-content/55">{policyId}</p>
-              <Link className="link text-sm" href={`/browse/search/${policyId}`}>
-                See its tokens
-              </Link>
+          <section className="surface flex flex-col gap-5 p-5">
+            <div className="flex items-center gap-4">
+              {picture ? <IpfsImage width="64" height="64" className="size-16 shrink-0 rounded-field object-cover" src={toIpfsUrl(picture)} alt="" unoptimized /> : null}
+              <div className="min-w-0">
+                <p className="section-label text-primary">Non-fungible tokens (NFT)</p>
+                <h2 className="text-lg font-semibold text-white">{name ?? "Collection without a name"}</h2>
+                <p className="break-all font-mono text-xs text-base-content/55">{policyId}</p>
+                <Link className="link text-sm" href={`/browse/search/${policyId}`}>
+                  See its tokens
+                </Link>
+              </div>
             </div>
-          </div>
 
-          <section className="surface flex flex-col gap-1 p-5">
-            <h2 className="mb-2 font-semibold text-white">Checklist</h2>
-            <WayupRow wayup={wayup} policyId={policyId} />
+            <div className="flex flex-col">
             <Row state={registered ? "done" : "open"} title="Name on chain (CIP-88)">
               {registered ? (
                 <>Registered as &ldquo;{registered.name}&rdquo;. Wallets and explorers can read it without asking anybody.</>
@@ -108,30 +108,25 @@ async function CollectionStatus({ policyId }: { policyId: string }) {
                 <>None. Optional: without them sales pay nothing to the creator.</>
               )}
             </Row>
-            {/* a token of the policy gets its own card below the long Wayup steps: the checklist points there */}
-            {fungibles.slice(0, LISTED_FUNGIBLES).map((fungible) => (
-              <Row key={fungible.maName} state="unknown" title={`Fungible token ${fungible.name ?? fungible.maName}`}>
-                This policy also has a fungible token, with its own steps for wallets and Minswap.{" "}
-                <a className="link" href={`#token-${fungible.maName}`}>
-                  Go to the token
-                </a>
-              </Row>
-            ))}
+            <WayupRow
+              wayup={wayup}
+              policyId={policyId}
+              steps={
+                <WayupSteps
+                  policyId={policyId}
+                  name={name ?? ""}
+                  description={wayup?.description ?? registered?.description ?? ""}
+                  picture={picture ? toIpfsUrl(picture) : undefined}
+                  website={wayup?.socials.website ?? ""}
+                  x={wayup?.socials.twitter ?? ""}
+                  discord={wayup?.socials.discord ?? ""}
+                />
+              }
+            />
+            </div>
           </section>
         </>
       ) : null}
-
-      {!collection || wayup?.verified ? null : (
-        <WayupSteps
-          policyId={policyId}
-          name={name ?? ""}
-          description={wayup?.description ?? registered?.description ?? ""}
-          picture={picture ? toIpfsUrl(picture) : undefined}
-          website={wayup?.socials.website ?? ""}
-          x={wayup?.socials.twitter ?? ""}
-          discord={wayup?.socials.discord ?? ""}
-        />
-      )}
 
       {fungibles.slice(0, LISTED_FUNGIBLES).map((fungible) => (
         <Suspense key={fungible.maName} fallback={<Loading>Asking Minswap&apos;s list</Loading>}>
@@ -142,7 +137,7 @@ async function CollectionStatus({ policyId }: { policyId: string }) {
   );
 }
 
-function WayupRow({ wayup, policyId }: { wayup: WayupCollection | null; policyId: string }) {
+function WayupRow({ wayup, policyId, steps }: { wayup: WayupCollection | null; policyId: string; steps: ReactNode }) {
   const link = (
     <ExternalLink className="link inline-flex items-center gap-1 whitespace-nowrap text-sm" href={`https://www.wayup.io/collection/${policyId}`}>
       Open on Wayup
@@ -156,8 +151,8 @@ function WayupRow({ wayup, policyId }: { wayup: WayupCollection | null; policyId
     );
   }
   return (
-    <Row state={wayup.verified ? "done" : "open"} title="Verified on Wayup">
-      {wayup.verified ? <>Done: the collection has its badge, its name and pictures on Wayup. </> : <>Not yet. Follow the steps below, it takes a few minutes. </>}
+    <Row state={wayup.verified ? "done" : "open"} title="Verified on Wayup" steps={wayup.verified ? undefined : steps}>
+      {wayup.verified ? <>Done: the collection has its badge, its name and pictures on Wayup. </> : <>Not yet. Free, through a ticket on Wayup&apos;s Discord: a few minutes. </>}
       {link}
     </Row>
   );
