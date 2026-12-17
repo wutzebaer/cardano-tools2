@@ -1,3 +1,4 @@
+import { getPoolCheck } from "@cardano/dbsync";
 import { currentEpoch } from "@cardano/network";
 import { shortenId } from "@cardano/format";
 import { isPoolId } from "@cardano/validation";
@@ -5,7 +6,7 @@ import { Loading, Notice, PageHeader } from "@components/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getRetiredPools, getStrandedDelegators, totalPerPool } from "../retiredPools";
+import { getPoolDelegators, getRetiredPools, getStrandedDelegators, totalPerPool } from "../retiredPools";
 import StrandedDelegators from "./StrandedDelegators";
 
 export const dynamic = "force-dynamic";
@@ -20,12 +21,24 @@ async function poolOf(params: Props["params"]) {
   return { poolHash, pool: totalPerPool(retirements)[0] };
 }
 
+/** A pool that has announced no retirement, null for one that has or that does not exist */
+async function activePool(poolHash: string) {
+  if (!isPoolId(poolHash)) return null;
+  const check = await getPoolCheck(poolHash).catch(() => null);
+  return check && check.retiringEpoch == null ? check : null;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { poolHash, pool } = await poolOf(params);
-  const label = pool?.tickerName ?? shortenId(poolHash, 10);
+  if (!pool) {
+    const active = await activePool(poolHash);
+    // reached by its address only: no page for the search engines
+    return { title: active ? `The delegators of ${active.ticker ?? shortenId(poolHash, 10)}` : "Retired pool", robots: { index: false } };
+  }
+  const label = pool.tickerName ?? shortenId(poolHash, 10);
   return {
     title: `Retired pool ${label}: the delegators still on it`,
-    description: pool ? `${pool.delegators} stake addresses with ADA are still on ${label}, which retired in epoch ${pool.retiringEpoch}: they earn nothing until they delegate again.` : undefined,
+    description: `${pool.delegators} stake addresses with ADA are still on ${label}, which retired in epoch ${pool.retiringEpoch}: they earn nothing until they delegate again.`,
     alternates: { canonical: `/retired-pools/${poolHash}` },
   };
 }
@@ -36,15 +49,51 @@ async function readDelegators(poolHash: string) {
   return { delegators, now: Date.now() / 1000 };
 }
 
-async function Delegators({ poolHash }: { poolHash: string }) {
+/** The delegators of a pool that goes on: its operator may have said elsewhere that it will retire */
+async function ActiveDelegators({ poolHash, ticker, total }: { poolHash: string; ticker: string | null; total: number }) {
+  const { delegators, now } = await readActive(poolHash);
+  if (!delegators) return <Notice tone="warning">The delegators could not be read. Try again in a minute.</Notice>;
+  if (delegators.length === 0) return <Notice>No address with ADA delegates to this pool.</Notice>;
+  return (
+    <>
+      {total > ACTIVE_LISTED ? <Notice>This pool has {total.toLocaleString("en-US")} delegators: the {ACTIVE_LISTED.toLocaleString("en-US")} largest are loaded.</Notice> : null}
+      <StrandedDelegators delegators={delegators} now={now} ticker={ticker} />
+    </>
+  );
+}
+
+/** The API lists at most this many delegators of a pool that goes on */
+const ACTIVE_LISTED = 3000;
+
+async function readActive(poolHash: string) {
+  const delegators = await getPoolDelegators(poolHash).catch(() => null);
+  return { delegators, now: Date.now() / 1000 };
+}
+
+async function Delegators({ poolHash, ticker }: { poolHash: string; ticker: string | null }) {
   const { delegators, now } = await readDelegators(poolHash);
   if (!delegators) return <Notice tone="warning">The delegators could not be read. Try again in a minute.</Notice>;
   if (delegators.length === 0) return <Notice>No address with ADA is stranded on this pool.</Notice>;
-  return <StrandedDelegators delegators={delegators} now={now} />;
+  return <StrandedDelegators delegators={delegators} now={now} ticker={ticker} />;
 }
 
 export default async function Page({ params }: Props) {
   const { poolHash, pool } = await poolOf(params);
+  const active = pool ? null : await activePool(poolHash);
+  if (active) {
+    return (
+      <>
+        <PageHeader title={active.ticker ? `${active.ticker}${active.name ? ` · ${active.name}` : ""}` : shortenId(poolHash, 10)} art="retired">
+          This pool has not announced a retirement on the chain: it still works, and its delegators still earn rewards. Write to them only if you know that it will close.
+        </PageHeader>
+        <div className="flex flex-col gap-6">
+          <Suspense fallback={<Loading>Reading the delegators, this can take half a minute</Loading>}>
+            <ActiveDelegators poolHash={poolHash} ticker={active.ticker ?? null} total={active.delegators} />
+          </Suspense>
+        </div>
+      </>
+    );
+  }
   if (!pool) {
     return (
       <>
@@ -82,7 +131,7 @@ export default async function Page({ params }: Props) {
           </a>
         </section>
         <Suspense fallback={<Loading>Reading the delegators</Loading>}>
-          <Delegators poolHash={poolHash} />
+          <Delegators poolHash={poolHash} ticker={pool.tickerName} />
         </Suspense>
       </div>
     </>

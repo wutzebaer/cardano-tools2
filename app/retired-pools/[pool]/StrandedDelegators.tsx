@@ -18,6 +18,9 @@ import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
 import Link from "next/link";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import type { StrandedDelegator } from "../retiredPools";
+
+/** The retirement epoch of the addresses of a pool that has announced none */
+const NOT_RETIRING = 0;
 import { Dir, sortRows } from "../sorting";
 
 const DAY = 24 * 60 * 60;
@@ -52,6 +55,24 @@ const STRANDED_CHOICES = [
 export interface PoolChoice {
   poolHash: string;
   label: string;
+  ticker?: string | null;
+}
+
+/**
+ * The message the sending starts with: it names the pool where all picked addresses were on the same one with a ticker,
+ * and says what the chain says of the retirement. Empty for a pool that has announced none: the sender has to word that.
+ */
+function defaultMessage(ticker: string | null, recipients: StrandedDelegator[], now: number) {
+  if (recipients.some((recipient) => recipient.retiringEpoch === NOT_RETIRING)) return "";
+  const upcoming = recipients.filter((recipient) => epochStartUnix(recipient.retiringEpoch) > now).length;
+  const pool = `Your stake pool ${ticker ? `${ticker} ` : ""}`;
+  const what =
+    upcoming === 0
+      ? `${pool}retired, so your ADA earns no rewards anymore.`
+      : upcoming === recipients.length
+        ? `${pool}is retiring, then your ADA earns no rewards anymore.`
+        : `${pool}retired or is about to: your ADA earns no rewards then.`;
+  return `${what} Delegate again to keep earning, e.g. to the small pool TOOLS (0% margin), or find another one on cardano-tools.io/check`;
 }
 
 /** The columns to sort by, each with the direction it starts in */
@@ -99,6 +120,7 @@ export default function StrandedDelegators({
   pools,
   initialPool = "",
   floorAda = 0,
+  ticker = null,
 }: {
   delegators: StrandedDelegator[];
   now: number;
@@ -107,6 +129,8 @@ export default function StrandedDelegators({
   initialPool?: string;
   /** Addresses with less ADA than this are not loaded */
   floorAda?: number;
+  /** The ticker of the pool, where the addresses are those of one pool */
+  ticker?: string | null;
 }) {
   const [minAda, setMinAda] = useState("");
   const [activeDays, setActiveDays] = useState("");
@@ -117,6 +141,7 @@ export default function StrandedDelegators({
     () => loaded.filter((delegator) => (!pool || delegator.poolHash === pool) && (!strandedDays || now - epochStartUnix(delegator.retiringEpoch) < Number(strandedDays) * DAY)),
     [loaded, pool, strandedDays, now]
   );
+  const tickers = useMemo(() => new Map((pools ?? []).map((choice) => [choice.poolHash, choice.ticker ?? null])), [pools]);
   const poolLabels = useMemo(() => new Map((pools ?? []).map((choice) => [choice.poolHash, choice.label])), [pools]);
   const showPool = pools != null && !pool;
   const [sorting, setSorting] = useState<{ key: Column; dir: Dir }>({ key: "amount", dir: "desc" });
@@ -135,8 +160,12 @@ export default function StrandedDelegators({
   const filtered = useMemo(() => activeEnough.filter((delegator) => delegator.amount >= minLovelace), [activeEnough, minLovelace]);
   const sorted = useMemo(() => sortRows(filtered, sorting.dir, VALUES[sorting.key]), [filtered, sorting]);
   // a pool that retired more than once: which retirement stranded an address
+  const goesOn = delegators.some((delegator) => delegator.retiringEpoch === NOT_RETIRING);
   const severalRetirements = new Set(delegators.map((delegator) => delegator.retiringEpoch)).size > 1;
   const recipients = useMemo(() => filtered.filter((delegator) => !excluded.has(delegator.stakeAddress)), [filtered, excluded]);
+  // the ticker the message names: only where all picked addresses were on the same pool
+  const recipientPools = new Set(recipients.map((delegator) => delegator.poolHash));
+  const recipientTicker = pools == null ? ticker : recipientPools.size === 1 ? (tickers.get([...recipientPools][0]) ?? null) : null;
   const totalLovelace = delegators.reduce((sum, delegator) => sum + delegator.amount, 0);
   const pickedLovelace = recipients.reduce((sum, delegator) => sum + delegator.amount, 0);
   const share = (lovelace: number) => (totalLovelace > 0 ? (lovelace / totalLovelace) * 100 : 0);
@@ -183,8 +212,8 @@ export default function StrandedDelegators({
   return (
     <div className="flex flex-col gap-6">
       <section className="grid gap-3 sm:grid-cols-3">
-        <Stat value={<LocalNumber value={delegators.length} />} label="stranded addresses with ADA" />
-        <Stat value={ada(delegators.reduce((sum, delegator) => sum + delegator.amount, 0))} label="earn nothing there" />
+        <Stat value={<LocalNumber value={delegators.length} />} label={goesOn ? "addresses with ADA delegate to it" : "stranded addresses with ADA"} />
+        <Stat value={ada(delegators.reduce((sum, delegator) => sum + delegator.amount, 0))} label={goesOn ? "on these addresses" : "earn nothing there"} />
         <Stat value={<LocalNumber value={delegators.filter(isActive).length} />} label={`signed a transaction in the last ${ACTIVE_DAYS} days`} />
       </section>
 
@@ -245,7 +274,7 @@ export default function StrandedDelegators({
         </label>
         <p className="text-sm text-base-content/65 sm:col-span-2">
           <LocalNumber value={recipients.length} /> of <LocalNumber value={delegators.length} /> addresses picked, holding {ada(pickedLovelace)}:{" "}
-          <span className="font-semibold text-base-content"><LocalNumber value={totalLovelace > 0 ? Math.round((pickedLovelace / totalLovelace) * 1000) / 10 : 0} /> %</span> of the ADA stranded {pools && !pool ? "on these pools" : "on this pool"}.
+          <span className="font-semibold text-base-content"><LocalNumber value={totalLovelace > 0 ? Math.round((pickedLovelace / totalLovelace) * 1000) / 10 : 0} /> %</span> of the ADA {goesOn ? "of these delegators" : pools && !pool ? "stranded on these pools" : "stranded on this pool"}.
         </p>
       </section>
 
@@ -254,7 +283,7 @@ export default function StrandedDelegators({
         <p className="text-sm text-base-content/65">
           Each picked address gets a small amount with your message, which their wallet shows with the transaction. Addresses whose owner signed nothing for years probably never read it.
         </p>
-        <ConnectWallet message="Connect the wallet that pays the small amounts.">{(wallet) => <Sender wallet={wallet} recipients={recipients} />}</ConnectWallet>
+        <ConnectWallet message="Connect the wallet that pays the small amounts.">{(wallet) => <Sender wallet={wallet} recipients={recipients} suggestion={defaultMessage(recipientTicker, recipients, now)} />}</ConnectWallet>
       </section>
 
       <div className="surface p-2 sm:p-4">
@@ -313,7 +342,7 @@ export default function StrandedDelegators({
       </div>
       <p className="text-xs text-base-content/45">
         The last own transaction is when the address last spent one of its outputs, so its owner signed it; ADA sent to it does not count. Greyed out: nothing signed in the last {ACTIVE_DAYS} days.
-        Updated once per epoch.
+        {goesOn ? "Updated every hour." : "Updated once per epoch."}
       </p>
     </div>
   );
@@ -329,9 +358,11 @@ interface Run {
   sent: string[];
 }
 
-function Sender({ wallet, recipients }: { wallet: ConnectedWallet; recipients: StrandedDelegator[] }) {
+function Sender({ wallet, recipients, suggestion }: { wallet: ConnectedWallet; recipients: StrandedDelegator[]; suggestion: string }) {
   const [perAddress, setPerAddress] = useState("1");
-  const [message, setMessage] = useState("");
+  /** The message as typed: until then the default, which follows the pool of the picked addresses */
+  const [typed, setTyped] = useState<string | null>(null);
+  const message = typed ?? suggestion;
   const [funds, setFunds] = useState<{ wallet: ConnectedWallet; lovelace: bigint } | null>(null);
   /** Payment address per stake address, read for the picked ones */
   const [addresses, setAddresses] = useState<{ key: string; map: Map<string, string> } | null>(null);
@@ -455,7 +486,7 @@ function Sender({ wallet, recipients }: { wallet: ConnectedWallet; recipients: S
             className={`${inputClass} h-auto min-h-20 py-2`}
             rows={3}
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            onChange={(e) => setTyped(e.target.value)}
             placeholder="Your stake pool retired: your ADA earns no rewards until you delegate again."
           />
         </Field>

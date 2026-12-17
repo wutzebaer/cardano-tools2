@@ -62,3 +62,15 @@ export async function getStrandedDelegators(poolHash?: string, minLovelace = 0):
   if (poolHash) query.set("poolHash", poolHash);
   return (await chainJson<StrandedDelegator[]>(`/strandedDelegators?${query}`)) ?? [];
 }
+
+/** The retirement epoch given to the addresses of a pool that goes on: it has none */
+export const NOT_RETIRING = 0;
+
+/**
+ * The addresses that delegate to a pool that has announced no retirement, for an operator that only said so elsewhere.
+ * The largest ones, at most 3,000. Reading them can take half a minute the first time.
+ */
+export async function getPoolDelegators(poolHash: string): Promise<StrandedDelegator[]> {
+  const delegators = (await chainJson<Omit<StrandedDelegator, "retiringEpoch" | "poolHash">[]>(`/pool/${encodeURIComponent(poolHash)}/delegators`)) ?? [];
+  return delegators.map((delegator) => ({ ...delegator, retiringEpoch: NOT_RETIRING, poolHash }));
+}
