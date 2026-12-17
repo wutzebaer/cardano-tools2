@@ -108,13 +108,10 @@ export default function SendFunds({ wallet }: { wallet: ConnectedWallet }) {
 
   return (
     <div className="surface flex flex-col gap-4 p-5">
-      <div>
-        <h2 className="text-base font-semibold tracking-tight">Send from your wallet</h2>
-        <p className="text-xs text-base-content/55">
-          {wallet.info.name}
-          {funds ? `, ${formatAda(Number(funds.lovelace))} and ${funds.assets.length} kind${funds.assets.length === 1 ? "" : "s"} of tokens to spend` : null}
-        </p>
-      </div>
+      <p className="text-sm text-base-content/65">
+        From {wallet.info.name}
+        {funds ? `: ${formatAda(Number(funds.lovelace))} and ${funds.assets.length} kind${funds.assets.length === 1 ? "" : "s"} of tokens to spend` : null}
+      </p>
 
       <Field label="To: address, stake address or $handle" error={target.trim() === "" || recipient.resolving ? undefined : recipient.error}>
         <Clearable value={target} onClear={() => setTarget("")}>

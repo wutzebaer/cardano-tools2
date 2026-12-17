@@ -154,12 +154,22 @@ export default function MyTokens() {
             <option>EUR</option>
             <option>USD</option>
           </select>
-          <button type="button" className="btn gap-2 border-line bg-base-300 hover:border-line-strong" aria-expanded={sending} onClick={() => setSending(!sending)}>
-            <PaperAirplaneIcon className="size-4" />
-            Send
-          </button>
         </div>
       </form>
+
+      {/* on its own, not next to the address field: a "Send" there reads as if it sent off what is typed */}
+      <section className="surface flex flex-wrap items-center gap-x-4 gap-y-3 p-5">
+        <span className="icon-brand flex size-11 shrink-0 items-center justify-center rounded-field">
+          <PaperAirplaneIcon className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1 basis-52">
+          <h2 className="font-semibold tracking-tight">Send ADA or tokens</h2>
+          <p className="mt-0.5 text-sm text-base-content/65">From your own wallet to an address, a stake address or a $handle.</p>
+        </div>
+        <button type="button" className="btn border-line bg-base-300 hover:border-line-strong" aria-expanded={sending} onClick={() => setSending(!sending)}>
+          {sending ? "Close" : "New transfer"}
+        </button>
+      </section>
 
       {sending ? <ConnectWallet message="Connect the wallet to send ADA or tokens from.">{(connected) => <SendFunds key={connected.stakeAddress} wallet={connected} />}</ConnectWallet> : null}
 
