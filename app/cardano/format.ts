@@ -92,6 +92,10 @@ export function unitsText(units: bigint, decimals: number) {
   return fraction ? `${whole}.${fraction}` : whole;
 }
 
+/** The same amount to be read, as exact, written like every other number on the page: 37,362.44 */
+export const formatUnits = (units: bigint, decimals: number) =>
+  Intl.NumberFormat(locale, { maximumFractionDigits: decimals }).format(unitsText(units, decimals) as Intl.StringNumericLiteral);
+
 /** A moment in the reader's own time zone and way of writing dates. */
 export const formatLocalTime = (time: Date | string) => new Date(time).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 

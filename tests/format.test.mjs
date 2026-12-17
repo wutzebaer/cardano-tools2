@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ONE_ADA } from "../app/cardano/distribution.ts";
-import { adaToLovelace, formatCompact, formatLovelace, formatShort, LOVELACE_PER_ADA, parseUnits, unitsText } from "../app/cardano/format.ts";
+import { adaToLovelace, formatCompact, formatLovelace, formatShort, formatUnits, LOVELACE_PER_ADA, parseUnits, unitsText } from "../app/cardano/format.ts";
 import { csvAda, csvText } from "../app/statement/csv.ts";
 
 test("lovelace is written as ADA as exact as a text asks for", () => {
@@ -32,6 +32,8 @@ test("an amount of a token is read and written to the last unit", () => {
   assert.equal(unitsText(1n, 6), "0.000001");
   assert.equal(unitsText(5_000_000n, 6), "5");
   assert.equal(unitsText(1200n, 0), "1200");
+  assert.equal(formatUnits(37_362_440_001n, 6), "37,362.440001");
+  assert.equal(formatUnits(90_071_992_547_409_931n, 1), "9,007,199,254,740,993.1");
   for (const [units, decimals] of [[1n, 0], [123n, 8], [90_071_992_547_409_931n, 3]]) assert.equal(parseUnits(unitsText(units, decimals), decimals), units);
 });
 

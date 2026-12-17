@@ -1,7 +1,7 @@
 "use client";
 
 import { assetKey, assetsInUtxos, lovelaceInUtxos, WalletAsset } from "@cardano/assets";
-import { adaToLovelace, formatAda, formatLovelace, parseUnits, shortenId, unitsText } from "@cardano/format";
+import { adaToLovelace, formatAda, formatLovelace, formatUnits, parseUnits, shortenId, unitsText } from "@cardano/format";
 import { assetNameFromHex } from "@cardano/hex";
 import { minSendLovelace, sendFunds } from "@cardano/send";
 import { WALLET_CHANGED, walletUtxos } from "@cardano/transaction";
@@ -98,7 +98,7 @@ export default function SendFunds({ wallet }: { wallet: ConnectedWallet }) {
                 ? `A number above 0 with at most ${unit.decimals} decimals`
                 : "Whole number ≥ 1"
               : quantity > asset.quantity
-                ? `Only ${unitsText(asset.quantity, unit.decimals)} in wallet`
+                ? `Only ${formatUnits(asset.quantity, unit.decimals)} in wallet`
                 : undefined;
     return { asset, unit, quantity, error };
   });
@@ -123,7 +123,7 @@ export default function SendFunds({ wallet }: { wallet: ConnectedWallet }) {
   const ready = funds != null && recipient.address !== "" && !recipient.error && !recipient.resolving && tokensReady && lovelace > 0n && !adaError && !sending;
   const what = [
     exactAda(lovelace),
-    ...picked.flatMap(({ asset, unit, quantity }) => (asset && unit && quantity != null ? [`${unitsText(quantity, unit.decimals)} ${unit.ticker ?? tokenName(asset)}`] : [])),
+    ...picked.flatMap(({ asset, unit, quantity }) => (asset && unit && quantity != null ? [`${formatUnits(quantity, unit.decimals)} ${unit.ticker ?? tokenName(asset)}`] : [])),
   ].join(", ");
 
   const setRow = (index: number, change: Partial<TokenRow>) => setRows(rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
@@ -206,7 +206,7 @@ export default function SendFunds({ wallet }: { wallet: ConnectedWallet }) {
         return (
           <div key={index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_14rem_auto] sm:items-start">
             {/* a single token needs no amount typed */}
-            <TokenSelect assets={assets.values()} value={row.key} onChange={(key) => setRow(index, { key, amount: assets.get(key)?.quantity === 1n ? "1" : "" })} />
+            <TokenSelect amounts={false} assets={assets.values()} value={row.key} onChange={(key) => setRow(index, { key, amount: assets.get(key)?.quantity === 1n ? "1" : "" })} />
             <div className="flex flex-col gap-1">
               <div className="flex gap-2">
                 <input
@@ -229,7 +229,7 @@ export default function SendFunds({ wallet }: { wallet: ConnectedWallet }) {
               {asset && !unit ? <span className="text-[11px] text-base-content/45">Looking up its decimals…</span> : null}
               {asset && unit && asset.quantity > 1n ? (
                 <span className="text-[11px] text-base-content/45">
-                  {unitsText(asset.quantity, unit.decimals)} {unit.ticker ?? ""} in wallet{unit.decimals === 0 ? ", no decimals known" : ""}
+                  {formatUnits(asset.quantity, unit.decimals)} {unit.ticker ?? ""} in wallet{unit.decimals === 0 ? ", no decimals known" : ""}
                 </span>
               ) : null}
             </div>
