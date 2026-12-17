@@ -31,7 +31,8 @@ async function marketCollection(policyId: string): Promise<Record<string, unknow
   const input = encodeURIComponent(JSON.stringify({ "0": { identifier: policyId } }));
   const response = await fetch(
     `https://prod.api.ada-anvil.app/marketplace/trpc/getCollection?batch=1&input=${input}`,
-    { next: { revalidate: 10 } }
+    // a marketplace that hangs must not hold the page: without its answer the page shows what the chain knows
+    { next: { revalidate: 10 }, signal: AbortSignal.timeout(5_000) }
   );
   if (!response.ok) {
     return null;
