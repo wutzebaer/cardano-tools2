@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ReactNode } from "react";
 
 export const inputClass = "input w-full border-line bg-base-300 focus-within:border-primary";
+/** An amount field without the little arrows: nobody steps to the amount to send */
+export const amountClass = `${inputClass} [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`;
 export const textareaClass = "textarea w-full border-line bg-base-300 focus-within:border-primary";
 export const secondaryButtonClass = "btn btn-sm gap-2 border-line bg-base-300 hover:border-line-strong";
 

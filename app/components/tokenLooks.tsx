@@ -9,10 +9,10 @@ import { technicalToken } from "@cardano/technicalToken";
 import { RegistryListEntry, registrySubject } from "@cardano/tokenRegistry";
 import { TokenListItem } from "@cardano/types";
 import { CollectionInfo } from "@cardano/wayup";
-import IpfsImage from "@components/IpfsImage";
-import TokenImagePlaceholder from "@components/TokenImagePlaceholder";
 import { useEffect, useMemo, useState } from "react";
-import { loadAddressTokens } from "./loadTokens";
+import { loadAddressTokens } from "../my/loadTokens";
+import IpfsImage from "./IpfsImage";
+import TokenImagePlaceholder from "./TokenImagePlaceholder";
 
 /** How a token of the wallet is shown. The wallet itself only knows its ids and how many there are. */
 export interface TokenLook {
@@ -20,6 +20,7 @@ export interface TokenLook {
   asset: WalletAsset;
   name: string;
   image?: string;
+  fingerprint?: string;
   registry?: RegistryListEntry;
   collection?: CollectionInfo;
 }
@@ -55,7 +56,7 @@ export function useTokenLooks(stakeAddress: string, assets: Map<string, WalletAs
           const item = current?.items.get(key);
           const registry = current?.registry[registrySubject({ maPolicyId: asset.policyId, maName: asset.name })];
           const name = item?.name || registry?.name || technicalToken(asset.name)?.name || assetNameText(asset.name) || shortenId(asset.name);
-          return [key, { key, asset, name, image: toIpfsUrl(item?.image) || undefined, registry, collection: current?.collections[asset.policyId] }];
+          return [key, { key, asset, name, fingerprint: item?.maFingerprint, image: toIpfsUrl(item?.image) || undefined, registry, collection: current?.collections[asset.policyId] }];
         })
       ),
     [assets, current]

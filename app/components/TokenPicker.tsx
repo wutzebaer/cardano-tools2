@@ -2,12 +2,12 @@
 
 import { formatUnits, shortenId } from "@cardano/format";
 import { cip67Label } from "@cardano/hex";
-import { Verified } from "@components/JpgStoreIcons";
-import { Clearable } from "@components/ui";
 import { CheckIcon } from "@heroicons/react/24/outline";
 import { useMemo, useState } from "react";
+import { Verified } from "./JpgStoreIcons";
 import { groupTokens, searchTokens } from "./tokenGroups";
 import { TokenLook, TokenPicture } from "./tokenLooks";
+import { Clearable } from "./ui";
 
 /** A large collection starts with this many tokens, the rest on demand: every tile loads a picture */
 const TILES_SHOWN = 24;
@@ -18,15 +18,15 @@ function heldText({ asset, registry }: TokenLook) {
   return `${formatUnits(asset.quantity, registry?.decimals ?? 0)} ${registry?.ticker ?? ""}`;
 }
 
-/** The tokens of a wallet as pictures, grouped by collection. A click picks a token or puts it back. */
-export default function TokenPicker({ looks, loading, picked, onToggle }: { looks: Iterable<TokenLook>; loading: boolean; picked: Set<string>; onToggle: (key: string) => void }) {
+/** The tokens of a wallet as pictures, grouped by collection. A click picks a token or puts it back. `single` is for the tokens of one policy: no headings, and a search only where there are many. */
+export default function TokenPicker({ looks, loading, picked, onToggle, single = false }: { looks: TokenLook[]; loading: boolean; picked: Set<string>; onToggle: (key: string) => void; single?: boolean }) {
   const [query, setQuery] = useState("");
   const [opened, setOpened] = useState<Set<string>>(new Set());
-  const groups = useMemo(() => groupTokens(searchTokens([...looks], query)), [looks, query]);
+  const groups = useMemo(() => groupTokens(searchTokens(looks, query)), [looks, query]);
 
   return (
     <div className="flex flex-col gap-3 rounded-box border border-line bg-base-300/40 p-3">
-      <div className="flex items-center gap-3">
+      <div className={`items-center gap-3 ${single && looks.length <= TILES_SHOWN && !loading ? "hidden" : "flex"}`}>
         <Clearable value={query} onClear={() => setQuery("")} className="grow">
           <input className="input input-sm w-full border-line bg-base-300" placeholder="Search by name, collection or policy id" aria-label="Search tokens" value={query} onChange={(e) => setQuery(e.target.value)} />
         </Clearable>
@@ -38,7 +38,7 @@ export default function TokenPicker({ looks, loading, picked, onToggle }: { look
           const shown = opened.has(group.key) ? group.tokens : group.tokens.slice(0, TILES_SHOWN);
           return (
             <section key={group.key} className="flex max-w-full flex-col gap-2" style={{ width: `calc(var(--tile) * ${shown.length} + 0.5rem * ${shown.length - 1})` }}>
-              <h3 className="flex items-center gap-1.5 text-sm font-medium" title={[group.title, group.policyId].filter(Boolean).join(" · ")}>
+              <h3 className={`items-center gap-1.5 text-sm font-medium ${single ? "hidden" : "flex"}`} title={[group.title, group.policyId].filter(Boolean).join(" · ")}>
                 <span className={`truncate ${group.title ? "" : "font-mono text-xs"}`}>{group.title ?? shortenId(group.policyId ?? "", 8)}</span>
                 {group.verified ? <Verified className="size-4 shrink-0" /> : null}
                 <span className="text-xs font-normal text-base-content/45">{group.tokens.length}</span>
@@ -52,7 +52,7 @@ export default function TokenPicker({ looks, loading, picked, onToggle }: { look
                       key={look.key}
                       type="button"
                       aria-pressed={isPicked}
-                      title={look.name}
+                      title={[look.name, look.fingerprint].filter(Boolean).join("\n")}
                       onClick={() => onToggle(look.key)}
                       className={`relative flex flex-col overflow-hidden rounded-field border bg-base-200 text-left transition-colors ${isPicked ? "border-primary ring-1 ring-primary" : "border-line hover:border-line-strong"}`}
                     >

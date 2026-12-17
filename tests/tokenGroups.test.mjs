@@ -1,7 +1,7 @@
 // How the tokens of a wallet are grouped to pick from. Run with `npm test`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { groupTokens, searchTokens } from "../app/my/tokenGroups.ts";
+import { groupTokens, searchTokens } from "../app/components/tokenGroups.ts";
 
 const token = (name, policyId, { quantity = 1n, collection, registry } = {}) => ({ name, asset: { policyId, quantity }, collection: collection ? { name: collection } : {}, registry });
 const wallet = [

@@ -1,23 +1,23 @@
 "use client";
 
 import { useBrowserFormat } from "@components/useBrowserFormat";
-import { assetKey, assetsInUtxos, lovelaceInUtxos, WalletAsset } from "@cardano/assets";
+import { assetsInUtxos, lovelaceInUtxos, WalletAsset } from "@cardano/assets";
 import { getOwnedPools } from "@cardano/dbsync";
 import { distribute, NotEnoughFundsError, RewardPosition, RewardToken } from "@cardano/distribution";
 import { currentEpoch, explorerTxUrl, IS_MAINNET } from "@cardano/network";
 import Link from "next/link";
 import { batchPositions, DistributionProgress, minLovelaceForOutput, sendRewards } from "@cardano/rewards";
 import { walletUtxos } from "@cardano/transaction";
-import { adaToLovelace, formatAda, formatNumber, shortenId } from "@cardano/format";
+import { adaToLovelace, formatAda, formatNumber, formatUnits, shortenId } from "@cardano/format";
 import { utf8Length } from "@cardano/hex";
 import { isPoolId } from "@cardano/validation";
 import ConnectWallet from "@components/ConnectWallet";
-import TokenSelect from "@components/TokenSelect";
+import PickTokens from "@components/PickTokens";
 import TxResult from "@components/TxResult";
-import { ExternalLink, Field, inputClass, Notice, secondaryButtonClass, StepNumber, Clearable } from "@components/ui";
+import { ExternalLink, Field, inputClass, Notice, StepNumber, Clearable } from "@components/ui";
 import { ConnectedWallet } from "@components/useWallet";
-import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useHandles } from "@components/useHandles";
+import { useTokenPicks } from "@components/useTokenPicks";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { LoadedStakers, loadStakers } from "./loadStakers";
@@ -28,11 +28,6 @@ const FIRST_STAKE_EPOCH = IS_MAINNET ? 208 : 0;
 /** A few CIP-20 lines of 64 bytes, split between words when sent */
 const MESSAGE_MAX_BYTES = 256;
 const VISIBLE_ROWS = 200;
-
-interface TokenRow {
-  key: string;
-  amount: string;
-}
 
 /** A distribution as it was started: what it sends stays the same until all of it is sent, whatever the form says by then. */
 interface Run {
@@ -56,7 +51,6 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
   const [epoch, setEpoch] = useState(() => number("epoch") ?? `${currentEpoch()}`);
   const [minStake, setMinStake] = useState(number("minStake") ?? "1000");
   const [ada, setAda] = useState(number("ada") ?? "");
-  const [tokenRows, setTokenRows] = useState<TokenRow[]>([]);
   const [message, setMessage] = useState(params.get("message")?.slice(0, MESSAGE_MAX_BYTES) ?? "");
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [loaded, setLoaded] = useState<{ pool: string; epoch: number; data: LoadedStakers } | null>(null);
@@ -80,7 +74,7 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
 
   const walletFunds = funds?.wallet === wallet ? funds : null;
   const walletTokens = useMemo(() => walletFunds?.assets ?? [], [walletFunds]);
-  const walletAssets = useMemo(() => new Map(walletTokens.map((asset) => [assetKey(asset.policyId, asset.name), asset])), [walletTokens]);
+  const picks = useTokenPicks(wallet.stakeAddress, walletTokens);
 
   // The ticker is the value where it names exactly one pool; a ticker several pools share cannot be resolved and keeps the pool id.
   // Firefox shows and searches only the label, Chrome shows value and label: the label starts with the ticker,
@@ -145,20 +139,7 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
   }, [wanted, attempt]);
   const loadFailed = failed != null && failed.wanted === wanted && failed.attempt === attempt;
 
-  const tokens = useMemo(
-    (): RewardToken[] =>
-      tokenRows.flatMap((row) => {
-        const asset = walletAssets.get(row.key);
-        return asset && /^\d+$/.test(row.amount) && BigInt(row.amount) > 0n ? [{ policyId: asset.policyId, name: asset.name, amount: BigInt(row.amount) }] : [];
-      }),
-    [tokenRows, walletAssets]
-  );
-  const tokenErrors = tokenRows.map((row) => {
-    const asset = walletAssets.get(row.key);
-    if (!asset) return "Select a token";
-    if (!/^\d+$/.test(row.amount) || BigInt(row.amount) <= 0n) return "Whole number ≥ 1";
-    return BigInt(row.amount) > asset.quantity ? `Only ${asset.quantity} in wallet` : undefined;
-  });
+  const tokens = useMemo((): RewardToken[] => picks.tokens.map(({ asset, quantity }) => ({ policyId: asset.policyId, name: asset.name, amount: quantity })), [picks.tokens]);
 
   const lovelace = adaToLovelace(ada);
   const minStakeLovelace = adaToLovelace(minStake);
@@ -192,7 +173,7 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
   // the distribution of this wallet that is under way or stopped; one of a wallet connected before is not this wallet's to finish
   const ownRun = run?.wallet === wallet ? run : null;
   // while a distribution is unfinished only its rest can be sent, a new one would pay the first stakers again
-  const canSend = distribution.positions.length > 0 && tokenErrors.every((error) => !error) && messageBytes <= MESSAGE_MAX_BYTES && !exceedsWallet && !sending && ownRun == null;
+  const canSend = distribution.positions.length > 0 && picks.ready && messageBytes <= MESSAGE_MAX_BYTES && !exceedsWallet && !sending && ownRun == null;
 
   // a distribution that stopped on the way: some of its transactions are sent, the rest is still to be signed
   const stopped = ownRun != null && !sending && ownRun.sent.length > 0 && ownRun.sent.length < ownRun.batches.length ? ownRun : null;
@@ -222,7 +203,7 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
 
   const send = () => {
     const recipients = distribution.positions.length;
-    if (!confirm(`Send ${formatAda(Number(lovelace))} to ${recipients} stakers in ${batches.length} transaction${batches.length === 1 ? "" : "s"}?`)) return;
+    if (!confirm(`Send ${[formatAda(Number(lovelace)), ...picks.tokens.map(picks.label)].join(", ")} to ${recipients} stakers in ${batches.length} transaction${batches.length === 1 ? "" : "s"}?`)) return;
     return sendRest({ wallet, batches, message, recipients, sent: [] });
   };
 
@@ -312,29 +293,7 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
           </Field>
         </div>
 
-        {tokenRows.map((row, index) => (
-          <div key={index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-start">
-            <TokenSelect assets={walletTokens} value={row.key} onChange={(key) => setTokenRows(tokenRows.map((other, i) => (i === index ? { ...other, key } : other)))} />
-            <div className="flex flex-col gap-1">
-              <input
-                className={inputClass}
-                type="number"
-                min="1"
-                placeholder="Amount (smallest unit)"
-                value={row.amount}
-                onChange={(e) => setTokenRows(tokenRows.map((other, i) => (i === index ? { ...other, amount: e.target.value } : other)))}
-              />
-              {tokenErrors[index] ? <span className="text-[11px] text-error">{tokenErrors[index]}</span> : null}
-            </div>
-            <button type="button" className="btn btn-ghost btn-square text-base-content/45 hover:text-error" onClick={() => setTokenRows(tokenRows.filter((_, i) => i !== index))} aria-label="Remove token">
-              <XMarkIcon className="size-4" />
-            </button>
-          </div>
-        ))}
-        <button type="button" className={`${secondaryButtonClass} w-fit`} onClick={() => setTokenRows([...tokenRows, { key: "", amount: "" }])} disabled={walletAssets.size === 0}>
-          <PlusIcon className="size-4" />
-          Add token
-        </button>
+        <PickTokens picks={picks} label="Add tokens" />
       </div>
 
       {distribution.error ? <Notice tone="warning">{distribution.error}</Notice> : null}
@@ -425,7 +384,7 @@ function Rewards({ wallet, pools }: { wallet: ConnectedWallet; pools: Pool[] }) 
                         <td className="text-right tabular-nums">{position ? `${formatNumber(position.share * 100)} %` : ""}</td>
                         <td className="text-right tabular-nums">
                           {position ? formatAda(Number(position.lovelace)) : ""}
-                          {position && position.tokens.size > 0 ? <span className="text-base-content/55"> + {[...position.tokens.values()].map((amount) => `${amount}`).join(" / ")}</span> : null}
+                          {position && position.tokens.size > 0 ? <span className="text-base-content/55"> + {[...position.tokens].map(([key, amount]) => formatUnits(amount, picks.units[key]?.decimals ?? 0)).join(" / ")}</span> : null}
                         </td>
                         <td className="text-right">
                           <input
