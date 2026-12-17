@@ -13,6 +13,7 @@ import ConnectWallet from "@components/ConnectWallet";
 import { LocalNumber } from "@components/LocalNumber";
 import TxResult from "@components/TxResult";
 import { ExternalLink, Field, inputClass, Notice } from "@components/ui";
+import { useHandles } from "@components/useHandles";
 import { ConnectedWallet } from "@components/useWallet";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
 import Link from "next/link";
@@ -159,6 +160,7 @@ export default function StrandedDelegators({
   );
   const filtered = useMemo(() => activeEnough.filter((delegator) => delegator.amount >= minLovelace), [activeEnough, minLovelace]);
   const sorted = useMemo(() => sortRows(filtered, sorting.dir, VALUES[sorting.key]), [filtered, sorting]);
+  const handles = useHandles(sorted.slice(0, ROWS_SHOWN).map((delegator) => delegator.stakeAddress));
   // a pool that retired more than once: which retirement stranded an address
   const goesOn = delegators.some((delegator) => delegator.retiringEpoch === NOT_RETIRING);
   const severalRetirements = new Set(delegators.map((delegator) => delegator.retiringEpoch)).size > 1;
@@ -302,9 +304,9 @@ export default function StrandedDelegators({
             <tbody>
               {sorted.slice(0, ROWS_SHOWN).map((delegator) => (
                 <tr key={delegator.stakeAddress} className={excluded.has(delegator.stakeAddress) ? "opacity-40" : isActive(delegator) ? "" : "text-base-content/55"}>
-                  <td className="font-mono text-xs" title={delegator.stakeAddress}>
+                  <td className={handles[delegator.stakeAddress] ? "text-sm" : "font-mono text-xs"} title={delegator.stakeAddress}>
                     <Link href={`/my?address=${delegator.stakeAddress}`} target="_blank" className="hover:text-primary hover:underline">
-                      {shortenId(delegator.stakeAddress, 10)}
+                      {handles[delegator.stakeAddress] ? `$${handles[delegator.stakeAddress]}` : shortenId(delegator.stakeAddress, 10)}
                     </Link>
                   </td>
                   {showPool ? (
@@ -341,7 +343,7 @@ export default function StrandedDelegators({
         </div>
       </div>
       <p className="text-xs text-base-content/45">
-        The last own transaction is when the address last spent one of its outputs, so its owner signed it; ADA sent to it does not count. Greyed out: nothing signed in the last {ACTIVE_DAYS} days.
+        The last own transaction is when the address last spent one of its outputs, so its owner signed it; ADA sent to it does not count. Greyed out: nothing signed in the last {ACTIVE_DAYS} days.{" "}
         {goesOn ? "Updated every hour." : "Updated once per epoch."}
       </p>
     </div>

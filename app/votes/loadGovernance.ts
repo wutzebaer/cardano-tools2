@@ -1,3 +1,4 @@
+import { loadHandles } from "@cardano/handles";
 import { getGovernance, getStakeCheck } from "@cardano/dbsync";
 import { ipfsApiUrl, ipfsCat } from "@cardano/ipfsApi";
 import { POOL_ID } from "@cardano/pool";
@@ -88,9 +89,13 @@ export async function loadGovernance(input?: string): Promise<GovernanceData | {
   } else if (input) {
     const { stakeAddress, error } = await resolveStakeAddress(input);
     if (!stakeAddress) return { error: error ?? "Address not found." };
-    const check = await getStakeCheck(stakeAddress);
+    // an address that owns a handle is shown under it, like in the staking check
+    const [check, ownHandle] = await Promise.all([
+      getStakeCheck(stakeAddress),
+      input.trim().startsWith("$") ? input.trim().slice(1).toLowerCase() : loadHandles([stakeAddress]).then((handles) => handles[stakeAddress]),
+    ]);
     voter = {
-      label: input.trim().startsWith("$") ? input.trim().toLowerCase() : stakeAddress,
+      label: ownHandle ? `$${ownHandle}` : stakeAddress,
       stakeAddress,
       drepOnly: false,
       vote: drepKind(check?.registered ? check.drepId : null),

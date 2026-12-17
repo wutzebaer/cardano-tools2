@@ -16,6 +16,7 @@ import { uploadToIpfs } from "@/app/mint/uploadToIpfs";
 import TxResult from "@components/TxResult";
 import { HandleNote, useAddressInput } from "@components/HandleAddress";
 import { Field, inputClass, Notice, secondaryButtonClass, StepNumber } from "@components/ui";
+import { useHandle } from "@components/useHandles";
 import { ConnectedWallet } from "@components/useWallet";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -45,6 +46,7 @@ export function knownDrops(): string[] {
  */
 export function SellAsDrop({ wallet, tokens, step }: { wallet: ConnectedWallet; tokens: DropToken[] | null; step?: number }) {
   useBrowserFormat();
+  const sellerHandle = useHandle(wallet.stakeAddress);
   const [price, setPrice] = useState("10");
   const [burnable, setBurnable] = useState(false);
   const [royalty, setRoyalty] = useState("0");
@@ -253,7 +255,9 @@ export function SellAsDrop({ wallet, tokens, step }: { wallet: ConnectedWallet; 
           {busy ? <span className="loading loading-spinner loading-sm" /> : null}
           Create drop
         </button>
-        <span className="text-xs text-base-content/45">Seller: {shortenId(wallet.changeAddress, 10)}</span>
+        <span className="text-xs text-base-content/45" title={wallet.changeAddress}>
+          Seller: {sellerHandle ?? shortenId(wallet.changeAddress, 10)}
+        </span>
       </div>
     </div>
   );

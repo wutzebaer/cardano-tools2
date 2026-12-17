@@ -130,6 +130,7 @@ function Claim({ secret, txHash }: { secret: Uint8Array; txHash: string }) {
   const { wallet, connect, connecting } = useWallet();
   // the wallet's handle reads better than its address, and lies in the same wallet
   const walletHandle = useHandle(wallet?.stakeAddress);
+  const claimedHandle = useHandle(claimed?.address);
   const input = typed ?? walletHandle ?? wallet?.changeAddress ?? "";
   const target = useAddressInput(input);
   const recipient = target.address ? parseAddress(target.address) : null;
@@ -179,7 +180,13 @@ function Claim({ secret, txHash }: { secret: Uint8Array; txHash: string }) {
       <div className="flex flex-col gap-6">
         <div className="surface flex flex-col gap-2 p-5">
           <p className="text-sm text-base-content/65">
-            The gift is on its way to <span className="break-all font-mono">{shortenId(claimed.address, 14)}</span>.
+            The gift is on its way to {claimedHandle ? (
+              <span className="font-medium" title={claimed.address}>
+                {claimedHandle}
+              </span>
+            ) : (
+              <span className="break-all font-mono">{shortenId(claimed.address, 14)}</span>
+            )}.
           </p>
           <TxStatus txHash={claimed.txHash} waiting="Waiting for the network, about a minute" confirmed="Arrived, your wallet shows it now" />
         </div>

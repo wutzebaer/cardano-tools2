@@ -30,8 +30,8 @@ export default function CheckForm({
   const walletHandle = useHandle(wallet?.stakeAddress);
   // null until something is typed: the field then holds the checked address or the connected wallet
   const [typed, setInput] = useState<string | null>(null);
-  // a checked stake address that owns a handle is shown as that handle
-  const initialHandle = useHandle(initial.startsWith("stake") ? initial : undefined);
+  // a checked address whose wallet owns a handle is shown as that handle
+  const initialHandle = useHandle(initial);
   const input = typed ?? (initialHandle || initial || walletHandle || wallet?.stakeAddress || "");
 
   // on the empty page a connected wallet is checked right away, whether it was connected before or just now.

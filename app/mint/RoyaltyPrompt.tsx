@@ -14,6 +14,7 @@ import { toIpfsUrl } from "@cardano/ipfs";
 import IpfsImage from "@components/IpfsImage";
 import { HandleNote, useAddressInput } from "@components/HandleAddress";
 import { ExternalLink, Field, inputClass, secondaryButtonClass, Clearable } from "@components/ui";
+import { useHandle } from "@components/useHandles";
 import { ConnectedWallet } from "@components/useWallet";
 import { ArrowUpTrayIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
 import { uploadToIpfs } from "./uploadToIpfs";
@@ -51,6 +52,7 @@ export default function RoyaltyPrompt({ wallet, policy, minted, onStatus }: { wa
   const [confirmed, setConfirmed] = useState(false);
   /** undefined while the chain is asked */
   const [royalties, setRoyalties] = useState<Royalties | undefined>(undefined);
+  const royaltyHandle = useHandle(royalties?.address);
   /** imported policies are not found through the wallet, so the chain is asked whether the policy already has tokens */
   const [foundTokens, setFoundTokens] = useState(false);
   const [opened, setOpened] = useState(false);
@@ -122,7 +124,13 @@ export default function RoyaltyPrompt({ wallet, policy, minted, onStatus }: { wa
         {royalties.address ? (
           <>
             {" to "}
-            <span className="break-all font-mono text-xs">{royalties.address}</span>
+            {royaltyHandle ? (
+              <span className="text-base-content" title={royalties.address}>
+                {royaltyHandle}
+              </span>
+            ) : (
+              <span className="break-all font-mono text-xs">{royalties.address}</span>
+            )}
           </>
         ) : null}
       </p>
