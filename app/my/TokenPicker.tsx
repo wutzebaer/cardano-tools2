@@ -1,6 +1,7 @@
 "use client";
 
 import { formatUnits, shortenId } from "@cardano/format";
+import { cip67Label } from "@cardano/hex";
 import { Verified } from "@components/JpgStoreIcons";
 import { Clearable } from "@components/ui";
 import { CheckIcon } from "@heroicons/react/24/outline";
@@ -10,6 +11,12 @@ import { TokenLook, TokenPicture } from "./tokenLooks";
 
 /** A large collection starts with this many tokens, the rest on demand: every tile loads a picture */
 const TILES_SHOWN = 24;
+
+/** How much there is of a token. Nothing where its decimals are only in its own metadata (CIP-68): those are read once it is picked */
+function heldText({ asset, registry }: TokenLook) {
+  if (asset.quantity === 1n || (!registry && cip67Label(asset.name) === 333)) return null;
+  return `${formatUnits(asset.quantity, registry?.decimals ?? 0)} ${registry?.ticker ?? ""}`;
+}
 
 /** The tokens of a wallet as pictures, grouped by collection. A click picks a token or puts it back. */
 export default function TokenPicker({ looks, loading, picked, onToggle }: { looks: Iterable<TokenLook>; loading: boolean; picked: Set<string>; onToggle: (key: string) => void }) {
@@ -25,19 +32,21 @@ export default function TokenPicker({ looks, loading, picked, onToggle }: { look
         </Clearable>
         {loading ? <span className="loading loading-spinner loading-xs text-primary" aria-label="Loading the pictures" /> : null}
       </div>
-      <div className="flex max-h-[28rem] flex-col gap-5 overflow-y-auto pr-1">
+      {/* every group is as wide as its tiles, so that small ones stand next to each other */}
+      <div className="flex max-h-[28rem] flex-wrap content-start gap-x-4 gap-y-5 overflow-y-auto pr-1 [--tile:5.25rem] sm:[--tile:6.5rem]">
         {groups.map((group) => {
           const shown = opened.has(group.key) ? group.tokens : group.tokens.slice(0, TILES_SHOWN);
           return (
-            <section key={group.key} className="flex flex-col gap-2">
-              <h3 className="flex items-center gap-1.5 text-sm font-medium" title={group.policyId}>
+            <section key={group.key} className="flex max-w-full flex-col gap-2" style={{ width: `calc(var(--tile) * ${shown.length} + 0.5rem * ${shown.length - 1})` }}>
+              <h3 className="flex items-center gap-1.5 text-sm font-medium" title={[group.title, group.policyId].filter(Boolean).join(" · ")}>
                 <span className={`truncate ${group.title ? "" : "font-mono text-xs"}`}>{group.title ?? shortenId(group.policyId ?? "", 8)}</span>
                 {group.verified ? <Verified className="size-4 shrink-0" /> : null}
                 <span className="text-xs font-normal text-base-content/45">{group.tokens.length}</span>
               </h3>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))]">
+              <div className="grid grid-cols-[repeat(auto-fill,var(--tile))] gap-2">
                 {shown.map((look) => {
                   const isPicked = picked.has(look.key);
+                  const held = heldText(look);
                   return (
                     <button
                       key={look.key}
@@ -55,11 +64,7 @@ export default function TokenPicker({ looks, loading, picked, onToggle }: { look
                       ) : null}
                       <span className="flex w-full flex-col px-2 py-1.5">
                         <span className="truncate text-xs font-medium">{look.name}</span>
-                        {look.asset.quantity > 1n ? (
-                          <span className="truncate text-[11px] text-base-content/55 tabular-nums">
-                            {formatUnits(look.asset.quantity, look.registry?.decimals ?? 0)} {look.registry?.ticker ?? ""}
-                          </span>
-                        ) : null}
+                        {held ? <span className="truncate text-[11px] text-base-content/55 tabular-nums">{held}</span> : null}
                       </span>
                     </button>
                   );

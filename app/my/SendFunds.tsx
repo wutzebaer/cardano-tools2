@@ -207,6 +207,12 @@ export default function SendFunds({ wallet }: { wallet: ConnectedWallet }) {
         </Field>
       </div>
 
+      {/* above what is picked, so that the pictures stay where they are while the list below grows */}
+      <button type="button" className={`${secondaryButtonClass} w-fit`} aria-expanded={picking} onClick={() => setPicking(!picking)} disabled={assets.size === 0}>
+        {picking ? <CheckIcon className="size-4" /> : <PlusIcon className="size-4" />}
+        {picking ? "Done picking" : "Add tokens or NFTs"}
+      </button>
+      {picking && assets.size > 0 ? <TokenPicker looks={lookList} loading={looksLoading} picked={pickedKeys} onToggle={toggle} /> : null}
       {rows.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {rows.map((row, index) => {
@@ -260,11 +266,6 @@ export default function SendFunds({ wallet }: { wallet: ConnectedWallet }) {
           })}
         </ul>
       ) : null}
-      <button type="button" className={`${secondaryButtonClass} w-fit`} aria-expanded={picking} onClick={() => setPicking(!picking)} disabled={assets.size === 0}>
-        {picking ? <CheckIcon className="size-4" /> : <PlusIcon className="size-4" />}
-        {picking ? "Done picking" : "Add tokens or NFTs"}
-      </button>
-      {picking && assets.size > 0 ? <TokenPicker looks={lookList} loading={looksLoading} picked={pickedKeys} onToggle={toggle} /> : null}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <button type="button" className="btn btn-primary" disabled={!ready} onClick={send}>
