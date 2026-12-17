@@ -166,8 +166,9 @@ export default function MyTokens() {
           <h2 className="font-semibold tracking-tight">Send ADA or tokens</h2>
           <p className="mt-0.5 text-sm text-base-content/65">From your own wallet to an address, a stake address or a $handle.</p>
         </div>
-        <button type="button" className="btn border-line bg-base-300 hover:border-line-strong" aria-expanded={sending} onClick={() => setSending(!sending)}>
-          {sending ? "Close" : "New transfer"}
+        <button type="button" className="btn gap-2 border-line bg-base-300 hover:border-line-strong" aria-expanded={sending} onClick={() => setSending(!sending)}>
+          {sending ? null : <PaperAirplaneIcon className="size-4" />}
+          {sending ? "Close" : "Send"}
         </button>
       </section>
 
