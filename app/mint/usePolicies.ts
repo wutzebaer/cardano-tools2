@@ -6,6 +6,7 @@ import { loadStoredPolicies, removeStoredPolicy, storePolicy } from "@cardano/po
 import { MintPolicy } from "@cardano/types";
 import { ConnectedWallet } from "@components/useWallet";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { loadPolicyNames } from "./policyNames";
 
 const SELECTED_KEY = "policyId";
 
@@ -48,7 +49,10 @@ export function usePolicies(wallet: ConnectedWallet): PolicySelection {
 
   const loading = Boolean(stakeAddress) && chain?.stakeAddress !== stakeAddress;
 
-  const { policies, minted, stored } = useMemo(() => {
+  // names of the collections, looked up after the policies are known: until then a policy shows its ID
+  const [names, setNames] = useState<{ ids: string; byId: Record<string, string> } | null>(null);
+
+  const { policies: unnamed, minted, stored } = useMemo(() => {
     const chainPolicies = chain?.stakeAddress === stakeAddress ? chain.policies : [];
     const minted = new Set(chainPolicies.map((policy) => policy.policyId));
     const signable = storedPolicies.filter((policy) => canSignPolicy(policy, keyHashes));
@@ -57,6 +61,26 @@ export function usePolicies(wallet: ConnectedWallet): PolicySelection {
     const policies = [...signable, ...chainPolicies.filter((policy) => !stored.has(policy.policyId))];
     return { policies, minted, stored };
   }, [chain, stakeAddress, storedPolicies, keyHashes]);
+
+  const ids = unnamed.map((policy) => policy.policyId).join(",");
+  useEffect(() => {
+    if (!ids) return;
+    let cancelled = false;
+    loadPolicyNames(ids.split(","))
+      .catch(() => ({}))
+      .then((byId) => {
+        if (!cancelled) setNames({ ids, byId });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [ids]);
+
+  // the name given in this browser comes first, then the collection's name on Wayup or on chain, then a token's
+  const policies = useMemo(() => {
+    const byId = names?.ids === ids ? names.byId : {};
+    return unnamed.map((policy) => (policy.name || !byId[policy.policyId] ? policy : { ...policy, name: byId[policy.policyId] }));
+  }, [unnamed, names, ids]);
 
   const selected = policies.find((policy) => policy.policyId === selectedId) ?? policies.find((policy) => policySecondsLeft(policy) > 0) ?? null;
 

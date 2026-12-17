@@ -4,10 +4,10 @@ import { isPolicyId } from "@cardano/validation";
 import { inputClass, secondaryButtonClass } from "@components/ui";
 import { ConnectedWallet, useWallet } from "@components/useWallet";
 import { usePolicies } from "@/app/mint/usePolicies";
+import { PolicyChoiceText } from "@components/PolicyPicker";
 import { ArrowRightIcon, WalletIcon } from "@heroicons/react/24/outline";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { loadPolicyNames } from "./policyNames";
 
 /** The policy to look at: typed or pasted, or picked from the policies of the connected wallet, which open below the field. */
 export default function PolicyLookup() {
@@ -86,25 +86,6 @@ export default function PolicyLookup() {
 
 function WalletPolicies({ wallet, filter, onPick }: { wallet: ConnectedWallet; filter: string; onPick: (policyId: string) => void }) {
   const { policies, loading } = usePolicies(wallet);
-  const ids = policies.map((policy) => policy.policyId).join(",");
-  const [names, setNames] = useState<{ ids: string; byId: Record<string, string> } | null>(null);
-
-  // the names come after the list: until then each policy shows its ID, or the label it was kept under in this browser
-  useEffect(() => {
-    if (!ids) return;
-    let cancelled = false;
-    loadPolicyNames(ids.split(","))
-      .catch(() => ({}))
-      .then((byId) => {
-        if (!cancelled) setNames({ ids, byId });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [ids]);
-
-  const nameOf = (policy: { policyId: string; name?: string }) => (names?.ids === ids ? names.byId[policy.policyId] : undefined) || policy.name;
-
   if (loading) {
     return (
       <div className="flex justify-center py-3">
@@ -112,7 +93,7 @@ function WalletPolicies({ wallet, filter, onPick }: { wallet: ConnectedWallet; f
       </div>
     );
   }
-  const matches = policies.filter((policy) => !filter || policy.policyId.includes(filter) || nameOf(policy)?.toLowerCase().includes(filter));
+  const matches = policies.filter((policy) => !filter || policy.policyId.includes(filter) || policy.name?.toLowerCase().includes(filter));
   if (matches.length === 0) {
     return <p className="px-2 py-1.5 text-sm text-base-content/55">{policies.length === 0 ? "This wallet has not minted anything yet. Paste the policy ID." : "None of your policies matches. Press Check to look at this one."}</p>;
   }
@@ -121,10 +102,7 @@ function WalletPolicies({ wallet, filter, onPick }: { wallet: ConnectedWallet; f
       {matches.map((policy) => (
         <li key={policy.policyId} role="option" aria-selected={false}>
           <button type="button" className="flex w-full items-center justify-between gap-3 rounded-field px-2 py-2 text-left hover:bg-base-300" onClick={() => onPick(policy.policyId)}>
-            <span className="min-w-0">
-              <span className="block truncate text-sm text-white">{nameOf(policy) || "No name yet"}</span>
-              <span className="block truncate font-mono text-[11px] text-base-content/50">{policy.policyId}</span>
-            </span>
+            <PolicyChoiceText policy={policy} />
             <ArrowRightIcon className="size-4 shrink-0 text-base-content/45" />
           </button>
         </li>

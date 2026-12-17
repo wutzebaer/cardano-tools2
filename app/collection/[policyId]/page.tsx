@@ -108,6 +108,15 @@ async function CollectionStatus({ policyId }: { policyId: string }) {
                 <>None. Optional: without them sales pay nothing to the creator.</>
               )}
             </Row>
+            {/* a token of the policy gets its own card below the long Wayup steps: the checklist points there */}
+            {fungibles.slice(0, LISTED_FUNGIBLES).map((fungible) => (
+              <Row key={fungible.maName} state="unknown" title={`Fungible token ${fungible.name ?? fungible.maName}`}>
+                This policy also has a fungible token, with its own steps for wallets and Minswap.{" "}
+                <a className="link" href={`#token-${fungible.maName}`}>
+                  Go to the token
+                </a>
+              </Row>
+            ))}
           </section>
         </>
       ) : null}

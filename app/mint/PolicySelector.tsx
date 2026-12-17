@@ -3,6 +3,7 @@
 import { createPolicy, policySecondsLeft } from "@cardano/mint";
 import { collectionNameError } from "@cardano/registration";
 import { MintPolicy } from "@cardano/types";
+import PolicyPicker from "@components/PolicyPicker";
 import { Field, inputClass, secondaryButtonClass, StepNumber } from "@components/ui";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useState, ReactNode } from "react";
@@ -17,10 +18,10 @@ function formatTimeLeft(seconds: number) {
   return `locks in ${hours} h`;
 }
 
-function policyLabel(policy: MintPolicy, minted: boolean) {
+/** What is shown after the policy's ID: when it locks, and whether it is new or imported. */
+function policyDetail(policy: MintPolicy, minted: boolean) {
   const status = policy.skey || minted ? formatTimeLeft(policySecondsLeft(policy)) : `not minted yet · ${formatTimeLeft(policySecondsLeft(policy))}`;
-  const name = policy.name ? `${policy.name} · ` : "";
-  return `${name}${policy.policyId} · ${status}${policy.skey ? " · imported" : ""}`;
+  return `${status}${policy.skey ? " · imported" : ""}`;
 }
 
 type Mode = "select" | "create";
@@ -70,17 +71,11 @@ export default function PolicySelector({ keyHash, selection, step, children }: {
 
       {policies.length > 0 ? (
         <div className="flex gap-2">
-          <select
-            className="select w-full border-line bg-base-300"
-            value={selected?.policyId ?? ""}
-            onChange={(e) => select(policies.find((policy) => policy.policyId === e.target.value) ?? null)}
-          >
-            {policies.map((policy) => (
-              <option key={policy.policyId} value={policy.policyId} disabled={policySecondsLeft(policy) <= 0}>
-                {policyLabel(policy, minted.has(policy.policyId))}
-              </option>
-            ))}
-          </select>
+          <PolicyPicker
+            policies={policies.map((policy) => ({ policyId: policy.policyId, name: policy.name, detail: policyDetail(policy, minted.has(policy.policyId)), disabled: policySecondsLeft(policy) <= 0 }))}
+            value={selected?.policyId ?? null}
+            onChange={(policyId) => select(policies.find((policy) => policy.policyId === policyId) ?? null)}
+          />
           {selected && stored.has(selected.policyId) ? (
             <button type="button" className="btn btn-ghost btn-square text-base-content/55 hover:text-error" onClick={removeSelected} aria-label="Remove policy from this browser">
               <TrashIcon className="size-4" />
