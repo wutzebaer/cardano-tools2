@@ -255,7 +255,7 @@ export default function StrandedDelegators({
         </Field>
         <label className="flex flex-col gap-1.5 text-sm sm:col-span-2">
           <span className="flex justify-between gap-3 text-base-content/65">
-            <span>Share of {pools ? "this" : "the pool&apos;s"} ADA to reach, with as few addresses as possible</span>
+            <span>Share of {pools ? "this" : "the pool's"} ADA to reach, with as few addresses as possible</span>
             <span className="font-semibold text-base-content tabular-nums">{Math.round(filteredShare)} %</span>
           </span>
           <input
