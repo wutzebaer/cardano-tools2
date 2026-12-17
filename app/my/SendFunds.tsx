@@ -7,7 +7,7 @@ import { WALLET_CHANGED, walletUtxos } from "@cardano/transaction";
 import { HandleNote } from "@components/HandleAddress";
 import PickTokens from "@components/PickTokens";
 import TxResult from "@components/TxResult";
-import { amountClass, Clearable, Field, Notice, textareaClass } from "@components/ui";
+import { amountClass, Clearable, Field, inputClass, Notice } from "@components/ui";
 import { useBrowserFormat } from "@components/useBrowserFormat";
 import { useHandle } from "@components/useHandles";
 import { useRecipient } from "@components/useRecipient";
@@ -115,7 +115,7 @@ export default function SendFunds({ wallet }: { wallet: ConnectedWallet }) {
 
       <Field label="To: address, stake address or $handle" error={target.trim() === "" || recipient.resolving ? undefined : recipient.error}>
         <Clearable value={target} onClear={() => setTarget("")}>
-          <textarea className={`${textareaClass} font-mono text-xs`} rows={2} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="addr1…, stake1… or $handle" spellCheck={false} autoComplete="off" />
+          <input className={`${inputClass} font-mono text-xs`} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="addr1…, stake1… or $handle" spellCheck={false} autoComplete="off" />
         </Clearable>
         <HandleNote input={recipient} />
         {recipient.stakeAddress && !recipient.error ? (

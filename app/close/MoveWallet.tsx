@@ -11,7 +11,7 @@ import { assetNameFromHex } from "@cardano/hex";
 import ConnectWallet from "@components/ConnectWallet";
 import { HandleNote, useAddressInput } from "@components/HandleAddress";
 import TxResult from "@components/TxResult";
-import { Field, Notice, textareaClass, Clearable } from "@components/ui";
+import { Clearable, Field, inputClass, Notice } from "@components/ui";
 import { ConnectedWallet } from "@components/useWallet";
 import { Address, BaseAddress, TransactionUnspentOutput } from "@emurgo/cardano-serialization-lib-browser";
 import { useEffect, useState } from "react";
@@ -117,7 +117,7 @@ function Move({ wallet }: { wallet: ConnectedWallet }) {
       <div className="surface flex flex-col gap-5 p-5">
         <Field label="Send everything to" error={targetError} hint="A receive address of the new wallet, addr1…, or its $handle">
           <Clearable value={target} onClear={() => setTarget("")}>
-            <textarea className={`${textareaClass} font-mono text-xs`} rows={2} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="addr1… or $handle" />
+            <input className={`${inputClass} font-mono text-xs`} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="addr1… or $handle" spellCheck={false} autoComplete="off" />
           </Clearable>
           <HandleNote input={targetInput} />
         </Field>
