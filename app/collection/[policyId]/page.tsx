@@ -11,7 +11,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import WayupSteps from "./WayupSteps";
-import TokenListing, { DexHunterNote } from "./TokenListing";
+import TokenListing from "./TokenListing";
 import { cip67Label } from "@cardano/hex";
 
 // one page per policy: none of them belongs in search engines
@@ -138,7 +138,6 @@ async function CollectionStatus({ policyId }: { policyId: string }) {
           <TokenListing policyId={policyId} assetNameHex={fungible.maName} name={fungible.name} image={fungible.image} website={wayup?.socials.website} twitter={wayup?.socials.twitter} />
         </Suspense>
       ))}
-      {fungibles.length > 0 ? <DexHunterNote /> : null}
     </div>
   );
 }

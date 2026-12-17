@@ -1,5 +1,7 @@
 import { assetNameFromHex, cip67Label } from "@cardano/hex";
 import { toIpfsUrl } from "@cardano/ipfs";
+import { getAddressByHandle } from "@cardano/dbsync";
+import { DEXHUNTER_FEE_HANDLE, isDexHunterVerified, xUsername } from "@cardano/dexhunter";
 import { assetId, getMinswapListing, MINSWAP_REPO } from "@cardano/minswap";
 import { IS_MAINNET } from "@cardano/network";
 import { getRegistryEntry } from "@cardano/tokenRegistry";
@@ -7,14 +9,20 @@ import { REGISTRY_REPO } from "@cardano/registryEntry";
 import IpfsImage from "@components/IpfsImage";
 import { loadTokenUnits } from "@components/tokenUnits";
 import { ExternalLink } from "@components/ui";
+import DexHunterSteps from "./DexHunterSteps";
 import MinswapSteps from "./MinswapSteps";
 import RegistrySteps from "./RegistrySteps";
 import Row from "./Row";
 
-/** Where a fungible token stands in the Cardano Token Registry and on Minswap's list of verified tokens, and the way into both. */
+/** Where a fungible token stands in the Cardano Token Registry, on Minswap's and on DexHunter's lists of verified tokens, and the way onto each. */
 export default async function TokenListing({ policyId, assetNameHex, name, image, website, twitter }: { policyId: string; assetNameHex: string; name?: string; image?: string; website?: string; twitter?: string }) {
   const id = assetId(policyId, assetNameHex);
-  const [units, registry, listing] = await Promise.all([loadTokenUnits(policyId, assetNameHex), IS_MAINNET ? getRegistryEntry(policyId, assetNameHex) : null, getMinswapListing(id)]);
+  const [units, registry, listing, dexHunter] = await Promise.all([
+    loadTokenUnits(policyId, assetNameHex),
+    IS_MAINNET ? getRegistryEntry(policyId, assetNameHex) : null,
+    getMinswapListing(id),
+    IS_MAINNET ? isDexHunterVerified(id) : null,
+  ]);
   const title = name ?? registry?.name ?? assetNameFromHex(assetNameHex);
   const logo = registry?.logo ?? (image ? toIpfsUrl(image) : undefined);
   const ticker = units.ticker ?? registry?.ticker ?? "";
@@ -23,6 +31,8 @@ export default async function TokenListing({ policyId, assetNameHex, name, image
   const registryOpen = IS_MAINNET && !registry && !onChain;
   // Minswap takes a logo from these two only, not from a picture in other metadata
   const logoAccepted = Boolean(registry?.logo || (onChain && image));
+  // the fee goes to DexHunter's handle, looked up only for a token that still needs it
+  const feeAddress = dexHunter === false ? await getAddressByHandle(DEXHUNTER_FEE_HANDLE).then((found) => found?.paymentAddress ?? null, () => null) : null;
 
   return (
     <section id={`token-${assetNameHex}`} className="surface flex scroll-mt-6 flex-col gap-5 p-5">
@@ -81,6 +91,15 @@ export default async function TokenListing({ policyId, assetNameHex, name, image
             </Row>
           </>
         )}
+        <Row state={dexHunter ? "done" : dexHunter === null ? "unknown" : "open"} title="Verified on DexHunter">
+          {dexHunter ? (
+            <>Done: DexHunter lists the token as verified.</>
+          ) : dexHunter === null ? (
+            <>DexHunter did not answer. Try again in a minute.</>
+          ) : (
+            <>Not yet. DexHunter takes requests through a form in its Discord, with a fee: the steps are below.</>
+          )}
+        </Row>
       </div>
 
       {registryOpen ? (
@@ -92,19 +111,13 @@ export default async function TokenListing({ policyId, assetNameHex, name, image
 
       {listing === "verified" ? null : <h3 className="section-label">Onto Minswap&apos;s list</h3>}
       {listing === "verified" ? null : <MinswapSteps id={id} policyId={policyId} decimals={units.decimals} found={{ project: title, ticker, website: website ?? registry?.url, twitter }} />}
-    </section>
-  );
-}
 
-/** DexHunter keeps its own list of verified tokens, but no way to get onto it is published: what is known, in one place. */
-export function DexHunterNote() {
-  return (
-    <section className="surface flex flex-col gap-2 p-5 text-sm text-base-content/65">
-      <h2 className="font-semibold text-white">DexHunter</h2>
-      <p>
-        DexHunter marks tokens as verified too, but it publishes no way to apply for it any more: its old list on GitHub has taken no request since 2024. Do not pay a fee there. Ask in its Discord how it works today.
-      </p>
-      <ExternalLink href="https://discord.gg/yBnTfnJEzv">Open the DexHunter Discord</ExternalLink>
+      {dexHunter === false ? (
+        <div className="flex flex-col gap-4">
+          <h3 className="section-label">Onto DexHunter&apos;s list</h3>
+          <DexHunterSteps id={id} policyId={policyId} feeAddress={feeAddress} logo={logo} found={{ ticker, x: xUsername(twitter) }} />
+        </div>
+      ) : null}
     </section>
   );
 }
