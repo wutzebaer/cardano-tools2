@@ -11,18 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 const tokenName = (asset: WalletAsset) => (asset.name ? assetNameFromHex(asset.name) || "(no name)" : "Royalty token");
 
 /** Picks one of the wallet's tokens: sorted by name, narrowed down by typing a part of the name or policy id. */
-export default function TokenSelect({
-  assets,
-  value,
-  onChange,
-  amounts = true,
-}: {
-  assets: Iterable<WalletAsset>;
-  value: string;
-  onChange: (key: string) => void;
-  /** Shows how much of each token there is, in its smallest unit: off where the form counts in the token's own unit */
-  amounts?: boolean;
-}) {
+export default function TokenSelect({ assets, value, onChange }: { assets: Iterable<WalletAsset>; value: string; onChange: (key: string) => void }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const root = useRef<HTMLDivElement>(null);
@@ -64,7 +53,7 @@ export default function TokenSelect({
         onClick={() => setOpen(!open)}
       >
         <span className={`truncate ${selected ? "" : "text-base-content/45"}`}>
-          {selected ? `${selected.name} · ${shortenId(selected.asset.policyId)}${amounts ? ` · ${selected.asset.quantity}` : ""}` : "Select a token…"}
+          {selected ? `${selected.name} · ${shortenId(selected.asset.policyId)} · ${selected.asset.quantity}` : "Select a token…"}
         </span>
         <ChevronDownIcon className="size-4 shrink-0 text-base-content/55" />
       </button>
@@ -94,7 +83,7 @@ export default function TokenSelect({
                   <span className="min-w-0 truncate">
                     {option.name} <span className="font-mono text-[11px] text-base-content/45">{shortenId(option.asset.policyId)}</span>
                   </span>
-                  {amounts ? <span className="shrink-0 text-xs tabular-nums text-base-content/55">{`${option.asset.quantity}`}</span> : null}
+                  <span className="shrink-0 text-xs tabular-nums text-base-content/55">{`${option.asset.quantity}`}</span>
                 </button>
               </li>
             ))}
