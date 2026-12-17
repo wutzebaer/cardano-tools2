@@ -35,7 +35,7 @@ async function Delegators({ initialPool }: { initialPool: string }) {
   const pools: PoolChoice[] = totalPerPool(retirements)
     .filter((pool) => loaded.has(pool.poolHash))
     .sort((a, b) => b.amount - a.amount)
-    .map((pool) => ({ poolHash: pool.poolHash, label: `${pool.tickerName ?? shortenId(pool.poolHash, 8)} · retired in epoch ${pool.retiringEpoch}` }));
+    .map((pool) => ({ poolHash: pool.poolHash, label: `${pool.tickerName ?? shortenId(pool.poolHash, 8)} · retired in epoch ${pool.retiringEpoch}`, ticker: pool.tickerName }));
   return <StrandedDelegators delegators={delegators} now={now} pools={pools} initialPool={loaded.has(initialPool) ? initialPool : ""} floorAda={FLOOR_ADA} />;
 }
 
