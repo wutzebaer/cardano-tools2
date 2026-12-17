@@ -36,7 +36,8 @@ function positionValue(position: Pick<RewardPosition, "lovelace" | "tokens">) {
   return value;
 }
 
-function positionOutput(position: Pick<RewardPosition, "address" | "lovelace" | "tokens">) {
+/** An output with ADA and tokens, the tokens keyed by `policyId.assetNameHex`. */
+export function positionOutput(position: Pick<RewardPosition, "address" | "lovelace" | "tokens">) {
   return TransactionOutput.new(Address.from_bech32(position.address), positionValue(position));
 }
 

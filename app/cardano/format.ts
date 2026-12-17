@@ -71,6 +71,27 @@ export function adaToLovelace(ada: string) {
   return ada.trim() !== "" && Number.isFinite(value) && value > 0 ? BigInt(Math.round(value * LOVELACE_PER_ADA)) : 0n;
 }
 
+/**
+ * What a field for an amount of a token holds, in the smallest unit the chain counts in. Exact, as text: token amounts
+ * can be larger than a number keeps apart. Null for anything that is no positive amount with at most `decimals` decimals.
+ */
+export function parseUnits(text: string, decimals: number) {
+  const match = text.trim().match(/^(\d*)(?:\.(\d*))?$/);
+  if (!match || (!match[1] && !match[2])) return null;
+  const fraction = (match[2] ?? "").replace(/0+$/, "");
+  if (fraction.length > decimals) return null;
+  const units = BigInt(`${match[1]}${fraction.padEnd(decimals, "0")}` || "0");
+  return units > 0n ? units : null;
+}
+
+/** An amount of a token in full, the way a field takes it: with a point and without groups of digits. */
+export function unitsText(units: bigint, decimals: number) {
+  const digits = units.toString().padStart(decimals + 1, "0");
+  const whole = digits.slice(0, digits.length - decimals);
+  const fraction = decimals > 0 ? digits.slice(-decimals).replace(/0+$/, "") : "";
+  return fraction ? `${whole}.${fraction}` : whole;
+}
+
 /** A moment in the reader's own time zone and way of writing dates. */
 export const formatLocalTime = (time: Date | string) => new Date(time).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 

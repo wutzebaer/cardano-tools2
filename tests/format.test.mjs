@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ONE_ADA } from "../app/cardano/distribution.ts";
-import { adaToLovelace, formatCompact, formatLovelace, formatShort, LOVELACE_PER_ADA } from "../app/cardano/format.ts";
+import { adaToLovelace, formatCompact, formatLovelace, formatShort, LOVELACE_PER_ADA, parseUnits, unitsText } from "../app/cardano/format.ts";
 import { csvAda, csvText } from "../app/statement/csv.ts";
 
 test("lovelace is written as ADA as exact as a text asks for", () => {
@@ -15,6 +15,24 @@ test("lovelace is written as ADA as exact as a text asks for", () => {
   assert.equal(formatLovelace(12_345_678_000_000, { compact: true }), "12.3M ₳");
   assert.equal(formatLovelace(574_185_199_826, { compact: true, unit: "" }), "574.2K");
   assert.equal(formatLovelace(950_000_000, { compact: true }), "950 ₳");
+});
+
+test("an amount of a token is read and written to the last unit", () => {
+  assert.equal(parseUnits("37362.44", 6), 37_362_440_000n);
+  assert.equal(parseUnits("0.000001", 6), 1n);
+  assert.equal(parseUnits(".5", 1), 5n);
+  assert.equal(parseUnits("5", 0), 5n);
+  assert.equal(parseUnits("1.50", 1), 15n);
+  // more than a number can tell apart
+  assert.equal(parseUnits("9007199254740993.1", 1), 90_071_992_547_409_931n);
+  for (const text of ["", ".", "0", "0.0", "-1", "1e5", "1,5", "abc", "1.2.3"]) assert.equal(parseUnits(text, 6), null, text);
+  assert.equal(parseUnits("0.5", 0), null);
+  assert.equal(parseUnits("0.0000001", 6), null);
+  assert.equal(unitsText(37_362_440_000n, 6), "37362.44");
+  assert.equal(unitsText(1n, 6), "0.000001");
+  assert.equal(unitsText(5_000_000n, 6), "5");
+  assert.equal(unitsText(1200n, 0), "1200");
+  for (const [units, decimals] of [[1n, 0], [123n, 8], [90_071_992_547_409_931n, 3]]) assert.equal(parseUnits(unitsText(units, decimals), decimals), units);
 });
 
 test("large counts are cut short", () => {

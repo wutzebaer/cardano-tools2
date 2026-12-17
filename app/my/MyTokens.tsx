@@ -5,14 +5,17 @@ import { answered } from "@cardano/answer";
 import { formatLovelace, formatMoney, formatTokenAmount, LOVELACE_PER_ADA, shortenId } from "@cardano/format";
 import { registrySubject } from "@cardano/tokenRegistry";
 import { Verified } from "@components/JpgStoreIcons";
+import ConnectWallet from "@components/ConnectWallet";
 import TokenCard from "@components/TokenCard";
 import { ConnectWalletButton, Field, Notice, textareaClass, Clearable } from "@components/ui";
 import { useHandle, useHandles } from "@components/useHandles";
 import { useWallet } from "@components/useWallet";
+import { PaperAirplaneIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AddressTokens, loadAddressTokens } from "./loadTokens";
+import SendFunds from "./SendFunds";
 
 /** The addresses of the last search, so a wallet of several addresses is typed once. */
 const ADDRESSES_KEY = "myAddresses";
@@ -50,6 +53,7 @@ export default function MyTokens() {
   const searchedHandles = useHandles(searched);
   const input = typed ?? (searched.map((address) => (searchedHandles[address] ? `$${searchedHandles[address]}` : address)).join("\n") || walletHandle || wallet?.stakeAddress || "");
   const [result, setResult] = useState<{ query: string; data?: AddressTokens; error?: string } | null>(null);
+  const [sending, setSending] = useState(false);
   const currency = useSyncExternalStore(onCurrency, storedCurrency, (): Currency => "EUR");
 
   // without an explicit search the addresses of the last one are shown, or the connected wallet
@@ -150,8 +154,14 @@ export default function MyTokens() {
             <option>EUR</option>
             <option>USD</option>
           </select>
+          <button type="button" className="btn gap-2 border-line bg-base-300 hover:border-line-strong" aria-expanded={sending} onClick={() => setSending(!sending)}>
+            <PaperAirplaneIcon className="size-4" />
+            Send
+          </button>
         </div>
       </form>
+
+      {sending ? <ConnectWallet message="Connect the wallet to send ADA or tokens from.">{(connected) => <SendFunds key={connected.stakeAddress} wallet={connected} />}</ConnectWallet> : null}
 
       {current?.error ? <Notice tone="error">{current.error}</Notice> : null}
       {current?.data && groups.length === 0 ? <div className="surface px-6 py-16 text-center text-sm text-base-content/55">No tokens found.</div> : null}

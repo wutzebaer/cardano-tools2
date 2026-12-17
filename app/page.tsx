@@ -56,7 +56,7 @@ const GROUPS: { title: string; tools: Tool[] }[] = [
     title: "For collectors and creators",
     tools: [
       { href: "/browse", icon: <Squares2X2Icon />, title: "Browse tokens", text: "The newest NFTs and tokens as they are minted, and whether their policy is locked." },
-      { href: "/my", icon: <WalletIcon />, title: "My wallet", text: "Your ADA, NFTs and tokens, and what they are worth." },
+      { href: "/my", icon: <WalletIcon />, title: "My wallet", text: "Your ADA, NFTs and tokens, what they are worth, and a form to send them." },
       { href: "/mint", icon: <RocketLaunchIcon />, title: "Mint & drop", text: "Mint CIP-68 NFTs and fungible tokens with royalties, or sell an NFT drop that mints on purchase." },
       { href: "/burn", icon: <FireIcon />, title: "Burn", text: "Burn tokens of your own policies, reference NFTs included." },
     ],
