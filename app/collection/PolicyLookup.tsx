@@ -5,15 +5,18 @@ import { inputClass, secondaryButtonClass } from "@components/ui";
 import { ConnectedWallet, useWallet } from "@components/useWallet";
 import { usePolicies } from "@/app/mint/usePolicies";
 import { PolicyChoiceText } from "@components/PolicyPicker";
-import { ArrowRightIcon, WalletIcon } from "@heroicons/react/24/outline";
+import { ArrowRightIcon, CheckIcon, WalletIcon } from "@heroicons/react/24/outline";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
 
-/** The policy to look at: typed or pasted, or picked from the policies of the connected wallet, which open below the field. */
-export default function PolicyLookup() {
+/**
+ * The policy to look at: typed or pasted, or picked from the policies of the connected wallet, which open below the field.
+ * On the page of a policy it stays on top with that policy in it, so that the next one is a click away.
+ */
+export default function PolicyLookup({ current = "" }: { current?: string }) {
   const router = useRouter();
   const { wallet, connect, connecting } = useWallet();
-  const [policyId, setPolicyId] = useState("");
+  const [policyId, setPolicyId] = useState(current);
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLFormElement>(null);
   const cleaned = policyId.trim().toLowerCase();
@@ -29,7 +32,13 @@ export default function PolicyLookup() {
     return () => document.removeEventListener("mousedown", close);
   }, [open]);
 
-  const go = (id: string) => router.push(`/collection/${id}`);
+  const filter = cleaned === current ? "" : cleaned;
+
+  const go = (id: string) => {
+    setPolicyId(id);
+    setOpen(false);
+    if (id !== current) router.push(`/collection/${id}`);
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -63,7 +72,7 @@ export default function PolicyLookup() {
         {open ? (
           <div id="your-policies" className="absolute top-[4.25rem] z-20 w-full rounded-field border border-line bg-base-200 p-2 shadow-xl">
             {wallet ? (
-              <WalletPolicies wallet={wallet} filter={cleaned} onPick={go} />
+              <WalletPolicies wallet={wallet} filter={filter} current={current} onPick={go} />
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5">
                 <span className="text-sm text-base-content/55">Connect the wallet you minted with to pick one of its policies.</span>
@@ -76,7 +85,7 @@ export default function PolicyLookup() {
           </div>
         ) : null}
       </label>
-      <button type="submit" className="btn btn-primary sm:mt-5" disabled={!isPolicyId(cleaned)}>
+      <button type="submit" className="btn btn-primary sm:mt-5" disabled={!isPolicyId(cleaned) || cleaned === current}>
         Check
         <ArrowRightIcon className="size-4" />
       </button>
@@ -84,7 +93,7 @@ export default function PolicyLookup() {
   );
 }
 
-function WalletPolicies({ wallet, filter, onPick }: { wallet: ConnectedWallet; filter: string; onPick: (policyId: string) => void }) {
+function WalletPolicies({ wallet, filter, current, onPick }: { wallet: ConnectedWallet; filter: string; current: string; onPick: (policyId: string) => void }) {
   const { policies, loading } = usePolicies(wallet);
   if (loading) {
     return (
@@ -100,10 +109,10 @@ function WalletPolicies({ wallet, filter, onPick }: { wallet: ConnectedWallet; f
   return (
     <ul role="listbox" className="max-h-80 divide-y divide-line overflow-y-auto">
       {matches.map((policy) => (
-        <li key={policy.policyId} role="option" aria-selected={false}>
+        <li key={policy.policyId} role="option" aria-selected={policy.policyId === current}>
           <button type="button" className="flex w-full items-center justify-between gap-3 rounded-field px-2 py-2 text-left hover:bg-base-300" onClick={() => onPick(policy.policyId)}>
             <PolicyChoiceText policy={policy} />
-            <ArrowRightIcon className="size-4 shrink-0 text-base-content/45" />
+            {policy.policyId === current ? <CheckIcon className="size-4 shrink-0 text-primary" /> : <ArrowRightIcon className="size-4 shrink-0 text-base-content/45" />}
           </button>
         </li>
       ))}

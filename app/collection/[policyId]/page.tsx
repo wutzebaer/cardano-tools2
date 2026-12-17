@@ -5,6 +5,7 @@ import { isPolicyId } from "@cardano/validation";
 import { getWayupCollection, WayupCollection } from "@cardano/wayup";
 import IpfsImage from "@components/IpfsImage";
 import { ExternalLink, Loading, PageHeader } from "@components/ui";
+import PolicyLookup from "../PolicyLookup";
 import Row from "./Row";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -28,9 +29,12 @@ export default async function Page({ params }: { params: Promise<{ policyId: str
       <PageHeader title="Get verified" art="verify" compact>
         Where this collection stands, and what is left to do
       </PageHeader>
-      <Suspense fallback={<Loading>Asking the chain and Wayup</Loading>}>
-        <CollectionStatus policyId={policyId} />
-      </Suspense>
+      <div className="flex flex-col gap-5">
+        <PolicyLookup key={policyId} current={policyId} />
+        <Suspense fallback={<Loading>Asking the chain and Wayup</Loading>}>
+          <CollectionStatus policyId={policyId} />
+        </Suspense>
+      </div>
     </>
   );
 }
