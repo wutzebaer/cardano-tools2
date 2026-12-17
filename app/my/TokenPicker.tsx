@@ -1,0 +1,80 @@
+"use client";
+
+import { formatUnits, shortenId } from "@cardano/format";
+import { Verified } from "@components/JpgStoreIcons";
+import { Clearable } from "@components/ui";
+import { CheckIcon } from "@heroicons/react/24/outline";
+import { useMemo, useState } from "react";
+import { groupTokens, searchTokens } from "./tokenGroups";
+import { TokenLook, TokenPicture } from "./tokenLooks";
+
+/** A large collection starts with this many tokens, the rest on demand: every tile loads a picture */
+const TILES_SHOWN = 24;
+
+/** The tokens of a wallet as pictures, grouped by collection. A click picks a token or puts it back. */
+export default function TokenPicker({ looks, loading, picked, onToggle }: { looks: Iterable<TokenLook>; loading: boolean; picked: Set<string>; onToggle: (key: string) => void }) {
+  const [query, setQuery] = useState("");
+  const [opened, setOpened] = useState<Set<string>>(new Set());
+  const groups = useMemo(() => groupTokens(searchTokens([...looks], query)), [looks, query]);
+
+  return (
+    <div className="flex flex-col gap-3 rounded-box border border-line bg-base-300/40 p-3">
+      <div className="flex items-center gap-3">
+        <Clearable value={query} onClear={() => setQuery("")} className="grow">
+          <input className="input input-sm w-full border-line bg-base-300" placeholder="Search by name, collection or policy id" aria-label="Search tokens" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </Clearable>
+        {loading ? <span className="loading loading-spinner loading-xs text-primary" aria-label="Loading the pictures" /> : null}
+      </div>
+      <div className="flex max-h-[28rem] flex-col gap-5 overflow-y-auto pr-1">
+        {groups.map((group) => {
+          const shown = opened.has(group.key) ? group.tokens : group.tokens.slice(0, TILES_SHOWN);
+          return (
+            <section key={group.key} className="flex flex-col gap-2">
+              <h3 className="flex items-center gap-1.5 text-sm font-medium" title={group.policyId}>
+                <span className={`truncate ${group.title ? "" : "font-mono text-xs"}`}>{group.title ?? shortenId(group.policyId ?? "", 8)}</span>
+                {group.verified ? <Verified className="size-4 shrink-0" /> : null}
+                <span className="text-xs font-normal text-base-content/45">{group.tokens.length}</span>
+              </h3>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))]">
+                {shown.map((look) => {
+                  const isPicked = picked.has(look.key);
+                  return (
+                    <button
+                      key={look.key}
+                      type="button"
+                      aria-pressed={isPicked}
+                      title={look.name}
+                      onClick={() => onToggle(look.key)}
+                      className={`relative flex flex-col overflow-hidden rounded-field border bg-base-200 text-left transition-colors ${isPicked ? "border-primary ring-1 ring-primary" : "border-line hover:border-line-strong"}`}
+                    >
+                      <TokenPicture look={look} />
+                      {isPicked ? (
+                        <span className="absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-primary-content">
+                          <CheckIcon className="size-3.5" strokeWidth={3} />
+                        </span>
+                      ) : null}
+                      <span className="flex w-full flex-col px-2 py-1.5">
+                        <span className="truncate text-xs font-medium">{look.name}</span>
+                        {look.asset.quantity > 1n ? (
+                          <span className="truncate text-[11px] text-base-content/55 tabular-nums">
+                            {formatUnits(look.asset.quantity, look.registry?.decimals ?? 0)} {look.registry?.ticker ?? ""}
+                          </span>
+                        ) : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {shown.length < group.tokens.length ? (
+                <button type="button" className="w-fit text-xs text-primary hover:underline" onClick={() => setOpened(new Set([...opened, group.key]))}>
+                  Show all {group.tokens.length}
+                </button>
+              ) : null}
+            </section>
+          );
+        })}
+        {groups.length === 0 ? <p className="text-sm text-base-content/55">No token matches.</p> : null}
+      </div>
+    </div>
+  );
+}
