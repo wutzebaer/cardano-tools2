@@ -22,21 +22,23 @@ import { explorerTxUrl, IS_MAINNET } from "@cardano/network";
 import { POOL_TICKER } from "@cardano/pool";
 import { SITE_URL } from "@cardano/site";
 import { fundKeyAddress, hasKeyUtxo, KEY_FUNDING_LOVELACE, waitForKeyUtxo } from "@cardano/timelock";
-import { assetKey, assetsInUtxos, lovelaceInUtxos, WalletAsset } from "@cardano/assets";
+import { assetsInUtxos, lovelaceInUtxos, WalletAsset } from "@cardano/assets";
 import { walletChangeAddress, walletUtxos } from "@cardano/transaction";
 import { utf8Length } from "@cardano/hex";
-import TokenSelect from "@components/TokenSelect";
-import GiftTokens, { tokenFallbackName } from "./GiftTokens";
+import GiftTokens from "./GiftTokens";
 import ConnectWallet from "@components/ConnectWallet";
 import CopyButton from "@components/CopyButton";
 import { HandleNote, useAddressInput } from "@components/HandleAddress";
+import PickTokens from "@components/PickTokens";
 import TxResult from "@components/TxResult";
 import { ExternalLink, Field, inputClass, Notice, PageHeader, secondaryButtonClass, textareaClass } from "@components/ui";
 import { useHandle } from "@components/useHandles";
+import { useTokenPicks } from "@components/useTokenPicks";
+import { useTokenLabel } from "@components/useTokenUnits";
 import { ConnectedWallet, useWallet } from "@components/useWallet";
 import { Address } from "@emurgo/cardano-serialization-lib-browser";
 import { watchConfirmation } from "@cardano/confirmation";
-import { ArrowUturnLeftIcon, CheckCircleIcon, GiftIcon, PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowUturnLeftIcon, CheckCircleIcon, GiftIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -54,8 +56,6 @@ const WALLETS = [
   { name: "Eternl", url: "https://eternl.io" },
   { name: "Vespr", url: "https://vespr.xyz" },
 ];
-
-const tokenLabel = (token: GiftToken) => `${token.quantity} ${tokenFallbackName(token)}`;
 
 function parseAddress(text: string) {
   try {
@@ -322,6 +322,7 @@ function MyGifts({ wallet, reload }: { wallet: ConnectedWallet; reload: number }
   }, [wallet, reload, again]);
 
   const gifts = loaded?.wallet === wallet ? loaded.gifts : null;
+  const tokenLabel = useTokenLabel((gifts ?? []).flatMap((gift) => gift.tokens));
 
   /**
    * With the link still in this browser its key claims the gift to the wallet, no signature needed. Without it the
@@ -402,14 +403,8 @@ function MyGifts({ wallet, reload }: { wallet: ConnectedWallet; reload: number }
   );
 }
 
-interface TokenRow {
-  key: string;
-  amount: string;
-}
-
 function Create({ wallet }: { wallet: ConnectedWallet }) {
   const [ada, setAda] = useState("");
-  const [tokenRows, setTokenRows] = useState<TokenRow[]>([]);
   const [message, setMessage] = useState("");
   const [available, setAvailable] = useState<{ wallet: ConnectedWallet; lovelace: bigint; assets: WalletAsset[]; changeAddress: Address } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -428,24 +423,9 @@ function Create({ wallet }: { wallet: ConnectedWallet }) {
 
   const walletFunds = available?.wallet === wallet ? available : null;
   const walletTokens = useMemo(() => walletFunds?.assets ?? [], [walletFunds]);
-  const walletAssets = useMemo(() => new Map(walletTokens.map((asset) => [assetKey(asset.policyId, asset.name), asset])), [walletTokens]);
-
-  const tokenErrors = tokenRows.map((row) => {
-    const asset = walletAssets.get(row.key);
-    if (!asset) return "Select a token";
-    if (!/^\d+$/.test(row.amount) || BigInt(row.amount) <= 0n) return "Whole number ≥ 1";
-    if (tokenRows.filter((other) => other.key === row.key).length > 1) return "Listed twice";
-    return BigInt(row.amount) > asset.quantity ? `Only ${asset.quantity} in wallet` : undefined;
-  });
-  const tokensValid = tokenErrors.every((error) => !error);
-  const tokens = useMemo(
-    (): GiftToken[] =>
-      tokenRows.flatMap((row) => {
-        const asset = walletAssets.get(row.key);
-        return asset && /^\d+$/.test(row.amount) && BigInt(row.amount) > 0n ? [{ policyId: asset.policyId, name: asset.name, quantity: BigInt(row.amount) }] : [];
-      }),
-    [tokenRows, walletAssets]
-  );
+  const picks = useTokenPicks(wallet.stakeAddress, walletTokens);
+  const tokensValid = picks.ready;
+  const tokens = useMemo((): GiftToken[] => picks.tokens.map(({ asset, quantity }) => ({ policyId: asset.policyId, name: asset.name, quantity })), [picks.tokens]);
 
   // tokens need ADA along: what is typed is raised to the least the gift can hold
   const minLovelace = useMemo(() => (walletFunds && tokensValid ? minGiftLovelace(walletFunds.changeAddress, tokens) : undefined), [walletFunds, tokensValid, tokens]);
@@ -456,7 +436,7 @@ function Create({ wallet }: { wallet: ConnectedWallet }) {
   const amountError = somethingToGive && !raised ? giftAmountError(lovelace, walletFunds?.lovelace) : walletFunds && lovelace > walletFunds.lovelace ? "More than in wallet" : undefined;
   const messageError = utf8Length(message) > MAX_MESSAGE_BYTES ? `At most ${MAX_MESSAGE_BYTES} bytes` : undefined;
   const canCreate = somethingToGive && tokensValid && minLovelace != null && !amountError && !messageError && !busy;
-  const what = [formatAda(Number(lovelace)), ...tokens.map(tokenLabel)].join(", ");
+  const what = [formatAda(Number(lovelace)), ...picks.tokens.map(picks.label)].join(", ");
 
   const create = async () => {
     if (!confirm(`Put ${what} into a gift link?\n\nWhoever has the link can claim it. Until then you can take it back at any time, under "My open gifts".`)) return;
@@ -467,7 +447,7 @@ function Create({ wallet }: { wallet: ConnectedWallet }) {
       rememberGiftSecret(txHash, secret);
       setMade({ url: giftUrl(secret, txHash), txHash, label: what });
       setAda("");
-      setTokenRows([]);
+      picks.clear();
       setMessage("");
       setReload(reload + 1);
     } finally {
@@ -516,29 +496,7 @@ function Create({ wallet }: { wallet: ConnectedWallet }) {
             <input className={inputClass} type="number" min="2" step="1" value={ada} onChange={(e) => setAda(e.target.value)} placeholder="10" />
           </Field>
         </div>
-        {tokenRows.map((row, index) => (
-          <div key={index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-start">
-            <TokenSelect assets={walletTokens} value={row.key} onChange={(key) => setTokenRows(tokenRows.map((other, i) => (i === index ? { ...other, key } : other)))} />
-            <div className="flex flex-col gap-1">
-              <input
-                className={inputClass}
-                type="number"
-                min="1"
-                placeholder="Amount (smallest unit)"
-                value={row.amount}
-                onChange={(e) => setTokenRows(tokenRows.map((other, i) => (i === index ? { ...other, amount: e.target.value } : other)))}
-              />
-              {tokenErrors[index] ? <span className="text-[11px] text-error">{tokenErrors[index]}</span> : null}
-            </div>
-            <button type="button" className="btn btn-ghost btn-square text-base-content/45 hover:text-error" onClick={() => setTokenRows(tokenRows.filter((_, i) => i !== index))} aria-label="Remove token">
-              <XMarkIcon className="size-4" />
-            </button>
-          </div>
-        ))}
-        <button type="button" className={`${secondaryButtonClass} w-fit`} onClick={() => setTokenRows([...tokenRows, { key: "", amount: "1" }])} disabled={walletAssets.size === 0}>
-          <PlusIcon className="size-4" />
-          Add token or NFT
-        </button>
+        <PickTokens picks={picks} />
         <Field label="Message (optional, public on chain)" error={messageError}>
           <textarea className={textareaClass} rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Merry Christmas!" />
         </Field>

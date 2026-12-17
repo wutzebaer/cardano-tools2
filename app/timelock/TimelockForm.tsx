@@ -1,7 +1,7 @@
 "use client";
 
 import { useBrowserFormat } from "@components/useBrowserFormat";
-import { assetKey, assetsInUtxos, lovelaceInUtxos, WalletAsset } from "@cardano/assets";
+import { assetsInUtxos, lovelaceInUtxos, WalletAsset } from "@cardano/assets";
 import { explorerTxUrl, IS_MAINNET, unixToSlot } from "@cardano/network";
 import TelegramStart from "@components/TelegramStart";
 import {
@@ -24,31 +24,23 @@ import {
 import { DAY_SECONDS, MAX_LOCK_DAYS, unlockTimeError } from "@cardano/timelockScript";
 import { walletChangeAddress, walletUtxos } from "@cardano/transaction";
 import { adaToLovelace, formatAda, formatLocalTime, shortenId } from "@cardano/format";
-import { assetNameFromHex } from "@cardano/hex";
 import ConnectWallet from "@components/ConnectWallet";
-import TokenSelect from "@components/TokenSelect";
+import PickTokens from "@components/PickTokens";
 import TxResult from "@components/TxResult";
-import { ExternalLink, Field, inputClass, Notice, secondaryButtonClass } from "@components/ui";
+import { ExternalLink, Field, inputClass, Notice } from "@components/ui";
+import { useTokenPicks } from "@components/useTokenPicks";
+import { useTokenLabel } from "@components/useTokenUnits";
 import { ConnectedWallet } from "@components/useWallet";
 import { Address } from "@emurgo/cardano-serialization-lib-browser";
-import { BellAlertIcon, LockClosedIcon, LockOpenIcon, PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { BellAlertIcon, LockClosedIcon, LockOpenIcon } from "@heroicons/react/24/outline";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-
-interface TokenRow {
-  key: string;
-  amount: string;
-}
 
 /** Value of a `datetime-local` input for a time, in the browser's time zone. */
 function toLocalInput(unix: number) {
   const date = new Date(unix * 1000);
   const pad = (value: number) => `${value}`.padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function tokenLabel(token: LockedToken) {
-  return `${token.quantity} ${assetNameFromHex(token.name) || shortenId(token.policyId)}`;
 }
 
 function Timelocks({ wallet }: { wallet: ConnectedWallet }) {
@@ -61,7 +53,6 @@ function Timelocks({ wallet }: { wallet: ConnectedWallet }) {
     return Number.isFinite(until) ? toLocalInput(Math.floor(until / 1000)) : "";
   });
   const [ada, setAda] = useState(/^\d+(\.\d+)?$/.test(params.get("ada") ?? "") ? params.get("ada")! : "");
-  const [tokenRows, setTokenRows] = useState<TokenRow[]>([]);
   const [funds, setFunds] = useState<{ wallet: ConnectedWallet; lovelace: bigint; assets: WalletAsset[]; changeAddress: Address } | null>(null);
   const [loaded, setLoaded] = useState<{ wallet: ConnectedWallet; locks: Timelock[] } | null>(null);
   const [reload, setReload] = useState(0);
@@ -91,7 +82,8 @@ function Timelocks({ wallet }: { wallet: ConnectedWallet }) {
   const walletFunds = funds?.wallet === wallet ? funds : null;
   const locks = loaded?.wallet === wallet ? loaded.locks : null;
   const walletTokens = useMemo(() => walletFunds?.assets ?? [], [walletFunds]);
-  const walletAssets = useMemo(() => new Map(walletTokens.map((asset) => [assetKey(asset.policyId, asset.name), asset])), [walletTokens]);
+  const picks = useTokenPicks(wallet.stakeAddress, walletTokens);
+  const lockedLabel = useTokenLabel((locks ?? []).flatMap((lock) => lock.tokens));
 
   // a datetime-local value has no time zone, Date reads it in the browser's
   const pickedUnix = when ? Math.floor(new Date(when).getTime() / 1000) : undefined;
@@ -99,22 +91,8 @@ function Timelocks({ wallet }: { wallet: ConnectedWallet }) {
   const unlockUnix = pickedUnix != null && !dateError ? pickedUnix : undefined;
   const unlockSlot = unlockUnix != null ? unixToSlot(unlockUnix) : undefined;
 
-  const tokenErrors = tokenRows.map((row) => {
-    const asset = walletAssets.get(row.key);
-    if (!asset) return "Select a token";
-    if (!/^\d+$/.test(row.amount) || BigInt(row.amount) <= 0n) return "Whole number ≥ 1";
-    if (tokenRows.filter((other) => other.key === row.key).length > 1) return "Listed twice";
-    return BigInt(row.amount) > asset.quantity ? `Only ${asset.quantity} in wallet` : undefined;
-  });
-  const tokensValid = tokenErrors.every((error) => !error);
-  const tokens = useMemo(
-    (): LockedToken[] =>
-      tokenRows.flatMap((row) => {
-        const asset = walletAssets.get(row.key);
-        return asset && /^\d+$/.test(row.amount) && BigInt(row.amount) > 0n ? [{ policyId: asset.policyId, name: asset.name, quantity: BigInt(row.amount) }] : [];
-      }),
-    [tokenRows, walletAssets]
-  );
+  const tokensValid = picks.ready;
+  const tokens = useMemo((): LockedToken[] => picks.tokens.map(({ asset, quantity }) => ({ policyId: asset.policyId, name: asset.name, quantity })), [picks.tokens]);
 
   const typedLovelace = adaToLovelace(ada);
   // every output needs some ADA, tokens alone take the minimum along
@@ -131,14 +109,14 @@ function Timelocks({ wallet }: { wallet: ConnectedWallet }) {
 
   const lock = async () => {
     if (unlockSlot == null || unlockUnix == null) return;
-    const what = [formatAda(Number(lovelace)), ...tokens.map(tokenLabel)].join(", ");
+    const what = [formatAda(Number(lovelace)), ...picks.tokens.map(picks.label)].join(", ");
     if (!confirm(`Lock ${what} until ${formatLocalTime(new Date(unlockUnix * 1000))}?\n\nNobody can move it before that date, not even you, and it cannot be undone.`)) return;
     setBusy("lock");
     try {
       const txHash = await lockFunds(wallet.connection, wallet.keyHash, unlockSlot, lovelace, tokens);
       setResult({ title: "Lock submitted", txHash });
       setAda("");
-      setTokenRows([]);
+      picks.clear();
     } finally {
       setBusy(null);
     }
@@ -243,29 +221,7 @@ function Timelocks({ wallet }: { wallet: ConnectedWallet }) {
           </Field>
         </div>
 
-        {tokenRows.map((row, index) => (
-          <div key={index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-start">
-            <TokenSelect assets={walletTokens} value={row.key} onChange={(key) => setTokenRows(tokenRows.map((other, i) => (i === index ? { ...other, key } : other)))} />
-            <div className="flex flex-col gap-1">
-              <input
-                className={inputClass}
-                type="number"
-                min="1"
-                placeholder="Amount (smallest unit)"
-                value={row.amount}
-                onChange={(e) => setTokenRows(tokenRows.map((other, i) => (i === index ? { ...other, amount: e.target.value } : other)))}
-              />
-              {tokenErrors[index] ? <span className="text-[11px] text-error">{tokenErrors[index]}</span> : null}
-            </div>
-            <button type="button" className="btn btn-ghost btn-square text-base-content/45 hover:text-error" onClick={() => setTokenRows(tokenRows.filter((_, i) => i !== index))} aria-label="Remove token">
-              <XMarkIcon className="size-4" />
-            </button>
-          </div>
-        ))}
-        <button type="button" className={`${secondaryButtonClass} w-fit`} onClick={() => setTokenRows([...tokenRows, { key: "", amount: "" }])} disabled={walletAssets.size === 0}>
-          <PlusIcon className="size-4" />
-          Add token
-        </button>
+        <PickTokens picks={picks} />
 
         {lockAddress && unlockSlot != null ? (
           <details className="text-xs text-base-content/55">
@@ -302,7 +258,7 @@ function Timelocks({ wallet }: { wallet: ConnectedWallet }) {
                   <div className="min-w-0">
                     <p className="text-brand text-sm font-semibold tabular-nums">
                       {formatAda(Number(lock.lovelace))}
-                      {lock.tokens.length > 0 ? <span className="font-normal text-base-content/65"> + {lock.tokens.map(tokenLabel).join(", ")}</span> : null}
+                      {lock.tokens.length > 0 ? <span className="font-normal text-base-content/65"> + {lock.tokens.map(lockedLabel).join(", ")}</span> : null}
                     </p>
                     <p className="text-xs text-base-content/55">
                       {open ? "Unlocked since" : "Locked until"} {formatLocalTime(unlockDate(lock))}
