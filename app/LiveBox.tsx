@@ -21,7 +21,7 @@ export function LiveBoxPlaceholder({ loading = false }: { loading?: boolean }) {
     <Link href="/pool" className="surface flex flex-col gap-4 p-6 transition-colors hover:border-line-strong">
       <h2 className="font-bold tracking-tight">Live from [{POOL_TICKER}]</h2>
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-base-content/55">Last block</span>
+        <span className="text-xs text-base-content/55">Our last block</span>
         <span className="text-brand text-4xl leading-none">–</span>
         <span className="text-xs text-base-content/55">{loading ? "Loading the figures of the pool" : "The figures of the pool are not available right now"}</span>
         <div className="bar mt-3" aria-hidden />
@@ -55,7 +55,8 @@ export default async function LiveBox() {
       </div>
       {block ? (
         <div className="flex flex-col gap-1">
-          <span className="text-xs text-base-content/55">Last block</span>
+          {/* "our": next to "Live" a plain "Last block" reads as the tip of the chain, and its date as a display that hangs */}
+          <span className="text-xs text-base-content/55">Our last block</span>
           <span className="text-brand text-4xl leading-none">
             <LocalNumber value={block.blockNo} />
           </span>
