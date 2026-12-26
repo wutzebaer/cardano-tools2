@@ -36,9 +36,8 @@ export default function WayupSteps({ policyId, picture, ...found }: { policyId: 
     });
 
   return (
-    <section className="surface flex flex-col gap-6 p-5">
+    <div className="flex flex-col gap-6">
       <div>
-        <h2 className="text-lg font-semibold text-white">Get the badge on Wayup</h2>
         <p className="text-sm text-base-content/60">
           Wayup verifies collections in a support ticket on its Discord. You need a Discord account and the official links of your project. Keep this page open next to Discord.
         </p>
@@ -101,7 +100,7 @@ export default function WayupSteps({ policyId, picture, ...found }: { policyId: 
       <Step number={5} title="Wait for Wayup">
         <p>Wayup answers in your ticket. Come back to this page: once the collection is verified, the first line of the checklist turns green.</p>
       </Step>
-    </section>
+    </div>
   );
 }
 
