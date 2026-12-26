@@ -3,11 +3,16 @@ import { PageHeader } from "@components/ui";
 import { Suspense } from "react";
 import MyTokens from "./MyTokens";
 
-export const metadata: Metadata = {
+const metadata: Metadata = {
   title: "Cardano wallet viewer",
   description: "The ADA, NFTs and tokens of your Cardano wallet or of any address, and what they are worth. Send ADA and tokens to an address or an ADA Handle.",
-  alternates: { canonical: "/my" },
 };
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ address?: string | string[] }> }): Promise<Metadata> {
+  // the wallets of single addresses are for sharing, not for search engines
+  if ((await searchParams).address) return { ...metadata, robots: { index: false } };
+  return { ...metadata, alternates: { canonical: "/my" } };
+}
 
 export default function Page() {
   return (
