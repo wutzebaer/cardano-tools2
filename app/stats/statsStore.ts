@@ -6,7 +6,8 @@ import { isTxHash } from "../cardano/validation.ts";
 
 /**
  * Counts what happens on the site for its operator: visitors per day, pages opened, transactions sent. No cookie and
- * no outside service. A visitor is told apart by a hash of address and browser with a key that is thrown away at
+ * no outside service. Visitors and pages opened are those of people: a page counts once somebody touched it or moved
+ * the mouse over it. What only loads a page, as the scripts of crawlers do, is counted apart as a load. A visitor is told apart by a hash of address and browser with a key that is thrown away at
  * the end of the day, so nobody is recognised the day after and the address itself is never kept.
  */
 interface Stats {
@@ -17,8 +18,10 @@ interface Stats {
   seen: string[];
   /** Visitors ever counted: a new one each time a hash is new for its day */
   visitors: number;
-  /** Pages opened, by the first part of their path */
+  /** Pages opened by a person, by the first part of their path */
   views: Record<string, number>;
+  /** Pages loaded by anything that runs their script, people and scripts alike; counted since the two are told apart */
+  loads?: Record<string, number>;
   /** Transactions sent from the site, by `kind|page` */
   transactions: Record<string, number>;
   /** Calls of the tools of the MCP server, by tool */
@@ -74,6 +77,16 @@ export const pageOf = (pathname: string) => {
   return PAGES.includes(first) ? first : "other";
 };
 
+/** A browser loaded a page and ran its script. That alone is no visitor: most of these are scripts. */
+export async function countLoad(pathname: string) {
+  const stats = current(await load());
+  const page = pageOf(pathname);
+  stats.loads ??= {};
+  stats.loads[page] = (stats.loads[page] ?? 0) + 1;
+  save(stats);
+}
+
+/** A person opened a page. */
 export async function countView(pathname: string, address: string, browser: string) {
   const stats = current(await load());
   const page = pageOf(pathname);
@@ -116,9 +129,12 @@ export async function metricsText() {
     "# HELP cardano_tools_visitors_today Visitors of the current day (UTC)",
     "# TYPE cardano_tools_visitors_today gauge",
     `cardano_tools_visitors_today ${stats.seen.length}`,
-    "# HELP cardano_tools_page_views_total Pages opened",
+    "# HELP cardano_tools_page_views_total Pages opened by a person",
     "# TYPE cardano_tools_page_views_total counter",
     ...PAGES.concat("other").map((page) => `cardano_tools_page_views_total{page="${page}"} ${stats.views[page] ?? 0}`),
+    "# HELP cardano_tools_page_loads_total Pages loaded by people and scripts alike; what exceeds the views are scripts",
+    "# TYPE cardano_tools_page_loads_total counter",
+    ...PAGES.concat("other").map((page) => `cardano_tools_page_loads_total{page="${page}"} ${stats.loads?.[page] ?? 0}`),
     "# HELP cardano_tools_transactions_total Transactions sent from the site",
     "# TYPE cardano_tools_transactions_total counter",
     // every kind is there from the start, so that the first one of its kind shows as an increase

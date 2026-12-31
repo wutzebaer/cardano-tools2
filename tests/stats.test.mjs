@@ -5,7 +5,7 @@ import { forwardedFor } from "../app/cardano/site.ts";
 import { isListed, technicalToken } from "../app/cardano/technicalToken.ts";
 import { markerName } from "../app/cardano/dropScript.ts";
 import { transactionKind } from "../app/cardano/txReport.ts";
-import { metricsText, pageOf } from "../app/stats/statsStore.ts";
+import { countLoad, countView, metricsText, pageOf } from "../app/stats/statsStore.ts";
 
 test("a view is counted for its page, made-up paths count as other", () => {
   assert.equal(pageOf("/"), "home");
@@ -24,7 +24,22 @@ test("the counts for Prometheus name every page and every kind of transaction fr
   for (const kind of ["mint", "drop-buy", "send"]) assert.match(text, new RegExp(`^cardano_tools_transactions_total\\{kind="${kind}"\\} \\d+$`, "m"));
   assert.equal(text.endsWith("\n"), true);
   // every sample has its HELP and TYPE line
-  assert.equal(text.match(/^# TYPE /gm).length, 5);
+  assert.equal(text.match(/^# TYPE /gm).length, 6);
+});
+
+test("a page that was only loaded is no visitor and no view", async () => {
+  const count = async (name, page) => Number((await metricsText()).match(new RegExp(`^cardano_tools_${name}(?:\\{page="${page}"\\})? (\\d+)$`, "m"))[1]);
+  const before = { loads: await count("page_loads_total", "tax"), views: await count("page_views_total", "tax"), visitors: await count("visitors_total") };
+  await countLoad("/tax");
+  await countLoad("/tax");
+  assert.equal(await count("page_loads_total", "tax"), before.loads + 2);
+  assert.equal(await count("page_views_total", "tax"), before.views);
+  assert.equal(await count("visitors_total"), before.visitors);
+  // a person counts as a view, and as a visitor once however many pages they open
+  await countView("/tax", "203.0.113.7", "test browser");
+  await countView("/tax", "203.0.113.7", "test browser");
+  assert.equal(await count("page_views_total", "tax"), before.views + 2);
+  assert.equal(await count("visitors_total"), before.visitors + 1);
 });
 
 /** As much of a transaction as its kind is told from. */
