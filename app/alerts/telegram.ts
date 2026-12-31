@@ -38,6 +38,7 @@ export async function send(chatId: number, text: string) {
     // the user blocked the bot or deleted the chat: nobody is left to tell
     if (error instanceof TelegramError && error.status === 403) {
       store.subscriptions = store.subscriptions.filter((subscription) => subscription.chatId !== chatId);
+      store.quantumChats = store.quantumChats.filter((chat) => chat !== chatId);
       await saveStore();
       return;
     }

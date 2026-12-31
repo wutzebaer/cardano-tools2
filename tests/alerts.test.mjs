@@ -4,7 +4,7 @@ process.env.TZ = "UTC";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { alertMessage, alertsOf, listMessage, lockAlerts, locksOf, mayPreview, newAlerts, parseCommand, pendingLocksLine, watchSummary, welcomeMessage } from "../app/alerts/alertLogic.ts";
+import { alertMessage, alertsOf, listMessage, lockAlerts, locksOf, mayPreview, newAlerts, parseCommand, pendingLocksLine, QUANTUM_START, watchSummary, welcomeMessage } from "../app/alerts/alertLogic.ts";
 
 const WATCHED = "stake1u8gnr7qurn3j0k7vmqtv8c3zunppuym0s0s0s9a7pya9pfqdjvep8";
 
@@ -112,4 +112,14 @@ test("a DRep that retired or went inactive is an alert, once per DRep and stage"
   assert.equal(newAlerts(keys("drep1x", "inactive"), alertsOf({ registered: true, pool, drepId: "drep1x", drepStatus: "retired" }, [])).length, 1);
   assert.equal(newAlerts(keys("drep1x", "inactive"), alertsOf({ registered: true, pool, drepId: "drep1y", drepStatus: "inactive" }, [])).length, 1);
   assert.equal(newAlerts(keys("drep1x", "inactive"), alertsOf({ registered: true, pool, drepId: "drep1x", drepStatus: "inactive" }, [])).length, 0);
+});
+
+test("a chat can ask for the message about the quantum-safe address, and the list names it", () => {
+  assert.deepEqual(parseCommand(`/start ${QUANTUM_START}`), { kind: "quantum" });
+  assert.deepEqual(parseCommand("/quantum"), { kind: "quantum" });
+  assert.deepEqual(parseCommand("/watch quantum"), { kind: "unknown" });
+  assert.match(listMessage([], true), /quantum-safe[\s\S]*\/stop/);
+  assert.match(listMessage([{ stakeAddress: WATCHED }], true), /quantum-safe/);
+  assert.doesNotMatch(listMessage([]), /quantum/);
+  assert.doesNotMatch(listMessage([{ stakeAddress: WATCHED }]), /quantum/);
 });

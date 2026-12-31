@@ -189,7 +189,7 @@ function Timelocks({ wallet }: { wallet: ConnectedWallet }) {
               </p>
             </div>
           </div>
-          <TelegramStart stakeAddress={wallet.stakeAddress}>Tell me on Telegram</TelegramStart>
+          <TelegramStart message={wallet.stakeAddress}>Tell me on Telegram</TelegramStart>
         </div>
       ) : null}
 

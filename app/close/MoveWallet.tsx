@@ -4,9 +4,10 @@ import { useBrowserFormat } from "@components/useBrowserFormat";
 import { assetsInUtxos, lovelaceInUtxos } from "@cardano/assets";
 import { getStakeCheck } from "@cardano/dbsync";
 import { moveEverything, MoveProgress } from "@cardano/moveWallet";
+import { epochStartUnix } from "@cardano/network";
 import { protocol } from "@cardano/protocol";
 import { walletUtxos } from "@cardano/transaction";
-import { formatAda, shortenId } from "@cardano/format";
+import { formatAda, formatLocalTime, shortenId } from "@cardano/format";
 import { assetNameFromHex } from "@cardano/hex";
 import ConnectWallet from "@components/ConnectWallet";
 import { HandleNote, useAddressInput } from "@components/HandleAddress";
@@ -15,6 +16,7 @@ import { Clearable, Field, inputClass, Notice } from "@components/ui";
 import { ConnectedWallet } from "@components/useWallet";
 import { Address, BaseAddress, TransactionUnspentOutput } from "@emurgo/cardano-serialization-lib-browser";
 import { useEffect, useState } from "react";
+import { lastRewardsEpoch } from "./lateRewards";
 
 type Staking = NonNullable<Awaited<ReturnType<typeof getStakeCheck>>>;
 
@@ -72,6 +74,9 @@ function Move({ wallet }: { wallet: ConnectedWallet }) {
   // such a wallet gets the choice "do not take part" made first, in a transaction of its own
   const needsVoteFirst = registered && rewards > 0 && !staking?.drepId;
   const willUnstake = registered && unstake;
+  // when the last rewards for what is in the wallet now have been credited, nothing if none are to be expected
+  const lastEpoch = staking && lastRewardsEpoch(staking);
+  const lastRewardsAt = lastEpoch != null ? formatLocalTime(new Date(epochStartUnix(lastEpoch) * 1000)) : null;
   const arriving = Number(lovelace) + (willUnstake ? protocol().keyDeposit + rewards : 0);
 
   const send = async () => {
@@ -79,7 +84,7 @@ function Move({ wallet }: { wallet: ConnectedWallet }) {
     const what = [`${formatAda(Number(lovelace))}`, assets.length > 0 ? `${assets.length} kind${assets.length === 1 ? "" : "s"} of tokens` : null, willUnstake ? "the staking deposit and rewards" : null]
       .filter(Boolean)
       .join(", ");
-    if (!confirm(`Send everything in this wallet (${what}) to\n\n${targetInput.handle ? `${targetInput.handle}, held at\n` : ""}${targetInput.address}\n\nCompare the address with the one your new wallet shows. This cannot be undone.`)) return;
+    if (!confirm(`Send everything in this wallet (${what}) to\n\n${targetInput.handle ? `${targetInput.handle}, held at\n` : ""}${targetInput.address}\n\nCompare the address with the one your new wallet shows. This cannot be undone.${willUnstake && lastRewardsAt ? `\n\nYou also stop staking now: rewards that would still arrive, the last ones by ${lastRewardsAt}, go to the treasury of Cardano. If you emptied this wallet before and waited for its last rewards, that is only the little that the few ₳ you sent back and the waiting rewards would still earn.` : ""}`)) return;
     setSending(true);
     try {
       setTxHashes(await moveEverything(wallet.connection, targetAddress, willUnstake ? BigInt(rewards) : null, willUnstake && needsVoteFirst, setProgress));
@@ -103,6 +108,14 @@ function Move({ wallet }: { wallet: ConnectedWallet }) {
         resetLabel="Check the wallet again"
       >
         <p className="text-sm text-base-content/65">Once confirmed, everything is at the new address. The new wallet has to be delegated to a pool again to earn rewards.</p>
+        {registered && !willUnstake ? (
+          <p className="text-sm text-base-content/65">
+            The old wallet is still registered for staking, so keep its recovery phrase: its {formatAda(protocol().keyDeposit)} deposit and any rewards are still there. To get them, send
+            about 3 ₳ back to it for the fee and empty it here once more with &quot;Stop staking&quot; ticked.
+            {lastRewardsAt ? ` Wait until ${lastRewardsAt} with that, the last rewards arrive by then.` : ""} If you have a governance action open, wait until its deposit is back. If a stake pool pays its rewards to it, wait until the
+            pool has retired and its deposit and last rewards have arrived.
+          </p>
+        ) : null}
       </TxResult>
     );
   }
@@ -164,6 +177,30 @@ function Move({ wallet }: { wallet: ConnectedWallet }) {
                     One signature more than usual: Cardano only pays the {formatAda(rewards)} of rewards out once the wallet has decided about its voting rights. So the first
                     transaction chooses &quot;do not take part&quot;, and when it is confirmed, which takes a minute or two, the wallet is emptied.
                   </p>
+                ) : null}
+                {willUnstake ? (
+                  <Notice tone="warning">
+                    {lastRewardsAt ? (
+                      <p>
+                        <span className="font-semibold">Rewards still on their way would be lost.</span> Cardano credits rewards with a delay, the last ones for this wallet by{" "}
+                        {lastRewardsAt}. If the stake key is deregistered before that, they go to the treasury of Cardano. To keep them, untick the box and empty the wallet now. After that
+                        date send about 3 ₳ back to it for the fee, and empty it here once more with the box ticked.
+                        {rewards > 0 ? ` The ${formatAda(rewards)} of rewards that are already there wait in the old wallet until then.` : ""}
+                      </p>
+                    ) : null}
+                    {lastRewardsAt ? (
+                      <p className="mt-2">
+                        Did you already empty this wallet here and wait until the date you were given then? Then go ahead, the date above is only about the little that the few ₳ you sent back and the waiting rewards would still earn.
+                      </p>
+                    ) : null}
+                    <p className={lastRewardsAt ? "mt-2" : ""}>
+                      Did you submit a governance action with this wallet that is still open? Then stay registered until its deposit is back, or the deposit goes to the treasury as well.
+                    </p>
+                    <p className="mt-2">
+                      Do you run a stake pool that pays its rewards to this wallet? Then stay registered until the pool has retired, its deposit is back and its last rewards have arrived, three
+                      epochs after it retired. No date shown here covers that.
+                    </p>
+                  </Notice>
                 ) : null}
               </div>
             ) : null}

@@ -27,14 +27,14 @@ const never = () => () => {};
 const insideApp = () => /; wv\)/.test(navigator.userAgent);
 
 /**
- * Opens the Telegram bot with a stake address. The browser inside a wallet app cannot leave for Telegram and shows
+ * Opens the Telegram bot with what it is started with: a stake address to watch, or a word it knows. The browser inside a wallet app cannot leave for Telegram and shows
  * an error page instead, so there the button copies the message the link would send, to send it to the bot by hand.
  * The same is offered below the link everywhere else, for a browser this does not recognise.
  */
-export default function TelegramStart({ stakeAddress, children }: { stakeAddress: string; children: ReactNode }) {
+export default function TelegramStart({ message: start, children }: { message: string; children: ReactNode }) {
   const [copied, setCopied] = useState<boolean | null>(null);
   const embedded = useSyncExternalStore(never, insideApp, () => false);
-  const message = `/start ${stakeAddress}`;
+  const message = `/start ${start}`;
 
   const copy = async () => setCopied(await copyText(message));
 
@@ -45,7 +45,7 @@ export default function TelegramStart({ stakeAddress, children }: { stakeAddress
           {children}
         </button>
       ) : (
-        <ExternalLink href={`https://t.me/${TELEGRAM_BOT}?start=${stakeAddress}`} className="btn btn-primary">
+        <ExternalLink href={`https://t.me/${TELEGRAM_BOT}?start=${start}`} className="btn btn-primary">
           {children}
         </ExternalLink>
       )}

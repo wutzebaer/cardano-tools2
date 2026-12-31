@@ -81,7 +81,7 @@ function AlertsCard({ stakeAddress }: { stakeAddress: string }) {
             <p className="mt-0.5 hidden text-sm text-base-content/65 sm:block">Free alerts on Telegram, so you do not have to come back and check.</p>
           </div>
         </div>
-        <TelegramStart stakeAddress={stakeAddress}>Get alerts on Telegram</TelegramStart>
+        <TelegramStart message={stakeAddress}>Get alerts on Telegram</TelegramStart>
       </div>
       {/* on a phone the list of alerts opens on demand, from a tablet on it is always there */}
       <details className="text-sm sm:hidden">

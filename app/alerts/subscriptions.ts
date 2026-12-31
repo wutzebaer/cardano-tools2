@@ -6,7 +6,7 @@ import { POOL_ID } from "@cardano/pool";
 import { SITE_URL } from "@cardano/site";
 import { unlockSlotsFromMetadata } from "@cardano/timelockScript";
 import { poolFindings, PoolFacts, PoolResults } from "@/app/check/checkLogic";
-import { Alert, alertMessage, alertsOf, AlertState, HELP_MESSAGE, isScriptAddress, listMessage, lockAlerts, LockOutput, locksOf, MAX_SUBSCRIPTIONS_PER_CHAT, mayPreview, newAlerts, parseCommand, pendingLocksLine, UtxoRow, watchSummary, welcomeMessage } from "./alertLogic";
+import { Alert, alertMessage, alertsOf, AlertState, HELP_MESSAGE, isScriptAddress, listMessage, lockAlerts, LockOutput, locksOf, MAX_SUBSCRIPTIONS_PER_CHAT, mayPreview, newAlerts, parseCommand, pendingLocksLine, QUANTUM_MESSAGE, UtxoRow, watchSummary, welcomeMessage } from "./alertLogic";
 import { log, reason } from "./alertLog";
 import { saveStore, store, Subscription } from "./alertStore";
 import { leaderlogNumbers, POOL_CHAT_ID, poolPost, sendBlock } from "./poolNews";
@@ -80,6 +80,10 @@ async function handleMessage(chatId: number, text: string, chatType?: string, us
     rememberNextUnlock(subscription, locks);
     await saveStore();
     await send(chatId, welcomeMessage(command.stakeAddress, state, alerts, SITE_URL, pendingLocksLine(locks, currentSlot(), NETWORK.slotZeroUnix)));
+  } else if (command.kind === "quantum") {
+    if (!store.quantumChats.includes(chatId)) store.quantumChats.push(chatId);
+    await saveStore();
+    await send(chatId, QUANTUM_MESSAGE);
   } else if (command.kind === "list") {
     const watched = [];
     for (const { stakeAddress } of mine()) {
@@ -90,13 +94,17 @@ async function handleMessage(chatId: number, text: string, chatType?: string, us
       );
       watched.push({ stakeAddress, summary });
     }
-    await send(chatId, listMessage(watched));
+    await send(chatId, listMessage(watched, store.quantumChats.includes(chatId)));
   } else if (command.kind === "stop") {
     const watched = mine();
     const stopped = command.index == null ? watched : watched.slice(command.index - 1, command.index);
     store.subscriptions = store.subscriptions.filter((subscription) => !stopped.includes(subscription));
+    // without a number everything ends, the message about the quantum-safe address included
+    const quantumStopped = command.index == null && store.quantumChats.includes(chatId);
+    if (quantumStopped) store.quantumChats = store.quantumChats.filter((chat) => chat !== chatId);
     await saveStore();
-    await send(chatId, stopped.length === 0 ? "There was nothing to stop. /list shows what I watch." : `Stopped watching ${stopped.length === 1 ? stopped[0].stakeAddress : `${stopped.length} addresses`}. Nothing about ${stopped.length === 1 ? "it" : "them"} is stored any more.`);
+    if (quantumStopped) await send(chatId, "I will not write about the quantum-safe address any more.");
+    if (stopped.length > 0 || !quantumStopped) await send(chatId, stopped.length === 0 ? "There was nothing to stop. /list shows what I watch." : `Stopped watching ${stopped.length === 1 ? stopped[0].stakeAddress : `${stopped.length} addresses`}. Nothing about ${stopped.length === 1 ? "it" : "them"} is stored any more.`);
   } else if (command.kind === "help") {
     await send(chatId, HELP_MESSAGE);
   } else if (command.kind === "chatid") {

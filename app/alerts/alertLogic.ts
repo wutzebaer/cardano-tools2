@@ -10,8 +10,13 @@ import { drepFinding } from "../check/checkLogic.ts";
 /** Addresses one chat can watch. */
 export const MAX_SUBSCRIPTIONS_PER_CHAT = 10;
 
+/** What the button on the Close wallet page starts the bot with: a message once wallets can be moved to a quantum-safe address. */
+export const QUANTUM_START = "quantum";
+
 export type Command =
   | { kind: "subscribe"; stakeAddress: string }
+  /** One message when the move to a quantum-safe address is there, see `Store.quantumChats` */
+  | { kind: "quantum" }
   | { kind: "list" }
   /** Without an index everything is stopped */
   | { kind: "stop"; index?: number }
@@ -35,8 +40,10 @@ export function parseCommand(text: string): Command {
   const command = word.toLowerCase().replace(/@\w+$/, "");
   if (command === "/start" || command === "/watch") {
     if (!argument) return { kind: "help" };
+    if (command === "/start" && argument.toLowerCase() === QUANTUM_START) return { kind: "quantum" };
     return isStakeAddress(argument) ? { kind: "subscribe", stakeAddress: argument } : { kind: "unknown" };
   }
+  if (command === "/quantum") return { kind: "quantum" };
   if (command === "/list") return { kind: "list" };
   if (command === "/stop") {
     if (!argument || argument.toLowerCase() === "all") return { kind: "stop" };
@@ -218,23 +225,37 @@ const WATCHED_FOR =
   "For each I write when its pool retires, stops making blocks, raises its fees or gets oversaturated, when the choice about the voting rights is missing or its DRep retires or goes inactive, and when a timelock opens.";
 
 /** What the chat has the bot watch. A summary is missing for an address the chain data could not be read for. */
-export function listMessage(watched: { stakeAddress: string; summary?: string }[]) {
-  if (watched.length === 0) return "I am not watching any address for you. Send me a stake address (stake1…) or use the button on the staking check.";
+export function listMessage(watched: { stakeAddress: string; summary?: string }[], quantum = false) {
+  const quantumLine = "I write to you once when wallets can be moved to a quantum-safe address on the site.";
+  if (watched.length === 0) {
+    const none = "I am not watching any address for you. Send me a stake address (stake1…) or use the button on the staking check.";
+    return quantum ? [none, "", quantumLine, "", "/stop ends that."].join("\n") : none;
+  }
   return [
     "I am watching:",
     ...watched.flatMap((entry, index) => ["", `${index + 1}. ${entry.stakeAddress}`, ...(entry.summary ? [`Now: ${entry.summary}`] : [])]),
     "",
     WATCHED_FOR,
+    ...(quantum ? ["", quantumLine] : []),
     "",
     "/stop 1 ends the first, /stop ends all.",
   ].join("\n");
 }
 
+export const QUANTUM_MESSAGE = [
+  "Noted. I write to you once when you can move your wallet to a quantum-safe address on https://cardano-tools.io/close.",
+  "",
+  "There is no date yet: Cardano and its wallets have to support such addresses first. I will never ask for your recovery phrase.",
+  "",
+  "/stop ends this and everything else I watch for you.",
+].join("\n");
+
 export const HELP_MESSAGE = [
   "I watch the staking of Cardano addresses and write when something needs your attention: the pool retires, gets oversaturated, raises its fees or stops making blocks, or the choice about the voting rights is missing. I also write when something you locked on https://cardano-tools.io/timelock can be taken back.",
   "",
   "Send me a stake address (stake1…) to start, or use the button on https://cardano-tools.io/check.",
+  "/quantum gets you a message once wallets can be moved to a quantum-safe address on the site.",
   "/list shows what I watch, /stop ends it.",
   "",
-  "I store your chat id and the addresses you ask me to watch, nothing else.",
+  "I store your chat id, the addresses you ask me to watch and whether you want the quantum message, nothing else.",
 ].join("\n");
